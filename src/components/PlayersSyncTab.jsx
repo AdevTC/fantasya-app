@@ -391,7 +391,7 @@ export default function PlayersSyncTab() {
     return (
         <div className="space-y-6">
             {/* Header Section */}
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+            <div className="card p-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                     <div>
                         <h2 className="text-2xl font-bold text-fg mb-2">
@@ -468,7 +468,7 @@ export default function PlayersSyncTab() {
             {/* Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {statsCards.map((stat, index) => (
-                    <div key={index} className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                    <div key={index} className="card p-6">
                         <div className="flex items-center gap-4">
                             <div className={`p-3 rounded-lg ${stat.tone}`}>
                                 <stat.icon className="w-6 h-6" />
@@ -483,8 +483,8 @@ export default function PlayersSyncTab() {
             </div>
 
             {/* Synced Players Table */}
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
-                <div className="p-6 border-b dark:border-line">
+            <div className="card">
+                <div className="p-6 border-b">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <h3 className="text-lg font-semibold text-fg flex items-center gap-2">
                             <Database className="w-5 h-5" />
@@ -696,7 +696,7 @@ export default function PlayersSyncTab() {
 
                 {/* Pagination Controls */}
                 {filteredPlayers.length > 0 && (
-                    <div className="flex items-center justify-between p-4 border-t dark:border-line">
+                    <div className="flex items-center justify-between p-4 border-t">
                         <div className="text-sm text-muted">
                             Mostrando {((currentPage - 1) * ITEMS_PER_PAGE) + 1} a {Math.min(currentPage * ITEMS_PER_PAGE, filteredPlayers.length)} de {filteredPlayers.length} jugadores
                         </div>
