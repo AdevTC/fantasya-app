@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { X, Send, User, Users, UserCheck } from './icons';
+import { Send, User, Users, UserCheck, Flame } from './icons';
+import Modal from './Modal';
 import { v4 as uuidv4 } from 'uuid';
 import { saveSeasonChallenge } from '../services/league-api';
 
@@ -28,8 +29,6 @@ export default function ChallengeModal({ isOpen, onClose, league, season, existi
             }
         }
     }, [isOpen, existingChallenge]);
-
-    if (!isOpen) return null;
 
     const handleToggleUser = (uid) => {
         setTargetUsers(prev =>
@@ -68,7 +67,7 @@ export default function ChallengeModal({ isOpen, onClose, league, season, existi
                 challenge: challengeData,
             });
             toast.success(
-                existingChallenge ? '¡Reto actualizado!' : '¡Reto creado correctamente!',
+                existingChallenge ? 'Reto actualizado' : 'Reto creado',
                 { id: loadingToast },
             );
             onClose();
@@ -80,64 +79,60 @@ export default function ChallengeModal({ isOpen, onClose, league, season, existi
         }
     };
 
+    const targetOption = (value, icon, label) => (
+        <button
+            type="button"
+            onClick={() => { setTargetType(value); if (value === 'all') setTargetUsers([]); }}
+            aria-pressed={targetType === value}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border font-bold text-sm transition-colors ${targetType === value ? 'border-brand bg-brand-soft text-brand-text' : 'hover:bg-surface-2 text-muted'}`}
+        >
+            {icon} {label}
+        </button>
+    );
+
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg">
-                <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-2xl font-bold text-fg">{existingChallenge ? 'Editar Reto' : 'Crear Reto de Jornada'}</h3>
-                    <button onClick={onClose} className="text-muted hover:text-fg"><X size={24} /></button>
+        <Modal isOpen={isOpen} onClose={onClose} title={existingChallenge ? 'Editar reto' : 'Nuevo reto'} icon={<Flame size={20} />} size="lg">
+            <form onSubmit={handleSaveChallenge} className="space-y-4">
+                <div>
+                    <label className="label" htmlFor="challenge-title">Título</label>
+                    <input id="challenge-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Ej.: El muro defensivo" maxLength={80} />
                 </div>
-
-                <form onSubmit={handleSaveChallenge} className="space-y-4">
-                    <div>
-                        <label className="label">Título del Reto</label>
-                        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Ej: El Muro Defensivo" />
+                <div>
+                    <label className="label" htmlFor="challenge-description">Qué hay que conseguir</label>
+                    <textarea id="challenge-description" value={description} onChange={(e) => setDescription(e.target.value)} className="input h-24 resize-none" placeholder="Ej.: Más de 40 puntos solo con tus defensas en una jornada." />
+                </div>
+                <div>
+                    <p className="label">Para quién</p>
+                    <div className="grid grid-cols-3 gap-2">
+                        {targetOption('all', <Users size={16} />, 'Todos')}
+                        {targetOption('selection', <UserCheck size={16} />, 'Varios')}
+                        {targetOption('single', <User size={16} />, 'Uno')}
                     </div>
-                    <div>
-                        <label className="label">Descripción</label>
-                        <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="input h-24" placeholder="Ej: Consigue más de 40 puntos solo con tus defensas." />
-                    </div>
-                    <div>
-                        <label className="label">Dirigido a:</label>
-                        <div className="grid grid-cols-3 gap-2 mt-2">
-                            <button type="button" onClick={() => setTargetType('all')} className={`btn-secondary flex items-center justify-center gap-2 !py-3 ${targetType === 'all' && '!bg-emerald-100 !text-emerald-700'}`}><Users size={16} /> Todos</button>
-                            <button type="button" onClick={() => setTargetType('selection')} className={`btn-secondary flex items-center justify-center gap-2 !py-3 ${targetType === 'selection' && '!bg-emerald-100 !text-emerald-700'}`}><UserCheck size={16} /> Selección</button>
-                            <button type="button" onClick={() => setTargetType('single')} className={`btn-secondary flex items-center justify-center gap-2 !py-3 ${targetType === 'single' && '!bg-emerald-100 !text-emerald-700'}`}><User size={16} /> Individual</button>
+                </div>
+                {(targetType === 'selection' || targetType === 'single') && (
+                    <fieldset>
+                        <legend className="label">Participantes</legend>
+                        <div className="space-y-1 max-h-48 overflow-y-auto border rounded-xl p-1.5">
+                            {Object.entries(season.members).map(([uid, member]) => (
+                                <label key={uid} className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer ${targetUsers.includes(uid) ? 'bg-brand-soft' : 'hover:bg-surface-2'}`}>
+                                    <input
+                                        type={targetType === 'single' ? 'radio' : 'checkbox'}
+                                        name="user-selection"
+                                        checked={targetUsers.includes(uid)}
+                                        onChange={() => (targetType === 'single' ? setTargetUsers([uid]) : handleToggleUser(uid))}
+                                        className="w-4 h-4 accent-[rgb(var(--c-brand))]"
+                                    />
+                                    <span className="text-fg">{member.teamName}</span>
+                                </label>
+                            ))}
                         </div>
-                    </div>
-                    
-                    {(targetType === 'selection' || targetType === 'single') && (
-                        <div>
-                            <label className="label">Seleccionar Participantes</label>
-                            <div className="space-y-2 max-h-40 overflow-y-auto border rounded-lg p-2">
-                                {Object.entries(season.members).map(([uid, member]) => (
-                                    <label key={uid} className={`flex items-center gap-3 p-2 rounded-md cursor-pointer ${targetUsers.includes(uid) ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'hover:bg-surface-2'}`}>
-                                        <input 
-                                            type={targetType === 'single' ? 'radio' : 'checkbox'}
-                                            name="user-selection"
-                                            checked={targetUsers.includes(uid)}
-                                            onChange={() => {
-                                                if(targetType === 'single') {
-                                                    setTargetUsers([uid]);
-                                                } else {
-                                                    handleToggleUser(uid);
-                                                }
-                                            }}
-                                            className="w-5 h-5"
-                                        />
-                                        <span>{member.teamName}</span>
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex justify-end gap-4 pt-4">
-                        <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
-                        <button type="submit" disabled={loading} className="btn-primary flex items-center gap-2"><Send size={16} /> {loading ? 'Guardando...' : 'Guardar Reto'}</button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                    </fieldset>
+                )}
+                <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+                    <button type="submit" disabled={loading} className="btn-primary"><Send size={16} /> {loading ? 'Guardando...' : 'Guardar reto'}</button>
+                </div>
+            </form>
+        </Modal>
     );
 }

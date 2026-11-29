@@ -3,7 +3,8 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import ChallengeModal from './ChallengeModal';
 import MarkWinnerModal from './MarkWinnerModal';
-import { Plus, Edit, Trash2, Award } from './icons';
+import { Plus, Edit, Trash2, Award, Flame, Crown } from './icons';
+import EmptyState from './EmptyState';
 import LoadingSpinner from './LoadingSpinner';
 import toast from 'react-hot-toast';
 import {
@@ -12,34 +13,40 @@ import {
 } from '../services/league-api';
 
 const ChallengeCard = ({ challenge, onMarkWinner, onEdit, onDelete, userRole }) => {
+    const completed = challenge.status === 'completed';
     return (
-        <div className={`p-4 rounded-lg border ${challenge.status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800/60' : 'bg-surface border-line'}`}>
-            <div className="flex justify-between items-start">
-                <div>
-                    <h4 className="font-bold text-fg">{challenge.title}</h4>
-                    <p className="text-sm text-muted mt-1">{challenge.description}</p>
+        <article className="card p-4 sm:p-5 flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+                <span className={`grid place-items-center w-10 h-10 rounded-xl flex-none ${completed ? 'bg-gold/15 text-gold' : 'bg-brand-soft text-brand-text'}`}>
+                    {completed ? <Award size={20} /> : <Flame size={20} />}
+                </span>
+                <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-fg">{challenge.title}</h3>
+                        <span className={`pill ${completed ? 'pill-gold' : 'pill-up'}`}>{completed ? 'Resuelto' : 'En juego'}</span>
+                    </div>
+                    {challenge.description && <p className="text-sm text-muted mt-1 whitespace-pre-wrap">{challenge.description}</p>}
                 </div>
                 {userRole === 'admin' && (
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                        <button onClick={() => onMarkWinner(challenge)} className="btn-secondary !py-1 !px-3 text-sm">
-                            {challenge.status === 'completed' ? 'Editar Ganadores' : 'Marcar Ganador'}
-                        </button>
-                        <button onClick={() => onEdit(challenge)} className="p-2 text-muted hover:text-blue-600 dark:hover:text-blue-400"><Edit size={16}/></button>
-                        <button onClick={() => onDelete(challenge)} className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><Trash2 size={16}/></button>
+                    <div className="flex gap-1 flex-none">
+                        <button type="button" onClick={() => onEdit(challenge)} className="icon-btn" aria-label={`Editar el reto ${challenge.title}`}><Edit size={18} /></button>
+                        <button type="button" onClick={() => onDelete(challenge)} className="icon-btn hover:!text-down" aria-label={`Borrar el reto ${challenge.title}`}><Trash2 size={18} /></button>
                     </div>
                 )}
             </div>
-            {challenge.status === 'completed' && (
-                <div className="mt-4 pt-3 border-t border-line">
-                    <h5 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Ganador(es):</h5>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
-                        {challenge.winners.map(winner => (
-                            <span key={winner.uid} className="font-bold text-fg">{winner.teamName}</span>
-                        ))}
-                    </div>
+            {completed && challenge.winners?.length > 0 && (
+                <div className="sub px-3 py-2.5 flex flex-wrap items-center gap-2 text-sm">
+                    <Crown size={16} className="text-gold" />
+                    <span className="text-muted">{challenge.winners.length > 1 ? 'Ganadores:' : 'Ganador:'}</span>
+                    {challenge.winners.map((winner) => <span key={winner.uid} className="font-bold text-fg">{winner.teamName}</span>)}
                 </div>
             )}
-        </div>
+            {userRole === 'admin' && (
+                <button type="button" onClick={() => onMarkWinner(challenge)} className="btn-secondary !py-1.5 text-sm self-start">
+                    {completed ? 'Cambiar ganadores' : 'Elegir ganador'}
+                </button>
+            )}
+        </article>
     );
 };
 
@@ -61,10 +68,13 @@ export default function ChallengesTab({ league, season, userRole }) {
         const unsubscribe = onSnapshot(q, (snapshot) => {
             setChallenges(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
             setLoading(false);
+        }, (error) => {
+            console.error('Error cargando retos:', error);
+            setLoading(false);
         });
 
         return () => unsubscribe();
-    }, [league, season]);
+    }, [league?.id, season?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleOpenWinnerModal = (challenge) => {
         setSelectedChallenge(challenge);
@@ -135,22 +145,19 @@ export default function ChallengesTab({ league, season, userRole }) {
                 onConfirm={handleMarkAsWinner}
             />
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
-                    <h3 className="text-lg font-semibold text-fg">Retos de la Temporada</h3>
+            <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                    <h2 className="heading text-2xl">Retos de la temporada</h2>
                     {userRole === 'admin' && (
-                        <button onClick={handleOpenCreateModal} className="btn-primary flex items-center gap-2">
-                            <Plus size={18}/> Crear Nuevo Reto
-                        </button>
+                        <button type="button" onClick={handleOpenCreateModal} className="btn-primary"><Plus size={18} /> Nuevo reto</button>
                     )}
                 </div>
-
                 {challenges.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="grid md:grid-cols-2 gap-4">
                         {challenges.map(challenge => (
-                            <ChallengeCard 
-                                key={challenge.id} 
-                                challenge={challenge} 
+                            <ChallengeCard
+                                key={challenge.id}
+                                challenge={challenge}
                                 onMarkWinner={handleOpenWinnerModal}
                                 onEdit={handleOpenEditModal}
                                 onDelete={() => handleDeleteChallenge(challenge)}
@@ -159,10 +166,11 @@ export default function ChallengesTab({ league, season, userRole }) {
                         ))}
                     </div>
                 ) : (
-                     <div className="text-center py-12">
-                        <h4 className="text-xl font-semibold text-fg">No hay retos todavía</h4>
-                        <p className="text-muted mt-2">El administrador aún no ha añadido ningún reto para esta temporada.</p>
-                    </div>
+                    <EmptyState
+                        icon={Flame}
+                        title="Sin retos todavía"
+                        description={userRole === 'admin' ? 'Crea retos para darle vidilla a la temporada: mejor capitán, mayor remontada, mejor negocio…' : 'Cuando el admin proponga retos aparecerán aquí.'}
+                    />
                 )}
             </div>
         </>

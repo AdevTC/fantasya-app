@@ -4,8 +4,38 @@ import { db, auth, storage } from '../config/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2, Copy, Star, Edit, X, Check, Upload, Save } from './icons';
+import { Plus, Trash2, Copy, Star, Edit, X, Check, Upload, Save, Settings } from './icons';
+import Modal from './Modal';
 import { calculateAndAwardTrophies, revokeTrophiesForSeason } from '../utils/trophyUtils';
+
+
+// Subcolecciones que el creador puede borrar desde la app. Trofeos, retos y
+// solicitudes solo los escribe el servidor: quedan huérfanos pero inaccesibles.
+const CLIENT_DELETABLE = ['rounds', 'lineups', 'transfers'];
+const BATCH_LIMIT = 400; // Firestore admite como máximo 500 escrituras por lote.
+
+async function seasonDocRefs(leagueId, seasonId) {
+    const refs = [];
+    for (const sub of CLIENT_DELETABLE) {
+        const snapshot = await getDocs(collection(db, 'leagues', leagueId, 'seasons', seasonId, sub));
+        snapshot.docs.forEach((d) => refs.push(d.ref));
+    }
+    const porras = await getDocs(collection(db, 'leagues', leagueId, 'seasons', seasonId, 'porra'));
+    for (const porraDoc of porras.docs) {
+        const predictions = await getDocs(collection(porraDoc.ref, 'predictions'));
+        predictions.docs.forEach((d) => refs.push(d.ref));
+        refs.push(porraDoc.ref);
+    }
+    return refs;
+}
+
+async function deleteInChunks(refs) {
+    for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
+        const batch = writeBatch(db);
+        refs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+    }
+}
 
 export default function SettingsModal({ isOpen, onClose, league, seasons }) {
     const navigate = useNavigate();
@@ -52,6 +82,7 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
             });
             toast.success('Ajustes de la liga actualizados', { id: loadingToast });
         } catch (error) {
+            console.error(error);
             toast.error('No se pudieron guardar los cambios.', { id: loadingToast });
         } finally {
             setLoading(false);
@@ -69,6 +100,7 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
             });
             toast.success('Detalles de la temporada actualizados.', {id: loadingToast});
         } catch (error) {
+             console.error(error);
              toast.error('No se pudieron guardar los detalles.', {id: loadingToast});
         } finally {
             setLoading(false);
@@ -151,15 +183,20 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
             toast.success("Nombre de la temporada actualizado.");
             setEditingSeason({ id: null, name: '' });
         } catch (error) {
+            console.error(error);
             toast.error("No se pudo actualizar el nombre.");
         } finally {
             setLoading(false);
         }
     };
     
-    const handleCopyCode = (code) => {
-        navigator.clipboard.writeText(code);
-        toast.success("¡Código copiado al portapapeles!");
+    const handleCopyCode = async (code) => {
+        try {
+            await navigator.clipboard.writeText(code);
+            toast.success('Código copiado');
+        } catch {
+            toast.error('No se pudo copiar el código');
+        }
     };
     
     const handleSetActiveSeason = async (seasonId) => {
@@ -170,6 +207,7 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
             await updateDoc(leagueRef, { activeSeason: seasonId });
             toast.success("Temporada activa actualizada.");
         } catch (error) {
+            console.error(error);
             toast.error("No se pudo actualizar la temporada activa.");
         } finally {
             setLoading(false);
@@ -230,18 +268,9 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
         setLoading(true);
         const loadingToast = toast.loading(`Eliminando ${seasonName}...`);
         try {
-            const batch = writeBatch(db);
-            const seasonRef = doc(db, 'leagues', league.id, 'seasons', seasonId);
-            const subcollections = ['rounds', 'lineups', 'transfers', 'achievements'];
-
-            for (const sub of subcollections) {
-                const subcollectionRef = collection(db, 'leagues', league.id, 'seasons', seasonId, sub);
-                const snapshot = await getDocs(subcollectionRef);
-                snapshot.docs.forEach(doc => batch.delete(doc.ref));
-            }
-
-            batch.delete(seasonRef);
-            await batch.commit();
+            // Primero el contenido y al final la temporada (las reglas comprueban que eres admin de ella).
+            await deleteInChunks(await seasonDocRefs(league.id, seasonId));
+            await deleteDoc(doc(db, 'leagues', league.id, 'seasons', seasonId));
             toast.success(`Temporada "${seasonName}" eliminada.`, { id: loadingToast });
         } catch (error) {
             console.error("Error al eliminar la temporada:", error);
@@ -261,25 +290,13 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
         setLoading(true);
         const loadingToast = toast.loading('Eliminando liga y todos sus datos...');
         try {
-            const batch = writeBatch(db);
-
             for (const season of seasons) {
-                const seasonSubcollections = ['rounds', 'lineups', 'transfers', 'achievements'];
-                 for (const sub of seasonSubcollections) {
-                    const subcollectionRef = collection(db, 'leagues', league.id, 'seasons', season.id, sub);
-                    const snapshot = await getDocs(subcollectionRef);
-                    snapshot.docs.forEach(doc => batch.delete(doc.ref));
-                }
-                const seasonRef = doc(db, 'leagues', league.id, 'seasons', season.id);
-                batch.delete(seasonRef);
+                await deleteInChunks(await seasonDocRefs(league.id, season.id));
             }
+            await deleteInChunks(seasons.map((season) => doc(db, 'leagues', league.id, 'seasons', season.id)));
+            await deleteDoc(doc(db, 'leagues', league.id));
 
-            const leagueRef = doc(db, 'leagues', league.id);
-            batch.delete(leagueRef);
-            
-            await batch.commit();
-
-            toast.success('Liga eliminada con éxito.', { id: loadingToast });
+            toast.success('Liga eliminada', { id: loadingToast });
             navigate('/dashboard');
         } catch (error) {
             console.error("Error al eliminar la liga:", error);
@@ -312,114 +329,100 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
     };
 
 
-    if (!isOpen) return null;
-
     return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-2xl p-8 w-full max-w-3xl shadow-lg overflow-y-auto max-h-[90vh]">
-                <h3 className="text-2xl font-bold text-fg mb-6">Ajustes de la Liga</h3>
+        <Modal isOpen={isOpen} onClose={onClose} title="Ajustes de la liga" icon={<Settings size={20} />} size="3xl">
+            <div className="space-y-8">
                 <form onSubmit={handleSaveLeagueSettings} className="space-y-4">
                     <div>
-                        <label className="block text-fg text-sm font-bold mb-2">Nombre General de la Liga</label>
-                        <input type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" />
+                        <label className="label" htmlFor="settings-league-name">Nombre de la liga</label>
+                        <input id="settings-league-name" type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" maxLength={60} />
                     </div>
-                     <div>
-                        <label className="block text-fg text-sm font-bold mb-2">Reglamento de la Liga (Común para todas las temporadas)</label>
-                        <textarea value={rules} onChange={(e) => setRules(e.target.value)} className="input h-40" placeholder="Detalla aquí las reglas de puntuación, fichajes, premios, etc."/>
+                    <div>
+                        <label className="label" htmlFor="settings-rules">Reglas (para todas las temporadas)</label>
+                        <textarea id="settings-rules" value={rules} onChange={(e) => setRules(e.target.value)} className="input h-40" placeholder="Puntuación, fichajes, premios, castigos…" />
                     </div>
-                     <div className="flex justify-end gap-4 pt-4 mt-4 border-t dark:border-line">
-                        <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
-                            {loading ? 'Guardando...' : 'Guardar Ajustes de Liga'}
-                        </button>
+                    <div className="flex justify-end">
+                        <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Guardando...' : 'Guardar liga'}</button>
                     </div>
                 </form>
 
-                <div className="mt-8 border-t-2 border-emerald-200 dark:border-emerald-800/60 pt-6">
-                     <h4 className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mb-4">Gestión de Temporadas</h4>
-                     <div className="space-y-4">
-                        {seasons.map(season => (
-                            <div key={season.id} className="p-4 bg-surface-2 rounded-lg border dark:border-line space-y-4">
-                                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                                    <div className="flex items-center gap-3 flex-grow mr-2">
-                                        <input type="file" id={`file-${season.id}`} className="hidden" accept="image/*" onChange={(e) => handleSeasonImageUpload(e, season.id)} />
-                                        <label htmlFor={`file-${season.id}`} className="cursor-pointer p-2 text-muted bg-surface-3 rounded-lg hover:bg-surface-3">
-                                            <Upload size={18}/>
-                                        </label>
-                                        {editingSeason.id === season.id ? (
-                                            <input type="text" value={editingSeason.name} onChange={(e) => setEditingSeason({...editingSeason, name: e.target.value})} className="input text-lg font-semibold !py-1"/>
-                                        ) : (
-                                            <span className="font-semibold text-lg text-fg">{season.name}</span>
-                                        )}
-                                        {league.activeSeason === season.id && <span className="flex items-center gap-1 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 font-bold px-2 py-0.5 rounded-full"><Star size={12}/> Activa</span>}
-                                    </div>
-                                    <div className="flex items-center gap-1 flex-shrink-0 self-end sm:self-center">
-                                        {editingSeason.id === season.id ? (
-                                            <>
-                                                <button onClick={() => setEditingSeason({id: null, name: ''})} className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><X size={18}/></button>
-                                                <button onClick={handleUpdateSeasonName} disabled={loading} className="p-2 text-muted hover:text-emerald-600 dark:hover:text-emerald-400"><Check size={18}/></button>
-                                            </>
-                                        ) : (
-                                            <button onClick={() => setEditingSeason({id: season.id, name: season.name})} disabled={loading} title="Editar nombre" className="p-2 text-muted hover:text-blue-600 dark:hover:text-blue-400"><Edit size={16}/></button>
-                                        )}
-                                        <button onClick={() => handleCopyCode(season.inviteCode)} disabled={loading} title="Copiar código de invitación" className="p-2 text-muted hover:text-deep-blue"><Copy size={16}/></button>
-                                        {league.activeSeason !== season.id && (
-                                            <button onClick={() => handleSetActiveSeason(season.id)} disabled={loading} title="Hacer activa" className="p-2 text-muted hover:text-emerald-500"><Star size={16}/></button>
-                                        )}
-                                        <button onClick={() => handleDeleteSeason(season.id, season.name)} disabled={loading} title="Eliminar temporada" className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><Trash2 size={16}/></button>
-                                    </div>
+                <section className="space-y-4">
+                    <h3 className="heading text-xl">Temporadas</h3>
+                    {seasons.map((season) => (
+                        <article key={season.id} className="sub p-4 space-y-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input type="file" id={`file-${season.id}`} className="sr-only" accept="image/*" onChange={(e) => handleSeasonImageUpload(e, season.id)} />
+                                <label htmlFor={`file-${season.id}`} className="icon-btn cursor-pointer bg-surface" title="Cambiar imagen de la temporada" aria-label={`Cambiar imagen de ${season.name}`}>
+                                    <Upload size={18} />
+                                </label>
+                                <div className="flex-1 min-w-[10rem] flex items-center gap-2">
+                                    {editingSeason.id === season.id ? (
+                                        <input type="text" value={editingSeason.name} onChange={(e) => setEditingSeason({ ...editingSeason, name: e.target.value })} className="input !py-1.5 font-bold" aria-label="Nombre de la temporada" autoFocus />
+                                    ) : (
+                                        <span className="font-bold text-lg text-fg">{season.name}</span>
+                                    )}
+                                    {league.activeSeason === season.id && <span className="pill pill-gold"><Star size={12} /> Actual</span>}
+                                    {season.status === 'Finalizada' && <span className="pill pill-muted">Finalizada</span>}
                                 </div>
-                                
-                                <div className="space-y-2">
-                                     <label className="text-sm font-bold text-fg">Descripción de la Temporada</label>
-                                     <textarea value={seasonDetails[season.id]?.description || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'description', e.target.value)} className="input h-20 text-sm" placeholder={`Breve descripción para la ${season.name}`}/>
-                                </div>
-                                <div className="space-y-2">
-                                     <label className="text-sm font-bold text-fg">Premios de la Temporada</label>
-                                     <textarea value={seasonDetails[season.id]?.prizes || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'prizes', e.target.value)} className="input h-24 text-sm" placeholder={`Premios para el 1er, 2º, 3er puesto, pichichi, etc. de la ${season.name}`}/>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <div>
-                                        <label className="text-sm font-bold text-fg">Estado de la Temporada</label>
-                                        <select 
-                                            value={season.status || 'Activa'} 
-                                            onChange={(e) => handleSetSeasonStatus(season.id, e.target.value)} 
-                                            className="input text-sm !py-1 mt-1 !w-auto"
-                                            disabled={loading}
-                                        >
-                                            <option value="Activa">Activa</option>
-                                            <option value="Finalizada">Finalizada</option>
-                                        </select>
-                                    </div>
-                                    <button onClick={() => handleSaveSeasonDetails(season.id)} className="btn-secondary !py-1.5 text-sm flex items-center gap-2">
-                                        <Save size={14}/> Guardar Detalles
+                                <div className="flex items-center gap-1">
+                                    {editingSeason.id === season.id ? (
+                                        <>
+                                            <button type="button" onClick={() => setEditingSeason({ id: null, name: '' })} className="icon-btn" aria-label="Cancelar"><X size={18} /></button>
+                                            <button type="button" onClick={handleUpdateSeasonName} disabled={loading} className="icon-btn text-up" aria-label="Guardar nombre"><Check size={18} /></button>
+                                        </>
+                                    ) : (
+                                        <button type="button" onClick={() => setEditingSeason({ id: season.id, name: season.name })} disabled={loading} className="icon-btn" aria-label={`Renombrar ${season.name}`}><Edit size={18} /></button>
+                                    )}
+                                    <button type="button" onClick={() => handleCopyCode(season.inviteCode)} disabled={loading} className="btn-ghost !px-2.5 !py-1.5 text-sm" title="Copiar código de invitación">
+                                        <Copy size={16} /> <span className="font-mono">{season.inviteCode}</span>
                                     </button>
+                                    {league.activeSeason !== season.id && (
+                                        <button type="button" onClick={() => handleSetActiveSeason(season.id)} disabled={loading} className="icon-btn" aria-label="Hacer temporada actual" title="Hacer temporada actual"><Star size={18} /></button>
+                                    )}
+                                    <button type="button" onClick={() => handleDeleteSeason(season.id, season.name)} disabled={loading} className="icon-btn hover:!text-down" aria-label={`Borrar ${season.name}`}><Trash2 size={18} /></button>
                                 </div>
                             </div>
-                        ))}
-                     </div>
-                      <div className="mt-6 pt-4 border-t dark:border-line">
-                        <label className="font-semibold text-fg">Crear nueva temporada:</label>
-                        <div className="mt-2 space-y-3">
-                            <input type="text" value={newSeasonName} onChange={e => setNewSeasonName(e.target.value)} className="input" placeholder="Nombre de la nueva temporada"/>
-                            <input type="text" value={newSeasonTeamName} onChange={e => setNewSeasonTeamName(e.target.value)} className="input" placeholder="Tu nombre de equipo para esta temporada"/>
-                            <button onClick={handleCreateNewSeason} disabled={loading} className="btn-primary w-full flex items-center justify-center gap-2 whitespace-nowrap"><Plus size={18}/> Crear y Unirme</button>
-                         </div>
-                     </div>
-                </div>
+                            <div className="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="label" htmlFor={`desc-${season.id}`}>Descripción</label>
+                                    <textarea id={`desc-${season.id}`} value={seasonDetails[season.id]?.description || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'description', e.target.value)} className="input h-24 text-sm" />
+                                </div>
+                                <div>
+                                    <label className="label" htmlFor={`prizes-${season.id}`}>Premios</label>
+                                    <textarea id={`prizes-${season.id}`} value={seasonDetails[season.id]?.prizes || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'prizes', e.target.value)} className="input h-24 text-sm" placeholder="1º, 2º, 3º, pichichi…" />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-end justify-between gap-3">
+                                <label className="text-sm font-bold text-muted flex items-center gap-2">
+                                    Estado
+                                    <select value={season.status || 'Activa'} onChange={(e) => handleSetSeasonStatus(season.id, e.target.value)} className="input !w-auto !py-1.5" disabled={loading}>
+                                        <option value="Activa">En juego</option>
+                                        <option value="Finalizada">Finalizada (reparte trofeos)</option>
+                                    </select>
+                                </label>
+                                <button type="button" onClick={() => handleSaveSeasonDetails(season.id)} className="btn-secondary !py-1.5 text-sm"><Save size={14} /> Guardar temporada</button>
+                            </div>
+                        </article>
+                    ))}
 
-                <div className="mt-8 border-t-2 border-red-200 dark:border-red-800/60 pt-6">
-                    <h4 className="text-lg font-bold text-red-600 dark:text-red-400">Zona de Peligro</h4>
-                    <p className="text-sm text-muted mt-1">Esta acción es irreversible.</p>
-                    <div className="mt-4">
-                        <button onClick={handleDeleteLeague} disabled={loading} className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg w-full disabled:opacity-50">
-                            {loading ? 'Eliminando...' : 'Eliminar Liga (y todas sus temporadas)'}
-                        </button>
+                    <div className="border rounded-2xl p-4 space-y-3">
+                        <p className="font-bold text-fg">Nueva temporada</p>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                            <input type="text" value={newSeasonName} onChange={(e) => setNewSeasonName(e.target.value)} className="input" placeholder="Nombre de la temporada" aria-label="Nombre de la nueva temporada" />
+                            <input type="text" value={newSeasonTeamName} onChange={(e) => setNewSeasonTeamName(e.target.value)} className="input" placeholder="Tu equipo en esta temporada" aria-label="Tu equipo en la nueva temporada" maxLength={24} />
+                        </div>
+                        <button type="button" onClick={handleCreateNewSeason} disabled={loading} className="btn-primary w-full"><Plus size={18} /> Crear temporada y unirme</button>
                     </div>
-                </div>
-                 <div className="flex justify-end mt-8 pt-4 border-t dark:border-line">
-                    <button onClick={onClose} className="btn-secondary">Cerrar</button>
-                </div>
+                </section>
+
+                <section className="rounded-2xl border border-down/40 p-4 space-y-3">
+                    <h3 className="heading text-xl text-down">Zona peligrosa</h3>
+                    <p className="text-sm text-muted">Borra la liga, todas sus temporadas, jornadas, alineaciones y fichajes. No se puede deshacer.</p>
+                    <button type="button" onClick={handleDeleteLeague} disabled={loading} className="btn-secondary !text-down !border-down/40">
+                        <Trash2 size={16} /> {loading ? 'Borrando...' : 'Borrar la liga'}
+                    </button>
+                </section>
             </div>
-        </div>
+        </Modal>
     );
 }
