@@ -1,16 +1,48 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SoccerBallIcon, TrophyIcon, UsersIcon, ChartLineUpIcon } from '@phosphor-icons/react';
-import { Info, MessageSquare, Star, Flame, User } from '../components/icons';
+import { Info, Trophy, BarChart2, Repeat, Target, Users, MessageSquare } from '../components/icons';
 import InfoModal from '../components/InfoModal';
+import Logo from '../components/Logo';
 
-const FeatureCard = ({ icon, title, description }) => (
-    <div className="bg-surface p-6 rounded-xl shadow-md border dark:border-line text-center h-full flex flex-col items-center">
-        <div className="text-emerald-500 text-4xl mx-auto mb-4">{icon}</div>
-        <h3 className="text-xl font-bold text-fg mb-2">{title}</h3>
-        <p className="text-muted">{description}</p>
-    </div>
-);
+const FEATURES = [
+    { icon: Trophy, title: 'Clasificación y jornadas', text: 'Mete los puntos de cada jornada y la tabla, los podios y las rachas se calculan solos.' },
+    { icon: BarChart2, title: 'Estadísticas de verdad', text: 'Evolución, regularidad, mejores y peores jornadas, cara a cara entre rivales e histórico de temporadas.' },
+    { icon: Repeat, title: 'Mercado', text: 'Registra pujas, clausulazos y acuerdos. Ve quién gasta más y quién hace mejores negocios.' },
+    { icon: Target, title: 'Porra', text: 'Cada uno apuesta la clasificación final antes de la fecha límite. Nadie ve las demás hasta el cierre.' },
+    { icon: Users, title: 'Palmarés', text: 'Trofeos al acabar la temporada, retos de jornada y un salón de la fama que no se borra.' },
+    { icon: MessageSquare, title: 'Feed y chats', text: 'Pique sano: publica, comenta y habla por privado con los de tu liga.' },
+];
+
+// Vista previa ilustrativa (datos de ejemplo).
+const PREVIEW = [
+    { team: 'Los Galácticos', pts: 1284, last: [62, 71, 48] },
+    { team: 'Rayo Fantasma', pts: 1251, last: [55, 80, 66] },
+    { team: 'Atlético Bar', pts: 1199, last: [40, 59, 73] },
+    { team: 'Sporting de Sofá', pts: 1150, last: [38, 44, 61] },
+];
+
+function PreviewCard() {
+    return (
+        <div className="card p-4 sm:p-5 w-full max-w-md shadow-xl" aria-label="Ejemplo de clasificación">
+            <div className="flex items-center justify-between">
+                <p className="heading text-xl">Clasificación</p>
+                <span className="pill pill-brand">Jornada 14</span>
+            </div>
+            <ol className="mt-3 divide-y">
+                {PREVIEW.map((row, index) => (
+                    <li key={row.team} className="flex items-center gap-3 py-2.5">
+                        <span className={`rank ${index < 3 ? `rank-${index + 1}` : ''}`}>{index + 1}</span>
+                        <span className="flex-1 font-bold text-fg truncate">{row.team}</span>
+                        <span className="hidden sm:flex gap-1">
+                            {row.last.map((p, i) => <span key={i} className={`pt ${p >= 70 ? 'pt-top' : p >= 55 ? 'pt-high' : p >= 45 ? 'pt-mid' : 'pt-low'}`}>{p}</span>)}
+                        </span>
+                        <span className="num text-lg text-fg w-14 text-right">{row.pts.toLocaleString('es-ES')}</span>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
 
 export default function LandingPage() {
     const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
@@ -18,100 +50,62 @@ export default function LandingPage() {
     return (
         <>
             <InfoModal isOpen={isInfoModalOpen} onClose={() => setIsInfoModalOpen(false)} />
-            <div className="bg-canvas min-h-screen text-fg">
-                {/* Header */}
-                <header className="fixed top-0 left-0 right-0 bg-surface/80 backdrop-blur-sm z-50 border-b dark:border-line">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="flex justify-between items-center h-16">
-                            <div className="flex items-center space-x-3">
-                                {/* --- LOGO ACTUALIZADO AQUÍ --- */}
-                                <img src="../logoFantasya_v0.png" alt="Fantasya Logo" className="w-10 h-10" />
-                                <h1 className="text-2xl font-bold">Fantasya</h1>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <button onClick={() => setIsInfoModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2 transition-colors" title="Información de la App">
-                                    <Info size={20} />
-                                </button>
-                                <Link to="/login" className="text-sm font-semibold hover:text-emerald-500 transition-colors">Iniciar Sesión</Link>
-                                <Link to="/login" className="btn-primary text-sm">Crear Cuenta</Link>
-                            </div>
+            <div className="min-h-[100dvh] bg-canvas text-fg">
+                <header className="sticky top-0 z-40 bg-canvas/85 backdrop-blur border-b">
+                    <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+                        <Logo to="/" />
+                        <div className="flex items-center gap-1 sm:gap-2">
+                            <button type="button" onClick={() => setIsInfoModalOpen(true)} className="icon-btn" aria-label="Qué es Fantasya">
+                                <Info size={20} />
+                            </button>
+                            <Link to="/login" className="btn-ghost hidden sm:inline-flex">Entrar</Link>
+                            <Link to="/login" className="btn-primary !py-2">Crear cuenta</Link>
                         </div>
                     </div>
                 </header>
 
-                {/* Hero Section */}
-                <main className="pt-32 pb-20 animate-fade-in">
-                    <div className="max-w-4xl mx-auto text-center px-4">
-                        <h2 className="text-4xl md:text-6xl font-extrabold tracking-tight">
-                            La Liga Fantasy Definitiva para Jugar con Amigos
-                        </h2>
-                        <p className="mt-6 text-lg text-muted max-w-2xl mx-auto">
-                            Crea tu liga, gestiona tu equipo, ficha a las estrellas y compite jornada a jornada. Con estadísticas avanzadas, retos, perfiles de mánager y una comunidad activa, Fantasya es el lugar donde demuestras quién sabe más de fútbol.
-                        </p>
-                        <div className="mt-8">
-                            <Link to="/login" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 px-8 rounded-lg text-lg transition-transform transform hover:scale-105 shadow-lg">
-                                ¡Empieza a Jugar Ahora!
-                            </Link>
+                <main>
+                    <section className="relative overflow-hidden border-b">
+                        <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-1/2 -translate-y-1/2 w-[30rem] h-[30rem] rounded-full border-2 border-line" />
+                        <div aria-hidden="true" className="pointer-events-none absolute left-[14.9rem] inset-y-0 w-0.5 bg-line" />
+                        <div className="relative max-w-6xl mx-auto px-4 py-14 md:py-24 grid lg:grid-cols-2 gap-10 items-center">
+                            <div>
+                                <p className="eyebrow">Para ligas fantasy entre amigos</p>
+                                <h1 className="font-display font-bold uppercase text-5xl sm:text-6xl md:text-7xl leading-[0.92] mt-3">
+                                    Tu liga fantasy, <span className="text-brand-text">con todos los números</span>
+                                </h1>
+                                <p className="text-lg text-muted mt-5 max-w-xl">
+                                    Lleva la clasificación, las jornadas, el mercado y la porra de tu liga en un solo sitio, y descubre estadísticas que la app oficial no te enseña.
+                                </p>
+                                <div className="mt-8 flex flex-wrap gap-2">
+                                    <Link to="/login" className="btn-primary !px-6 !py-3 text-base">Crear mi liga</Link>
+                                    <Link to="/login" className="btn-secondary !px-6 !py-3 text-base">Tengo un código</Link>
+                                </div>
+                            </div>
+                            <div className="flex justify-center lg:justify-end">
+                                <PreviewCard />
+                            </div>
                         </div>
-                    </div>
+                    </section>
+
+                    <section className="max-w-6xl mx-auto px-4 py-14 md:py-20">
+                        <h2 className="heading text-3xl md:text-4xl">Qué puedes hacer</h2>
+                        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {FEATURES.map(({ icon, title, text }) => (
+                                <article key={title} className="card p-5">
+                                    <span className="grid place-items-center w-11 h-11 rounded-xl bg-brand-soft text-brand-text">{React.createElement(icon, { size: 22 })}</span>
+                                    <h3 className="font-bold text-lg mt-3">{title}</h3>
+                                    <p className="text-muted mt-1">{text}</p>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
                 </main>
 
-                {/* Features Section */}
-                <section className="py-20 bg-surface animate-fade-in">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center mb-12">
-                            <h3 className="text-3xl font-bold">Todo lo que necesitas para tu Liga Fantasy</h3>
-                            <p className="mt-4 text-muted">Desde la gestión de equipos hasta un feed social y chat integrados.</p>
-                        </div>
-                        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-                            <FeatureCard 
-                                icon={<UsersIcon size="1em" weight="duotone" />}
-                                title="Ligas y Temporadas"
-                                description="Crea ligas privadas con múltiples temporadas. Invita a tus amigos y guarda un historial completo de campeones."
-                            />
-                            <FeatureCard 
-                                icon={<TrophyIcon size="1em" weight="duotone" />}
-                                title="Salón de la Fama"
-                                description="Gana trofeos al final de cada temporada (Campeón, Pichichi, Rey del Mercado) y construye tu legado."
-                            />
-                             <FeatureCard 
-                                icon={<ChartLineUpIcon size="1em" weight="duotone" />}
-                                title="Estadísticas Avanzadas"
-                                description="Analiza cada detalle con gráficos de rendimiento, comparativas y análisis de rivalidad para demostrar tu dominio."
-                            />
-                             <FeatureCard 
-                                icon={<Flame />}
-                                title="Retos de Jornada"
-                                description="Completa retos semanales creados por el administrador para ganar logros únicos y presumir ante tus rivales."
-                            />
-                             <FeatureCard 
-                                icon={<Star />}
-                                title="Sistema de XP y Niveles"
-                                description="Gana experiencia con cada acción en el juego. Sube de nivel para desbloquear insignias y mostrar tu estatus."
-                            />
-                             <FeatureCard 
-                                icon={<SoccerBallIcon size="1em" weight="duotone" />}
-                                title="Comunidad Social"
-                                description="Comparte tus victorias y derrotas en el feed, usa #hashtags y comenta las jugadas de otros mánagers."
-                            />
-                             <FeatureCard 
-                                icon={<MessageSquare />}
-                                title="Chat Privado"
-                                description="Habla directamente con otros participantes de tus ligas para negociar fichajes o simplemente para comentar la jornada."
-                            />
-                             <FeatureCard 
-                                icon={<User />}
-                                title="Perfiles de Mánager"
-                                description="Personaliza tu perfil, sigue a otros usuarios y muestra tus trofeos y logros más importantes."
-                            />
-                        </div>
-                    </div>
-                </section>
-                
-                {/* Footer */}
-                <footer className="py-8">
-                    <div className="max-w-7xl mx-auto px-4 text-center text-muted">
-                        <p>&copy; {new Date().getFullYear()} Fantasya. Creado para auténticos fans del fútbol.</p>
+                <footer className="border-t">
+                    <div className="max-w-6xl mx-auto px-4 py-6 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                        <p>© {new Date().getFullYear()} Fantasya</p>
+                        <p>No está afiliada a LaLiga ni a LaLiga Fantasy.</p>
                     </div>
                 </footer>
             </div>

@@ -11,7 +11,7 @@
  */
 import { forwardRef } from 'react';
 import {
-    ArchiveIcon, HashIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, ArrowsClockwiseIcon,
+    ArchiveIcon, HashIcon, TargetIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, ArrowsClockwiseIcon,
     ArrowsDownUpIcon, ArrowsLeftRightIcon, BookOpenIcon, BookmarkSimpleIcon,
     CalendarCheckIcon, CalendarDotsIcon, CalendarIcon, CameraIcon, CaretDoubleLeftIcon,
     CaretDoubleRightIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon,
@@ -144,6 +144,7 @@ export const Star = fromPhosphor(StarIcon, 'Star');
 export const Sun = fromPhosphor(SunIcon, 'Sun');
 export const Swords = fromPhosphor(SwordIcon, 'Swords');
 export const Tag = fromPhosphor(TagIcon, 'Tag');
+export const Target = fromPhosphor(TargetIcon, 'Target');
 export const ThumbsDown = fromPhosphor(ThumbsDownIcon, 'ThumbsDown');
 export const ThumbsUp = fromPhosphor(ThumbsUpIcon, 'ThumbsUp');
 export const Trash2 = fromPhosphor(TrashIcon, 'Trash2');
