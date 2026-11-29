@@ -39,6 +39,10 @@ export const PREMERGE_TRANSITIONS = Object.freeze({
     from: 'league',
     to: 'content-v2',
   }),
+  'functions-fantasy-catalog': Object.freeze({
+    from: 'content-v2',
+    to: 'fantasy-catalog',
+  }),
 });
 
 function assertKnownTarget(target) {

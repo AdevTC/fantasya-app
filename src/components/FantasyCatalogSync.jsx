@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { playerSyncEnabled } from '../config/capabilities';
+import { fantasyCatalogEnabled } from '../config/capabilities';
+import { isUsingEmulators } from '../config/firebase';
 import { getFantasyCatalogStatus, syncFantasyCatalog } from '../services/admin-api';
 import { invalidatePlayersCatalog } from '../services/players';
 import { RefreshCw, SoccerBall, AlertTriangle, CheckCircle2 } from './icons';
@@ -16,7 +17,7 @@ export default function FantasyCatalogSync({ onSynced }) {
     const [running, setRunning] = useState(false);
 
     const loadStatus = useCallback(async () => {
-        if (!playerSyncEnabled) return;
+        if (!fantasyCatalogEnabled) return;
         try {
             setStatus(await getFantasyCatalogStatus());
         } catch (error) {
@@ -56,9 +57,9 @@ export default function FantasyCatalogSync({ onSynced }) {
                 </div>
             </div>
 
-            {!playerSyncEnabled ? (
+            {!fantasyCatalogEnabled ? (
                 <p className="sub p-3 text-sm text-muted">
-                    Disponible en el entorno local. Para usarlo en producción hay que desplegar antes las funciones de sincronización.
+                    Se activará cuando estén desplegadas las funciones del catálogo.
                 </p>
             ) : (
                 <>
@@ -80,9 +81,11 @@ export default function FantasyCatalogSync({ onSynced }) {
                         <button type="button" onClick={() => run('live')} disabled={running} className="btn-primary">
                             <RefreshCw size={18} className={running ? 'animate-spin' : ''} /> Sincronizar ahora
                         </button>
-                        <button type="button" onClick={() => run('fixture')} disabled={running} className="btn-ghost">
-                            Probar con datos de ejemplo
-                        </button>
+                        {isUsingEmulators && (
+                            <button type="button" onClick={() => run('fixture')} disabled={running} className="btn-ghost">
+                                Probar con datos de ejemplo
+                            </button>
+                        )}
                     </div>
                 </>
             )}

@@ -8,6 +8,7 @@ const { FANTASY_HEADERS, syncFantasyCatalog } = require('../lib/fantasy-catalog'
 const {
   getFantasyCatalogStatusHandler,
   rebuildPlayersCatalogHandler,
+  runScheduledFantasySync,
   syncFantasyCatalogHandler,
 } = require('../handlers/fantasy-catalog');
 
@@ -125,4 +126,41 @@ test('rebuild publishes manual edits made directly in players', async () => {
   assert.deepEqual(players.find((p) => p.id === 'manual-new'), {
     id: 'manual-new', name: 'Nuevo Manual', team: 'Sevilla FC', position: 'Defensa',
   });
+});
+
+test('outside the emulator the sample data is never used', async () => {
+  let received = null;
+  const syncImpl = async (input) => {
+    received = input;
+    return { created: 0, updated: 0 };
+  };
+  await syncFantasyCatalogHandler(
+    { auth: { uid: 'dev-superadmin' }, data: { source: 'fixture' } },
+    { env: { FUNCTIONS_EMULATOR: 'false' }, syncImpl },
+  );
+  assert.equal(received.source, 'live');
+  assert.equal(received.requestedBy, 'dev-superadmin');
+});
+
+test('the daily job waits for a first manual sync and skips a running one', async () => {
+  const calls = [];
+  const syncImpl = async (input) => {
+    calls.push(input);
+    return { created: 0, updated: 7, catalogCount: 8 };
+  };
+
+  assert.deepEqual(await runScheduledFantasySync({ syncImpl }), { skipped: 'never_synced' });
+  assert.equal(calls.length, 0);
+
+  await syncFantasyCatalog({ requestedBy: 'dev-superadmin', source: 'fixture', fetchImpl: noNetwork });
+  const result = await runScheduledFantasySync({ syncImpl });
+  assert.equal(result.updated, 7);
+  assert.deepEqual(calls.map((c) => [c.requestedBy, c.source]), [['scheduler', 'live']]);
+
+  const busy = async () => {
+    const error = new Error('busy');
+    error.code = 'already-exists';
+    throw error;
+  };
+  assert.deepEqual(await runScheduledFantasySync({ syncImpl: busy }), { skipped: 'in_progress' });
 });

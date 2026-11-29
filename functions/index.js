@@ -26,6 +26,13 @@ const {
   setChallengeWinnersHandler,
 } = require('./handlers/season-awards');
 const { createOrGetChatHandler } = require('./handlers/chat');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const {
+  getFantasyCatalogStatusHandler,
+  rebuildPlayersCatalogHandler,
+  runScheduledFantasySync,
+  syncFantasyCatalogHandler,
+} = require('./handlers/fantasy-catalog');
 
 const browserOrigins = [
   'https://fantasya-app.vercel.app',
@@ -169,6 +176,36 @@ exports.createOrGetChatV2 = onCall(
   }),
 );
 
+// Catálogo de jugadores desde LaLiga Fantasy (grupo functions-fantasy-catalog).
+// Datos públicos, sin secretos. Solo superadmins; la tarea diaria no hace nada
+// hasta que alguien haya lanzado la primera sincronización a mano.
+exports.syncFantasyCatalogV2 = onCall(
+  { region: 'us-central1', timeoutSeconds: 300, memory: '512MiB', cors: browserOrigins },
+  (request) => syncFantasyCatalogHandler(request),
+);
+
+exports.getFantasyCatalogStatusV2 = onCall(
+  { region: 'us-central1', cors: browserOrigins },
+  getFantasyCatalogStatusHandler,
+);
+
+exports.rebuildPlayersCatalogV2 = onCall(
+  { region: 'us-central1', timeoutSeconds: 120, cors: browserOrigins },
+  rebuildPlayersCatalogHandler,
+);
+
+exports.syncFantasyCatalogDaily = onSchedule(
+  {
+    region: 'us-central1',
+    schedule: '0 6 * * *',
+    timeZone: 'Europe/Madrid',
+    timeoutSeconds: 300,
+    memory: '512MiB',
+    retryCount: 1,
+  },
+  () => runScheduledFantasySync(),
+);
+
 if (isDemoEmulator) {
   const {
     getLaLigaSyncStatusLegacyHandler,
@@ -193,30 +230,6 @@ if (isDemoEmulator) {
   exports.getLaLigaSyncStatusV2 = onCall(
     { region: 'us-central1', cors: browserOrigins },
     getLaLigaSyncStatusV2Handler,
-  );
-
-  // Catálogo desde LaLiga Fantasy. Igual que la sincronización anterior, de
-  // momento solo existe en el emulador local; llevarlo a producción es una
-  // fase de despliegue aparte.
-  const {
-    getFantasyCatalogStatusHandler,
-    rebuildPlayersCatalogHandler,
-    syncFantasyCatalogHandler,
-  } = require('./handlers/fantasy-catalog');
-
-  exports.syncFantasyCatalogV2 = onCall(
-    { region: 'us-central1', timeoutSeconds: 300, memory: '512MiB', cors: browserOrigins },
-    (request) => syncFantasyCatalogHandler(request),
-  );
-
-  exports.getFantasyCatalogStatusV2 = onCall(
-    { region: 'us-central1', cors: browserOrigins },
-    getFantasyCatalogStatusHandler,
-  );
-
-  exports.rebuildPlayersCatalogV2 = onCall(
-    { region: 'us-central1', timeoutSeconds: 120, cors: browserOrigins },
-    rebuildPlayersCatalogHandler,
   );
 
   exports.syncLaLigaPlayers = onRequest(

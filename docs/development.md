@@ -151,8 +151,9 @@ los hosts locales esperados. No pueden desactivarse mediante una variable de
 entorno.
 
 Los comandos `deploy:prod:pr:functions:core-v2`,
-`deploy:prod:pr:functions:league` y
-`deploy:prod:pr:functions:content-v2` operan desde la rama de la PR publicada:
+`deploy:prod:pr:functions:league`,
+`deploy:prod:pr:functions:content-v2` y
+`deploy:prod:pr:functions:fantasy-catalog` operan desde la rama de la PR publicada:
 exigen árbol limpio, upstream exacto sin commits pendientes, una única PR apta
 y checks verdes para el SHA exacto. Esta ruta no exige `main`; bloquea
 esa rama porque las Functions aditivas deben existir antes del merge.

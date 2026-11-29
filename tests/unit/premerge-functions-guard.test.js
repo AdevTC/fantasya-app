@@ -846,11 +846,12 @@ test('inspection uses argument arrays and explicitly disables shell execution', 
   assert.doesNotMatch(source, /functions:list|FOOTBALL_DATA_API_KEY/);
 });
 
-test('defines only the three ordered additive premerge transitions', () => {
+test('defines only the four ordered additive premerge transitions', () => {
   assert.deepEqual(Object.keys(PREMERGE_TRANSITIONS), [
     'functions-core-v2',
     'functions-league',
     'functions-content-v2',
+    'functions-fantasy-catalog',
   ]);
   assert.deepEqual(PREMERGE_TRANSITIONS['functions-core-v2'], {
     from: 'baseline',
@@ -863,6 +864,10 @@ test('defines only the three ordered additive premerge transitions', () => {
   assert.deepEqual(PREMERGE_TRANSITIONS['functions-content-v2'], {
     from: 'league',
     to: 'content-v2',
+  });
+  assert.deepEqual(PREMERGE_TRANSITIONS['functions-fantasy-catalog'], {
+    from: 'content-v2',
+    to: 'fantasy-catalog',
   });
 });
 
@@ -1214,6 +1219,10 @@ test('package exposes bounded premerge commands and removes immediate core/sync 
   assert.equal(
     rootPackage.scripts['deploy:prod:pr:functions:content-v2'],
     'node scripts/deploy-premerge-functions.mjs functions-content-v2',
+  );
+  assert.equal(
+    rootPackage.scripts['deploy:prod:pr:functions:fantasy-catalog'],
+    'node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog',
   );
   assert.equal(rootPackage.scripts['deploy:prod:functions:core'], undefined);
   assert.equal(rootPackage.scripts['deploy:prod:functions:sync'], undefined);

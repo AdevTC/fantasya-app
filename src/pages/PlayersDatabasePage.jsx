@@ -6,7 +6,7 @@ import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw } from '../components/ico
 import EditPlayerModal from '../components/EditPlayerModal';
 import PlayersSyncTab from '../components/PlayersSyncTab';
 import FantasyCatalogSync from '../components/FantasyCatalogSync';
-import { playerSyncEnabled } from '../config/capabilities';
+import { fantasyCatalogEnabled } from '../config/capabilities';
 import { rebuildPlayersCatalog } from '../services/admin-api';
 import { invalidatePlayersCatalog } from '../services/players';
 
@@ -40,7 +40,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
     // Tras un cambio manual se recarga la lista y se vuelve a publicar la copia compacta del catálogo.
     const afterChange = useCallback(() => {
         fetchPlayers();
-        if (playerSyncEnabled) {
+        if (fantasyCatalogEnabled) {
             rebuildPlayersCatalog().catch((error) => console.error('No se pudo publicar el catálogo:', error));
         }
     }, [fetchPlayers]);

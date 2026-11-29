@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../config/firebase';
-import { playerSyncEnabled } from '../config/capabilities';
-import { assertPlayerSyncEnabled } from '../config/capability-policy';
+import { fantasyCatalogEnabled, playerSyncEnabled } from '../config/capabilities';
+import { assertFantasyCatalogEnabled, assertPlayerSyncEnabled } from '../config/capability-policy';
 
 const call = (name, data, options) =>
   httpsCallable(functions, name, options)(data)
@@ -31,18 +31,18 @@ export const getLaLigaSyncStatus = () => {
   return call('getLaLigaSyncStatusV2');
 };
 
-// Catálogo desde LaLiga Fantasy (de momento solo en el emulador local).
+// Catálogo desde LaLiga Fantasy (grupo de funciones functions-fantasy-catalog).
 export const syncFantasyCatalog = (source = 'live') => {
-  assertPlayerSyncEnabled(playerSyncEnabled);
+  assertFantasyCatalogEnabled(fantasyCatalogEnabled);
   return call('syncFantasyCatalogV2', { source }, { timeout: 300000 });
 };
 
 export const getFantasyCatalogStatus = () => {
-  assertPlayerSyncEnabled(playerSyncEnabled);
+  assertFantasyCatalogEnabled(fantasyCatalogEnabled);
   return call('getFantasyCatalogStatusV2');
 };
 
 export const rebuildPlayersCatalog = () => {
-  assertPlayerSyncEnabled(playerSyncEnabled);
+  assertFantasyCatalogEnabled(fantasyCatalogEnabled);
   return call('rebuildPlayersCatalogV2', undefined, { timeout: 120000 });
 };
