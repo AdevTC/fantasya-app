@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { loadPlayersCatalog } from '../services/players';
+import { normalizeText } from '../utils/text';
 import { useAuth } from '../hooks/useAuth';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
@@ -13,29 +13,29 @@ const PlayersDatabasePage = lazy(() => import('./PlayersDatabasePage'));
 const POSITION_FILTERS = ['Todos', 'POR', 'DEF', 'MED', 'DEL', 'ENT'];
 const PAGE_SIZE = 60;
 
-function PlayersCatalog() {
+function PlayersCatalog({ initialTerm = '' }) {
     const [players, setPlayers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [term, setTerm] = useState('');
+    const [term, setTerm] = useState(initialTerm);
     const [position, setPosition] = useState('Todos');
     const [team, setTeam] = useState('');
     const [visible, setVisible] = useState(PAGE_SIZE);
 
     useEffect(() => {
         let cancelled = false;
-        getDocs(query(collection(db, 'players'), orderBy('name')))
-            .then((snapshot) => {
+        loadPlayersCatalog()
+            .then((list) => {
                 if (cancelled) return;
-                setPlayers(snapshot.docs.map((doc) => {
-                    const data = doc.data();
+                setPlayers(list.map((data) => {
                     const pos = currentEntry(data.positionHistory)?.position;
                     return {
-                        id: doc.id,
+                        id: data.id,
                         name: data.name,
                         team: currentEntry(data.teamHistory)?.teamName || 'Sin equipo',
                         position: pos || '',
                         code: positionCode(pos),
+                        key: normalizeText(`${data.name} ${currentEntry(data.teamHistory)?.teamName || ''}`),
                     };
                 }));
             })
@@ -52,11 +52,11 @@ function PlayersCatalog() {
     const teams = useMemo(() => [...new Set(players.map((p) => p.team))].sort((a, b) => a.localeCompare(b, 'es')), [players]);
 
     const filtered = useMemo(() => {
-        const needle = term.trim().toLocaleLowerCase('es');
+        const needle = normalizeText(term.trim());
         return players.filter((p) =>
             (position === 'Todos' || p.code === position)
             && (!team || p.team === team)
-            && (!needle || p.name.toLocaleLowerCase('es').includes(needle) || p.team.toLocaleLowerCase('es').includes(needle)));
+            && (!needle || p.key.includes(needle)));
     }, [players, term, position, team]);
 
     useEffect(() => { setVisible(PAGE_SIZE); }, [term, position, team]);
@@ -154,7 +154,7 @@ export default function PlayersPage() {
                     <PlayersDatabasePage embedded />
                 </Suspense>
             ) : (
-                <PlayersCatalog />
+                <PlayersCatalog key={params.get('q') || ''} initialTerm={params.get('q') || ''} />
             )}
         </div>
     );

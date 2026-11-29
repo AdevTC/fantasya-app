@@ -1,95 +1,89 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { formatDistanceToNowStrict } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { useAuth } from '../hooks/useAuth';
 import { db } from '../config/firebase';
-import { collection, query, where, onSnapshot, getDocs, doc } from 'firebase/firestore';
-import { Link } from 'react-router-dom';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { formatDistanceToNow } from 'date-fns';
-import { es } from 'date-fns/locale';
+import Avatar from '../components/Avatar';
+import EmptyState from '../components/EmptyState';
+import { MessageSquare } from '../components/icons';
+import { fetchUsersByIds } from '../services/users';
 
-const ChatListItem = ({ chat }) => {
-    const { user: currentUser } = useAuth();
-    const [partner, setPartner] = useState(null);
-
-    useEffect(() => {
-        // --- CORRECCIÓN AQUÍ ---
-        // Se añade una guarda para asegurar que currentUser no sea nulo antes de buscar
-        if (!currentUser) return; 
-
-        const partnerId = chat.participants.find(p => p !== currentUser.uid);
-        if (partnerId) {
-            const unsub = onSnapshot(doc(db, 'users', partnerId), (doc) => {
-                setPartner({ id: doc.id, ...doc.data() });
-            });
-            return () => unsub();
-        }
-    }, [chat, currentUser]);
-
-    if (!partner) return null;
-
-    return (
-        <Link to={`/chat/${chat.id}`} className="block p-4 bento-card hover:border-emerald-500 transition-colors">
-            <div className="flex items-center gap-4">
-                <img 
-                    src={partner.photoURL || `https://ui-avatars.com/api/?name=${partner.username}&background=random`}
-                    alt={partner.username}
-                    className="w-14 h-14 rounded-full object-cover"
-                />
-                <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                        <h3 className="font-bold text-fg">{partner.username}</h3>
-                        <p className="text-xs text-muted">
-                            {chat.lastMessageTimestamp ? formatDistanceToNow(chat.lastMessageTimestamp.toDate(), { addSuffix: true, locale: es }) : ''}
-                        </p>
-                    </div>
-                    <p className="text-sm text-muted truncate mt-1">
-                        {chat.lastMessage || 'Inicia la conversación...'}
-                    </p>
-                </div>
-            </div>
-        </Link>
-    );
-};
-
+const toMillis = (value) => (value?.toDate ? value.toDate().getTime() : 0);
 
 export default function ChatListPage() {
     const { user } = useAuth();
-    const [chats, setChats] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const uid = user?.uid;
+    const [chats, setChats] = useState(null);
+    const [partners, setPartners] = useState({});
 
     useEffect(() => {
-        if (!user) return;
-        setLoading(true);
-        const chatsRef = collection(db, 'chats');
-        const q = query(chatsRef, where('participants', 'array-contains', user.uid));
-
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const chatsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            chatsData.sort((a, b) => (b.lastMessageTimestamp?.toDate() || 0) - (a.lastMessageTimestamp?.toDate() || 0));
-            setChats(chatsData);
-            setLoading(false);
+        if (!uid) return undefined;
+        const q = query(collection(db, 'chats'), where('participants', 'array-contains', uid));
+        return onSnapshot(q, (snapshot) => {
+            const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => toMillis(b.lastMessageTimestamp) - toMillis(a.lastMessageTimestamp));
+            setChats(list);
         }, (error) => {
-            console.error("Error al obtener los chats:", error);
-            setLoading(false);
+            console.error('Error cargando chats:', error);
+            setChats([]);
         });
+    }, [uid]);
 
-        return () => unsubscribe();
-    }, [user]);
+    // Perfiles de todos los interlocutores en una lectura por lotes (antes, una escucha por chat).
+    const partnerKey = (chats || []).map((chat) => (chat.participants || []).find((p) => p !== uid)).filter(Boolean).sort().join(',');
+    useEffect(() => {
+        if (!partnerKey) return undefined;
+        let cancelled = false;
+        fetchUsersByIds(partnerKey.split(','))
+            .then((profiles) => { if (!cancelled) setPartners(profiles); })
+            .catch((error) => console.error('Error cargando perfiles:', error));
+        return () => { cancelled = true; };
+    }, [partnerKey]);
 
     return (
-        <div className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto">
-            <h1 className="text-3xl font-bold text-fg mb-8">Mis Chats</h1>
-            {loading ? (
-                <LoadingSpinner text="Cargando conversaciones..." />
-            ) : chats.length > 0 ? (
-                <div className="space-y-4">
-                    {chats.map(chat => <ChatListItem key={chat.id} chat={chat} />)}
+        <div className="max-w-2xl mx-auto px-4 py-6 md:py-8 space-y-5">
+            <h1 className="heading text-3xl md:text-4xl">Chats</h1>
+            {chats === null ? (
+                <div className="card divide-y" aria-busy="true">
+                    {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center gap-3 p-4 animate-pulse">
+                            <div className="w-12 h-12 rounded-full bg-surface-3" />
+                            <div className="flex-1 space-y-2"><div className="h-3.5 w-1/3 bg-surface-3 rounded" /><div className="h-3 w-2/3 bg-surface-3 rounded" /></div>
+                        </div>
+                    ))}
                 </div>
+            ) : chats.length === 0 ? (
+                <EmptyState
+                    icon={MessageSquare}
+                    title="Sin conversaciones"
+                    description="Entra en el perfil de otro mánager y pulsa «Mensaje» para escribirle."
+                    action={<Link to="/search" className="btn-secondary">Buscar mánagers</Link>}
+                />
             ) : (
-                <div className="bento-card text-center p-12">
-                     <h3 className="text-xl font-semibold text-fg">No tienes conversaciones</h3>
-                    <p className="text-muted mt-2">Busca a otros mánagers en la app para iniciar un chat.</p>
-                </div>
+                <ul className="card divide-y overflow-hidden">
+                    {chats.map((chat) => {
+                        const partnerId = (chat.participants || []).find((p) => p !== uid);
+                        const partner = partners[partnerId];
+                        const name = partner?.username || 'Usuario';
+                        const when = chat.lastMessageTimestamp?.toDate ? formatDistanceToNowStrict(chat.lastMessageTimestamp.toDate(), { locale: es }) : '';
+                        return (
+                            <li key={chat.id}>
+                                <Link to={`/chat/${chat.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 transition-colors">
+                                    <Avatar src={partner?.photoURL} name={name} size="lg" />
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <p className="font-bold text-fg truncate">{partner ? name : <span className="inline-block h-3.5 w-24 bg-surface-3 rounded animate-pulse align-middle" />}</p>
+                                            {when && <span className="text-xs text-muted whitespace-nowrap">{when}</span>}
+                                        </div>
+                                        <p className="text-sm text-muted truncate">{chat.lastMessage || 'Sin mensajes todavía'}</p>
+                                    </div>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
         </div>
     );
