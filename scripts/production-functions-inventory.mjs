@@ -8,7 +8,7 @@ const projectRoot = resolve(scriptDirectory, '..');
 const require = createRequire(import.meta.url);
 
 const FIREBASE_PROJECT = 'tictaktools';
-const FIREBASE_ACCOUNT = 'jordisumba@gmail.com';
+const FIREBASE_ACCOUNT = 'adriantomascv@gmail.com';
 const REQUIRED_REGION = 'us-central1';
 const REQUIRED_RUNTIME = 'nodejs22';
 const REQUIRED_STATE = 'ACTIVE';

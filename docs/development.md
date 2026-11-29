@@ -117,9 +117,9 @@ del runtime desplegado; se mantienen actualizadas y se revisan por separado.
 
 | Capacidad | ¿Se necesita en local? | Estado comprobado | Cuenta o acción |
 | --- | --- | --- | --- |
-| Clonar, crear ramas, push y PR | Sí para colaborar | Disponible; repositorio público y permiso `WRITE` | GitHub `JordiSRodriguez` sobre `AdevTC/fantasya-app` |
+| Clonar, crear ramas, push y PR | Sí para colaborar | Disponible; repositorio público y permiso `WRITE` | GitHub `AdevTC` (owner de `AdevTC/fantasya-app`) |
 | Auth, Firestore, Functions y Storage Emulator | Sí | Disponible sin login cloud | Proyecto ficticio `demo-fantasya` |
-| Firebase producción | Sólo para release | Firebase CLI autenticado y proyecto visible; los permisos fueron comprobados mediante consultas de solo lectura | `jordisumba@gmail.com`, proyecto `tictaktools`; revalidar en cada preflight |
+| Firebase producción | Sólo para release | Firebase CLI autenticado y proyecto visible; los permisos fueron comprobados mediante consultas de solo lectura | `adriantomascv@gmail.com`, proyecto `tictaktools`; revalidar en cada preflight |
 | Sincronización real de LaLiga | No en el rollout actual | Desactivada y diferida; producción consume el catálogo guardado en Firestore en modo de sólo lectura | No se necesita cuenta ni secreto ahora; rotar la credencial expuesta antes de diseñar cualquier reactivación |
 | Preview/deployment Git de Vercel | Sólo tras push/PR aprobado | Disponible mediante la integración del repositorio público; el check del SHA exacto debe confirmarlo en cada release | La colaboración pública no exige una plaza Pro; tratar el preview como producción mientras use `tictaktools` |
 | Variables, dominio y ajustes de Vercel | Sólo si cambian | Sin acceso local: no hay Vercel CLI ni vínculo `.vercel/project.json` | Lo realiza el owner del proyecto Vercel |
@@ -140,8 +140,7 @@ de ramas y PR. Vercel distingue la
 de los proyectos Hobby privados, donde sólo puede desplegar el owner, y puede
 pedir autorización para forks públicos. Por eso la disponibilidad de esta
 release se confirma con el check de Vercel del SHA exacto, no se da por hecha
-por un acceso histórico. Esto no concede a Jordi acceso al dashboard. El owner
-sigue siendo necesario para variables, dominio, ajustes, promociones manuales
+por un acceso histórico. El ownersigue siendo necesario para variables, dominio, ajustes, promociones manuales
 o para autorizar un deployment si Vercel lo solicita.
 
 ## Frontera de producción

@@ -8,7 +8,7 @@ el momento de ejecutarlo.
 Producción está fijada a:
 
 - repositorio `https://github.com/AdevTC/fantasya-app.git`;
-- Firebase `tictaktools` con `jordisumba@gmail.com`;
+- Firebase `tictaktools` con `adriantomascv@gmail.com`;
 - región `us-central1` y runtime `nodejs22` para todas las Functions;
 - despliegue web mediante la integración Git de Vercel del repositorio.
 
@@ -159,7 +159,7 @@ desde Git. Su documentación de
 distingue la colaboración gratuita en repositorios públicos de los proyectos
 Hobby privados, restringidos al owner; los forks públicos pueden requerir
 autorización. Este repositorio/PR se acepta sólo cuando el check del SHA exacto
-lo confirma. Eso no demuestra acceso de Jordi al dashboard, variables, dominio
+lo confirma. Eso no demuestra acceso al dashboard, variables, dominio
 o ajustes, que siguen siendo owner-only.
 
 ## Fase 4: smoke de producción

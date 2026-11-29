@@ -89,7 +89,7 @@ const safe = (overrides = {}) => ({
   upstream: 'origin/codex/firebase-safe-development',
   ahead: 0,
   behind: 0,
-  activeFirebaseAccount: 'jordisumba@gmail.com',
+  activeFirebaseAccount: 'adriantomascv@gmail.com',
   firebaseProjectIds: ['tictaktools'],
   firebaseFunctionsDotenvFiles: [],
   pullRequests: [pullRequest()],
@@ -592,14 +592,14 @@ for (const [name, state, pattern] of [
   ],
   [
     'a boxed Firebase account string',
-    safe({ activeFirebaseAccount: new String('jordisumba@gmail.com') }),
+    safe({ activeFirebaseAccount: new String('adriantomascv@gmail.com') }),
     /Firebase account/,
   ],
   [
     'a Firebase account toString injection',
     safe({
       activeFirebaseAccount: {
-        toString: () => 'jordisumba@gmail.com',
+        toString: () => 'adriantomascv@gmail.com',
       },
     }),
     /Firebase account/,
@@ -882,7 +882,7 @@ test('binds confirmations and Firebase arguments to one exact target and SHA', (
       '--project',
       'tictaktools',
       '--account',
-      'jordisumba@gmail.com',
+      'adriantomascv@gmail.com',
       '--only',
       ADDITIVE_GROUPS[target].map((name) => `functions:${name}`).join(','),
     ]);
