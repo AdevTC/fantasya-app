@@ -1,27 +1,8 @@
 import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { loadPlayersCatalog } from '../services/players';
 import { currentEntry, positionClass, positionCode } from '../utils/players';
 
-// El catálogo se descarga una vez y se reutiliza unos minutos entre aperturas del editor.
-const CACHE_MS = 5 * 60 * 1000;
-let cache = { at: 0, promise: null };
-
-function loadPlayers() {
-    if (cache.promise && Date.now() - cache.at < CACHE_MS) return cache.promise;
-    cache = {
-        at: Date.now(),
-        promise: getDocs(query(collection(db, 'players'), orderBy('name')))
-            .then((snapshot) => snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })))
-            .catch((error) => {
-                cache = { at: 0, promise: null };
-                throw error;
-            }),
-    };
-    return cache.promise;
-}
-
-const normalize = (text = '') => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const normalize = (text = '') => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function PlayerAutocomplete({ onPlayerSelect, initialValue = '' }) {
     const [inputValue, setInputValue] = useState(initialValue);
@@ -36,7 +17,7 @@ export default function PlayerAutocomplete({ onPlayerSelect, initialValue = '' }
 
     useEffect(() => {
         let cancelled = false;
-        loadPlayers()
+        loadPlayersCatalog()
             .then((players) => { if (!cancelled) setAllPlayers(players); })
             .catch((error) => console.error('Error cargando jugadores:', error))
             .finally(() => { if (!cancelled) setLoading(false); });

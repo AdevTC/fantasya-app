@@ -28,8 +28,8 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
 
     const playerColors = [
         'text-blue-600 dark:text-blue-400',
-        'text-emerald-600 dark:text-emerald-400',
-        'text-red-600 dark:text-red-400',
+        'text-up',
+        'text-down',
         'text-yellow-600 dark:text-yellow-400',
         'text-purple-600 dark:text-purple-400',
     ];
@@ -148,7 +148,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                 <ChevronLeft size={16} /> Volver al Historial
             </button>
             
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+            <div className="card p-5 sm:p-6">
                 
                 {/* --- NUEVO FILTRO DE TEMPORADA (ARRIBA DERECHA) --- */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-4">
@@ -237,9 +237,9 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                 <div className="overflow-x-auto border dark:border-line rounded-lg">
                     {/* ... (mismo JSX que antes para tabla de estadísticas) ... */}
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2">
+                        <thead className="bg-surface-2/60">
                             <tr>
-                                <th className="p-3 text-left font-semibold text-muted">Estadística</th>
+                                <th className="p-3 text-left eyebrow">Estadística</th>
                                 {groupNames.map((name, index) => (
                                     <th key={name} className={`p-3 text-center font-semibold ${getPlayerColor(index)}`}>
                                         {name}
@@ -247,7 +247,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y dark:divide-line">
+                        <tbody className="divide-y">
                             <tr className="bg-surface">
                                 <td className="p-3 font-medium text-fg">Puntuación Media</td>
                                 {groupNames.map(name => (
@@ -271,23 +271,23 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="p-4 border-b dark:border-line">
-                    <h3 className="text-lg font-semibold text-fg">Enfrentamientos Directos ({multiH2hStats.matchups.length})</h3>
+                    <h3 className="heading text-xl">Enfrentamientos Directos ({multiH2hStats.matchups.length})</h3>
                 </div>
                  <div className="overflow-x-auto">
                     {/* ... (mismo JSX que antes para tabla de enfrentamientos) ... */}
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2">
+                        <thead className="bg-surface-2/60">
                             <tr>
-                                <th className="p-3 text-left font-semibold text-muted">Temp.</th>
-                                <th className="p-3 text-left font-semibold text-muted">Jorn.</th>
+                                <th className="p-3 text-left eyebrow">Temp.</th>
+                                <th className="p-3 text-left eyebrow">Jorn.</th>
                                 {groupNames.map((name, index) => (
                                     <th key={name} className={`p-3 text-center font-semibold ${getPlayerColor(index)}`}>{name}</th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y dark:divide-line">
+                        <tbody className="divide-y">
                            {multiH2hStats.matchups.map((match, index) => (
                                 <tr key={index} className="hover:bg-surface-2">
                                     <td className="p-3 text-center">{match.season}</td>
@@ -295,7 +295,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                                     {match.scores.map(({ groupName, score }) => {
                                         const isWinner = match.winners.includes(groupName);
                                         const isTie = match.winners.length > 1;
-                                        const cellColor = isWinner ? (isTie ? 'text-yellow-600 dark:text-yellow-400' : 'text-emerald-600 dark:text-emerald-400') : 'text-muted';
+                                        const cellColor = isWinner ? (isTie ? 'text-yellow-600 dark:text-yellow-400' : 'text-up') : 'text-muted';
                                         
                                         return (
                                             <td key={groupName} className={`p-3 text-center font-bold ${cellColor}`}>
@@ -487,14 +487,13 @@ export default function HistoricalStatsTab({ league, seasons }) {
     const handleItemsPerPageChange = (value) => {
         const num = parseInt(value, 10);
         if (!isNaN(num) && num > 0) setItemsPerPage(num);
-        else if (value === '') {}
         setCustomItemsPerPage(value);
     };
 
     // --- FUNCIONES MANEJO GRUPOS (sin cambios) ---
     const handleAssignToGroup = (playerName, groupIndex) => {
         setComparisonGroups(prevGroups => {
-            const newGroups = prevGroups.map((group, i) => ({ ...group, members: group.members.filter(p => p !== playerName) }));
+            const newGroups = prevGroups.map((group) => ({ ...group, members: group.members.filter(p => p !== playerName) }));
             const targetGroup = newGroups[groupIndex];
             targetGroup.members.push(playerName);
             if (targetGroup.members.length === 1) targetGroup.name = playerName;
@@ -559,8 +558,8 @@ export default function HistoricalStatsTab({ league, seasons }) {
     // --- RENDERIZADO PRINCIPAL (sin cambios) ---
     return (
         <div className="space-y-6">
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2">
+            <div className="card p-5 sm:p-6">
+                <h3 className="heading text-xl mb-4 flex items-center gap-2">
                     <Filter size={18} /> Filtros del Historial
                 </h3>
                 {/* Filtro de Temporadas */}
@@ -576,7 +575,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                     </div>
                     <div className="flex gap-2">
                         <button onClick={handleSelectAllSeasons} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Seleccionar Todas</button>
-                        <button onClick={handleDeselectAllSeasons} className="text-xs text-red-600 dark:text-red-400 hover:underline">Deseleccionar Todas</button>
+                        <button onClick={handleDeselectAllSeasons} className="text-xs text-down hover:underline">Deseleccionar Todas</button>
                     </div>
                 </div>
 
@@ -600,7 +599,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                     )}
                      <div className="flex gap-2">
                         <button onClick={handleSelectAllPlayers} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Seleccionar Todos</button>
-                        <button onClick={handleDeselectAllPlayers} className="text-xs text-red-600 dark:text-red-400 hover:underline">Deseleccionar Todos</button>
+                        <button onClick={handleDeselectAllPlayers} className="text-xs text-down hover:underline">Deseleccionar Todos</button>
                     </div>
                 </div>
 
@@ -619,8 +618,8 @@ export default function HistoricalStatsTab({ league, seasons }) {
             
             {/* --- SECCIÓN CREADOR DE GRUPOS --- */}
             {selectedPlayers.length > 0 && (
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6 space-y-4">
-                     <h3 className="text-lg font-semibold text-fg">Crear Grupos de Comparación</h3>
+                <div className="card p-5 sm:p-6 space-y-4">
+                     <h3 className="heading text-xl">Crear Grupos de Comparación</h3>
                      <p className="text-sm text-muted">
                          Agrupa jugadores (incluso "perfiles fantasma" con distintos nombres) para compararlos.
                      </p>
@@ -685,9 +684,9 @@ export default function HistoricalStatsTab({ league, seasons }) {
 
 
             {/* Tabla Principal de Datos Históricos */}
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
+            <div className="card">
                 <div className="p-4 sm:p-6 flex flex-wrap justify-between items-center gap-4 border-b dark:border-line">
-                    <h3 className="text-lg font-semibold text-fg">
+                    <h3 className="heading text-xl">
                         Historial de Puntuaciones ({sortedData.length} registros)
                     </h3>
                     <div className="flex items-center gap-2 text-sm">
@@ -710,7 +709,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2">
+                        <thead className="bg-surface-2/60">
                             <tr>
                                 <SortableHeader label="Posición" columnKey="Posicion" sortConfig={sortConfig} requestSort={requestSort} />
                                 <SortableHeader label="Jugador (Equipo)" columnKey="Jugador" sortConfig={sortConfig} requestSort={requestSort} />
@@ -719,9 +718,9 @@ export default function HistoricalStatsTab({ league, seasons }) {
                                 <SortableHeader label="Temporada" columnKey="TEMPORADA" sortConfig={sortConfig} requestSort={requestSort} />
                             </tr>
                         </thead>
-                        <tbody className="divide-y dark:divide-line">
+                        <tbody className="divide-y">
                             {currentItems.length > 0 ? (
-                                currentItems.map((item, index) => (
+                                currentItems.map((item) => (
                                     <tr key={item.id} className="hover:bg-surface-2">
                                         <td className="p-3 text-center w-20">{item.Posicion ? `${item.Posicion}º` : '-'}</td>
                                         <td className="p-3 font-semibold text-fg">
@@ -738,7 +737,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                                             )}
                                         </td>
                                         <td className="p-3 text-center">{item.Jornada}</td>
-                                        <td className="p-3 text-center font-bold text-emerald-600 dark:text-emerald-400">{item.Puntuacion}</td>
+                                        <td className="p-3 text-center font-bold text-up">{item.Puntuacion}</td>
                                         <td className="p-3 text-center">{item.TEMPORADA}</td>
                                     </tr>
                                 ))

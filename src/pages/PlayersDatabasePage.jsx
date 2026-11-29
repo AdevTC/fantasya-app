@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw } from '../components/icons';
 import EditPlayerModal from '../components/EditPlayerModal';
 import PlayersSyncTab from '../components/PlayersSyncTab';
+import { invalidatePlayersCatalog } from '../services/players';
 
 const positions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
 const teams = ['Athletic Club', 'Atlético de Madrid', 'CA Osasuna', 'Deportivo Alavés', 'Deportivo La Coruña', 'Elche CF', 'FC Barcelona', 'Getafe CF', 'Levante UD', 'Málaga CF', 'Rayo Vallecano', 'RC Celta de Vigo', 'RCD Espanyol', 'Racing de Santander', 'Real Betis Balompié', 'Real Madrid', 'Real Sociedad', 'Sevilla FC', 'Valencia CF', 'Villarreal CF'].sort();
@@ -22,6 +23,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
     const [playerToEdit, setPlayerToEdit] = useState(null);
 
     const fetchPlayers = useCallback(async () => {
+        invalidatePlayersCatalog();
         setLoading(true);
         const playersRef = collection(db, "players");
         const q = query(playersRef, orderBy("name"));

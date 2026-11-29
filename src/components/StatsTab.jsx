@@ -2,23 +2,21 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { db, auth } from '../config/firebase';
 import { Link } from 'react-router-dom';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ScatterChart, Scatter, Label } from 'recharts';
-// --- MODIFICADO ---: Añadido 'Flame' y 'UserCheck' (aunque UserCheck ya estaba)
 import { Award, Star, TrendingUp, Zap, Scale, Filter, ChevronsUpDown, ArrowUp, ArrowDown, Shield, Users, Sofa, UserCheck, Activity, ThumbsUp, ThumbsDown, Swords, History, Flame } from './icons';
 import LoadingSpinner from './LoadingSpinner';
 import { useTheme } from '../context/ThemeContext';
+import { chartTheme, SERIES_COLORS } from '../utils/chartTheme';
 import { collection, query, getDocs } from 'firebase/firestore';
-import HistoricalStatsTab from './HistoricalStatsTab'; // <-- Importa el nuevo componente
+import HistoricalStatsTab from './HistoricalStatsTab';
 
 const StatHighlightCard = ({ title, value, subValue, colorClass, icon }) => (
-    <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6 h-full flex flex-col justify-between">
-        <div>
-            <div className="flex justify-between items-start">
-                <h4 className="font-semibold text-fg">{title}</h4>
-                <div className={`text-xl ${colorClass}`}>{icon}</div>
-            </div>
-            <p className={`text-3xl font-bold ${colorClass} mt-2`}>{value}</p>
+    <div className="card p-4 sm:p-5 h-full flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+            <p className="eyebrow">{title}</p>
+            <span className={`grid place-items-center w-9 h-9 rounded-xl bg-surface-2 ${colorClass && colorClass !== 'text-fg' ? colorClass : 'text-brand-text'}`}>{icon}</span>
         </div>
-        {subValue && <p className="text-sm text-muted truncate" title={subValue}>{subValue}</p>}
+        <p className={`num text-3xl leading-none ${colorClass || 'text-fg'}`}>{value}</p>
+        {subValue && <p className="text-sm text-muted truncate mt-auto" title={subValue}>{subValue}</p>}
     </div>
 );
 
@@ -42,14 +40,13 @@ const getNestedValue = (obj, path) => {
     return path.split('.').reduce((acc, part) => acc && acc[part], obj);
 };
 
-const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#00C49F', '#FFBB28', '#FF8042', '#0088FE', '#A4DE6C', '#DE6C8A'];
+const COLORS = SERIES_COLORS;
 const PODIUM_COLORS = { Oro: '#FFD700', Plata: '#C0C0C0', Bronce: '#CD7F32' };
 
 // FIX 2: Añadido 'seasons' a las props
 export default function StatsTab({ league, season, seasons, roundsData }) {
     const { theme } = useTheme();
-    const tickColor = theme === 'dark' ? '#9ca3af' : '#6b7280';
-    const gridColor = theme === 'dark' ? '#374151' : '#e5e7eb';
+    const chart = chartTheme(theme);
     
     const userId = auth.currentUser?.uid;
     const memberCount = season?.members ? Object.keys(season.members).length : 0;
@@ -158,7 +155,6 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 }
             });
 
-            const prevCumulativeScores = { ...cumulativeScores };
 
             participatingUids.forEach(uid => {
                 cumulativeScores[uid] += scoresForRound[uid];
@@ -552,15 +548,15 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
            ) : (
             <>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                 <StatHighlightCard title="Récord de Puntos" value={`${memoizedStats.leagueRecords.bestScore?.value || 0} pts`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.bestScore?.holders || [])}`} colorClass="text-energetic-orange" icon={<Zap/>}/>
-                 <StatHighlightCard title="Más Victorias de Jornada" value={`${memoizedStats.leagueRecords.mostWins?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostWins?.holders || [])}`} colorClass="text-yellow-500" icon={<Award/>}/>
-                 <StatHighlightCard title="Más Podios de Jornada" value={`${memoizedStats.leagueRecords.mostPodiums?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostPodiums?.holders || [])}`} colorClass="text-vibrant-purple" icon={<Star/>}/>
-                 <StatHighlightCard title="Más Regular (σ)" value={`${memoizedStats.leagueRecords.mostRegular.value !== null ? memoizedStats.leagueRecords.mostRegular.value.toFixed(2) : 'N/A'}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostRegular?.holders || [])}`} colorClass="text-deep-blue" icon={<Scale/>}/>
+                 <StatHighlightCard title="Récord de Puntos" value={`${memoizedStats.leagueRecords.bestScore?.value || 0} pts`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.bestScore?.holders || [])}`} colorClass="text-fg" icon={<Zap/>}/>
+                 <StatHighlightCard title="Más Victorias de Jornada" value={`${memoizedStats.leagueRecords.mostWins?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostWins?.holders || [])}`} colorClass="text-fg" icon={<Award/>}/>
+                 <StatHighlightCard title="Más Podios de Jornada" value={`${memoizedStats.leagueRecords.mostPodiums?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostPodiums?.holders || [])}`} colorClass="text-fg" icon={<Star/>}/>
+                 <StatHighlightCard title="Más Regular (σ)" value={`${memoizedStats.leagueRecords.mostRegular.value !== null ? memoizedStats.leagueRecords.mostRegular.value.toFixed(2) : 'N/A'}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostRegular?.holders || [])}`} colorClass="text-fg" icon={<Scale/>}/>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
+            <div className="card">
                 <div className="flex justify-between items-center p-6">
-                    <h3 className="text-lg font-semibold text-fg">Estadísticas Detalladas por Jugador</h3>
+                    <h3 className="heading text-xl">Estadísticas Detalladas por Jugador</h3>
                     {/* --- NUEVO ---: Botón de Stats Avanzadas (a la izquierda) */}
                     <div className="flex items-center gap-4">
                         <button 
@@ -577,40 +573,40 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2">
+                        <thead className="bg-surface-2/60">
                             <tr className="border-b dark:border-line">
                                 <th className="p-3 text-left font-semibold text-fg">
                                     <button onClick={() => requestSort('name')} className="flex items-center">Jugador {getSortIndicator('name')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-fuchsia-600 dark:text-fuchsia-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('totalPoints')} className="flex items-center justify-center w-full">Total Pts {getSortIndicator('totalPoints')}</button>
                                 </th>
                                 {/* --- NUEVA COLUMNA --- */}
-                                <th className="p-3 text-center font-semibold text-yellow-500 dark:text-yellow-300">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('captainEffectiveness')} className="flex items-center justify-center w-full" title="Efectividad del Capitán">% Cap. {getSortIndicator('captainEffectiveness')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-yellow-600 dark:text-yellow-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('victorias')} className="flex items-center justify-center w-full">Victorias {getSortIndicator('victorias')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-purple-600 dark:text-purple-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('podios')} className="flex items-center justify-center w-full">Podios {getSortIndicator('podios')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-orange-600 dark:text-orange-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('averagePosition')} className="flex items-center justify-center w-full">Pos. Media {getSortIndicator('averagePosition')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-sky-600 dark:text-sky-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('average')} className="flex items-center justify-center w-full">Media Pts {getSortIndicator('average')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-blue-600 dark:text-blue-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('mediana')} className="flex items-center justify-center w-full">Mediana {getSortIndicator('mediana')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-indigo-600 dark:text-indigo-400">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestSort('moda')} className="flex items-center justify-center w-full">Moda {getSortIndicator('moda')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-emerald-600 dark:text-emerald-400">
+                                <th className="p-3 text-center font-semibold text-up">
                                     <button onClick={() => requestSort('best')} className="flex items-center justify-center w-full">Mejor Jornada {getSortIndicator('best')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-red-600 dark:text-red-500">
+                                <th className="p-3 text-center font-semibold text-down">
                                     <button onClick={() => requestSort('worst')} className="flex items-center justify-center w-full">Peor Jornada {getSortIndicator('worst')}</button>
                                 </th>
                                 <th className="p-3 text-center font-semibold text-[#1e40af] dark:text-[#60a5fa]">
@@ -624,20 +620,20 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                     <td className="p-3 font-semibold text-fg whitespace-nowrap">
                                         <Link to={`/profile/${member.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{member.name}</Link>
                                     </td>
-                                    <td className="p-3 text-center font-mono font-bold text-fuchsia-600 dark:text-fuchsia-400">{member.totalPoints}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.totalPoints}</td>
                                     {/* --- NUEVA CELDA --- */}
-                                    <td className="p-3 text-center font-mono font-bold text-yellow-500 dark:text-yellow-300" title={`+${member.captainPoints} Pts Extra`}>
+                                    <td className="p-3 text-center num font-bold text-fg" title={`+${member.captainPoints} Pts Extra`}>
                                         {member.captainEffectiveness}%
                                     </td>
-                                    <td className="p-3 text-center font-mono font-bold text-yellow-600 dark:text-yellow-400">{member.victorias}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-purple-600 dark:text-purple-400">{member.podios}</td>
-                                    <td className="p-3 text-center font-mono text-orange-600 dark:text-orange-400">{member.averagePosition}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-sky-600 dark:text-sky-400">{member.average}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-blue-600 dark:text-blue-400">{member.mediana}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-indigo-600 dark:text-indigo-400">{member.moda}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">{member.best}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-red-600 dark:text-red-500">{member.worst}</td>
-                                    <td className="p-3 text-center font-mono text-[#1e40af] dark:text-[#60a5fa]">{member.regularity}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.victorias}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.podios}</td>
+                                    <td className="p-3 text-center num text-fg">{member.averagePosition}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.average}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.mediana}</td>
+                                    <td className="p-3 text-center num font-bold text-fg">{member.moda}</td>
+                                    <td className="p-3 text-center num font-bold text-up">{member.best}</td>
+                                    <td className="p-3 text-center num font-bold text-down">{member.worst}</td>
+                                    <td className="p-3 text-center num text-[#1e40af] dark:text-[#60a5fa]">{member.regularity}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -645,8 +641,8 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2"><Swords />Análisis de Rivalidad</h3>
+            <div className="card p-5 sm:p-6">
+                <h3 className="heading text-xl mb-4 flex items-center gap-2"><Swords />Análisis de Rivalidad</h3>
                 <div className="flex flex-wrap items-center gap-4 mb-6">
                     <select value={rivalryPlayer1} onChange={e => setRivalryPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
                         <option value="" disabled>Seleccionar...</option>
@@ -666,18 +662,18 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                         <div className="lg:col-span-2 bg-surface-2 p-4 rounded-lg text-center">
                             <p className="text-sm text-muted">Balance de Jornadas</p>
                             <p className="text-xl font-bold">
-                                <span className="text-emerald-600 dark:text-emerald-400">{memoizedStats.headToHeadStats[rivalryPlayer1]?.wins[rivalryPlayer2] || 0}</span>
+                                <span className="text-up">{memoizedStats.headToHeadStats[rivalryPlayer1]?.wins[rivalryPlayer2] || 0}</span>
                                 <span className="text-muted mx-2">-</span>
-                                <span className="text-red-600 dark:text-red-500">{memoizedStats.headToHeadStats[rivalryPlayer2]?.wins[rivalryPlayer1] || 0}</span>
+                                <span className="text-down">{memoizedStats.headToHeadStats[rivalryPlayer2]?.wins[rivalryPlayer1] || 0}</span>
                             </p>
                         </div>
                         <div className="bg-surface-2 p-4 rounded-lg text-center">
                             <p className="text-sm text-muted">Diferencia Media</p>
-                            <p className={`text-xl font-bold ${currentRivalry.totalDifference > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{currentRivalry.matchupCount > 0 ? (currentRivalry.totalDifference / currentRivalry.matchupCount).toFixed(2) : 0} pts</p>
+                            <p className={`text-xl font-bold ${currentRivalry.totalDifference > 0 ? 'text-up' : 'text-down'}`}>{currentRivalry.matchupCount > 0 ? (currentRivalry.totalDifference / currentRivalry.matchupCount).toFixed(2) : 0} pts</p>
                         </div>
                         <div className="bg-surface-2 p-4 rounded-lg text-center">
                             <p className="text-sm text-muted">Mayor Victoria (Jornada)</p>
-                            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">+{currentRivalry.maxPositiveDiff.value.toFixed(2)} <span className="text-xs">(J{currentRivalry.maxPositiveDiff.round})</span></p>
+                            <p className="text-xl font-bold text-up">+{currentRivalry.maxPositiveDiff.value.toFixed(2)} <span className="text-xs">(J{currentRivalry.maxPositiveDiff.round})</span></p>
                         </div>
                          <div className="lg:col-span-4 bg-surface-2 p-4 rounded-lg text-center">
                             <p className="text-sm text-muted">Máxima Diferencia (General)</p>
@@ -687,30 +683,30 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 )}
             </div>
             
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line"><div className="p-6"><h3 className="text-lg font-semibold text-fg">Resumen de Posiciones por Jornada</h3></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-surface-2"><tr className="border-b dark:border-line"><th className="p-3 text-left font-semibold text-muted sticky left-0 bg-surface-2 z-10"><button onClick={() => requestPositionSort('name')} className="flex items-center">Participante {getSortIndicator('name', 'pos')}</button></th>{Array.from({ length: memberCount }, (_, i) => i).map(pos => (<th key={pos} className={`p-3 text-center font-semibold text-muted ${pos < 3 ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}`}><button onClick={() => requestPositionSort(pos)} className="flex items-center justify-center w-full">{pos+1}º {getSortIndicator(pos, 'pos')}</button></th>))}<th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('podiums')} className="flex items-center justify-center w-full">Podios {getSortIndicator('podiums', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('top5')} className="flex items-center justify-center w-full">Top 5 {getSortIndicator('top5', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('top10')} className="flex items-center justify-center w-full">Top 10 {getSortIndicator('top10', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-red-50 dark:bg-red-900/20"><button onClick={() => requestPositionSort('lastPlaces')} className="flex items-center justify-center w-full">Último {getSortIndicator('lastPlaces', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-emerald-50 dark:bg-emerald-900/20"><button onClick={() => requestPositionSort('participations')} className="flex items-center justify-center w-full">Participaciones {getSortIndicator('participations', 'pos')}</button></th></tr></thead><tbody className="divide-y dark:divide-line">{sortedPositionStats.map(member => (<tr key={member.name} className="hover:bg-surface-2"><td className="p-3 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10"><Link to={`/profile/${member.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{member.name}</Link></td>{member.positionCounts.map((count, index) => (<td key={index} className={`p-3 text-center font-mono ${count > 0 ? 'font-bold text-fg' : 'text-subtle'} ${index < 3 ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}`}>{count}</td>))}<td className="p-3 text-center font-mono font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.podiums}</td><td className="p-3 text-center font-mono font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.top5}</td><td className="p-3 text-center font-mono font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.top10}</td><td className="p-3 text-center font-mono font-bold text-fg bg-red-50 dark:bg-red-900/20">{member.lastPlaces}</td><td className="p-3 text-center font-mono font-bold text-fg bg-emerald-50 dark:bg-emerald-900/20">{member.participations}</td></tr>))}</tbody></table></div></div>
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line"><div className="p-6"><h3 className="text-lg font-semibold text-fg">Cara a Cara (Victorias por jornada)</h3><p className="text-sm text-muted mb-4">El número indica las victorias del jugador de la fila sobre el de la columna.</p></div><div className="overflow-x-auto px-6 pb-6"><table className="w-full text-sm border-collapse table-fixed"><thead className="bg-surface-2"><tr><th className="p-2 border dark:border-line sticky left-0 bg-surface-2 z-20 font-semibold text-muted w-40"><button onClick={() => requestSort('name')} className="flex items-center">Jugador {getSortIndicator('name')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-36"><button onClick={() => requestSort('matchupRecord.score')} className="flex items-center justify-center w-full">Balance Enfrentamientos {getSortIndicator('matchupRecord.score')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-28">Balance Jornadas</th>{sortedDetailedPlayerStats.map(m => <th key={m.uid} className="p-1.5 border dark:border-line align-bottom h-24 w-12"><div className="transform -rotate-45 origin-bottom-left whitespace-nowrap font-semibold text-muted text-xs"><span>{m.name}</span></div></th>)}</tr></thead><tbody className="divide-y dark:divide-line">{sortedDetailedPlayerStats.map(player => (<tr key={player.uid} className="hover:bg-surface-2"><td className="p-2 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10 border dark:border-line"><Link to={`/profile/${player.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{player.name}</Link></td><td className="p-2 text-center font-mono border dark:border-line"><span className="font-bold text-emerald-600 dark:text-emerald-400">{player.matchupRecord.wins}</span>-<span className="font-bold text-yellow-500">{player.matchupRecord.draws}</span>-<span className="font-bold text-red-600 dark:text-red-400">{player.matchupRecord.losses}</span></td><td className="p-2 text-center font-mono border dark:border-line text-xs"><span className="text-emerald-600/80">{player.h2hRecord.wins}</span>-<span className="text-yellow-500/80">{player.h2hRecord.draws}</span>-<span className="text-red-600/80">{player.h2hRecord.losses}</span></td>{sortedDetailedPlayerStats.map(opponent => { if (player.uid === opponent.uid) return <td key={opponent.uid} className="p-2 text-center font-mono bg-surface-3 border dark:border-line">X</td>; const wins = memoizedStats.headToHeadStats[player.uid]?.wins[opponent.uid] || 0; const losses = memoizedStats.headToHeadStats[opponent.uid]?.wins[player.uid] || 0; let bgColor = 'bg-surface'; if (wins > losses) bgColor = 'bg-emerald-100 dark:bg-emerald-900/30'; else if (losses > wins) bgColor = 'bg-red-100 dark:bg-red-900/30'; else if (wins > 0) bgColor = 'bg-yellow-100 dark:bg-yellow-900/30'; return <td key={opponent.uid} title={`${player.name} ${wins} - ${losses} ${opponent.name}`} className={`p-2 text-center font-mono border dark:border-line ${bgColor} transition-colors`}>{wins}</td> })}</tr>))}</tbody></table></div></div>
+            <div className="card"><div className="p-6"><h3 className="heading text-xl">Resumen de Posiciones por Jornada</h3></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-surface-2/60"><tr className="border-b dark:border-line"><th className="p-3 text-left font-semibold text-muted sticky left-0 bg-surface-2 z-10"><button onClick={() => requestPositionSort('name')} className="flex items-center">Participante {getSortIndicator('name', 'pos')}</button></th>{Array.from({ length: memberCount }, (_, i) => i).map(pos => (<th key={pos} className={`p-3 text-center font-semibold text-muted ${pos < 3 ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}`}><button onClick={() => requestPositionSort(pos)} className="flex items-center justify-center w-full">{pos+1}º {getSortIndicator(pos, 'pos')}</button></th>))}<th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('podiums')} className="flex items-center justify-center w-full">Podios {getSortIndicator('podiums', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('top5')} className="flex items-center justify-center w-full">Top 5 {getSortIndicator('top5', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-blue-50 dark:bg-blue-900/20"><button onClick={() => requestPositionSort('top10')} className="flex items-center justify-center w-full">Top 10 {getSortIndicator('top10', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-red-50 dark:bg-red-900/20"><button onClick={() => requestPositionSort('lastPlaces')} className="flex items-center justify-center w-full">Último {getSortIndicator('lastPlaces', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-emerald-50 dark:bg-emerald-900/20"><button onClick={() => requestPositionSort('participations')} className="flex items-center justify-center w-full">Participaciones {getSortIndicator('participations', 'pos')}</button></th></tr></thead><tbody className="divide-y dark:divide-line">{sortedPositionStats.map(member => (<tr key={member.name} className="hover:bg-surface-2"><td className="p-3 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10"><Link to={`/profile/${member.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{member.name}</Link></td>{member.positionCounts.map((count, index) => (<td key={index} className={`p-3 text-center num ${count > 0 ? 'font-bold text-fg' : 'text-subtle'} ${index < 3 ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}`}>{count}</td>))}<td className="p-3 text-center num font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.podiums}</td><td className="p-3 text-center num font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.top5}</td><td className="p-3 text-center num font-bold text-fg bg-blue-50 dark:bg-blue-900/20">{member.top10}</td><td className="p-3 text-center num font-bold text-fg bg-red-50 dark:bg-red-900/20">{member.lastPlaces}</td><td className="p-3 text-center num font-bold text-fg bg-emerald-50 dark:bg-emerald-900/20">{member.participations}</td></tr>))}</tbody></table></div></div>
+            <div className="card"><div className="p-6"><h3 className="heading text-xl">Cara a Cara (Victorias por jornada)</h3><p className="text-sm text-muted mb-4">El número indica las victorias del jugador de la fila sobre el de la columna.</p></div><div className="overflow-x-auto px-6 pb-6"><table className="w-full text-sm border-collapse table-fixed"><thead className="bg-surface-2/60"><tr><th className="p-2 border dark:border-line sticky left-0 bg-surface-2 z-20 font-semibold text-muted w-40"><button onClick={() => requestSort('name')} className="flex items-center">Jugador {getSortIndicator('name')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-36"><button onClick={() => requestSort('matchupRecord.score')} className="flex items-center justify-center w-full">Balance Enfrentamientos {getSortIndicator('matchupRecord.score')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-28">Balance Jornadas</th>{sortedDetailedPlayerStats.map(m => <th key={m.uid} className="p-1.5 border dark:border-line align-bottom h-24 w-12"><div className="transform -rotate-45 origin-bottom-left whitespace-nowrap font-semibold text-muted text-xs"><span>{m.name}</span></div></th>)}</tr></thead><tbody className="divide-y dark:divide-line">{sortedDetailedPlayerStats.map(player => (<tr key={player.uid} className="hover:bg-surface-2"><td className="p-2 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10 border dark:border-line"><Link to={`/profile/${player.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{player.name}</Link></td><td className="p-2 text-center num border dark:border-line"><span className="font-bold text-up">{player.matchupRecord.wins}</span>-<span className="font-bold text-yellow-500">{player.matchupRecord.draws}</span>-<span className="font-bold text-down">{player.matchupRecord.losses}</span></td><td className="p-2 text-center num border dark:border-line text-xs"><span className="text-emerald-600/80">{player.h2hRecord.wins}</span>-<span className="text-yellow-500/80">{player.h2hRecord.draws}</span>-<span className="text-red-600/80">{player.h2hRecord.losses}</span></td>{sortedDetailedPlayerStats.map(opponent => { if (player.uid === opponent.uid) return <td key={opponent.uid} className="p-2 text-center num bg-surface-3 border dark:border-line">X</td>; const wins = memoizedStats.headToHeadStats[player.uid]?.wins[opponent.uid] || 0; const losses = memoizedStats.headToHeadStats[opponent.uid]?.wins[player.uid] || 0; let bgColor = 'bg-surface'; if (wins > losses) bgColor = 'bg-emerald-100 dark:bg-emerald-900/30'; else if (losses > wins) bgColor = 'bg-red-100 dark:bg-red-900/30'; else if (wins > 0) bgColor = 'bg-yellow-100 dark:bg-yellow-900/30'; return <td key={opponent.uid} title={`${player.name} ${wins} - ${losses} ${opponent.name}`} className={`p-2 text-center num border dark:border-line ${bgColor} transition-colors`}>{wins}</td> })}</tr>))}</tbody></table></div></div>
             
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
-                <div className="p-6"><h3 className="text-lg font-semibold text-fg flex items-center gap-2"><Activity size={20}/> Rachas de Posición en la Clasificación</h3></div>
+            <div className="card">
+                <div className="p-6"><h3 className="heading text-xl flex items-center gap-2"><Activity size={20}/> Rachas de Posición en la Clasificación</h3></div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2"><tr className="border-b dark:border-line">
-                            <th className="p-3 text-left font-semibold text-muted"><button onClick={() => requestStreakSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'streak')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestStreakSort('positiveStreakCount')} className="flex items-center justify-center w-full">Jornadas en Verde {getSortIndicator('positiveStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestStreakSort('neutralStreakCount')} className="flex items-center justify-center w-full">Jornadas en Neutro {getSortIndicator('neutralStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestStreakSort('negativeStreakCount')} className="flex items-center justify-center w-full">Jornadas en Rojo {getSortIndicator('negativeStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestStreakSort('biggestJump')} className="flex items-center justify-center w-full">Mejor Subida {getSortIndicator('biggestJump', 'streak')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestStreakSort('biggestDrop')} className="flex items-center justify-center w-full">Peor Caída {getSortIndicator('biggestDrop', 'streak')}</button></th>
+                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
+                            <th className="p-3 text-left eyebrow"><button onClick={() => requestStreakSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'streak')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('positiveStreakCount')} className="flex items-center justify-center w-full">Jornadas en Verde {getSortIndicator('positiveStreakCount', 'streak')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('neutralStreakCount')} className="flex items-center justify-center w-full">Jornadas en Neutro {getSortIndicator('neutralStreakCount', 'streak')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('negativeStreakCount')} className="flex items-center justify-center w-full">Jornadas en Rojo {getSortIndicator('negativeStreakCount', 'streak')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('biggestJump')} className="flex items-center justify-center w-full">Mejor Subida {getSortIndicator('biggestJump', 'streak')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('biggestDrop')} className="flex items-center justify-center w-full">Peor Caída {getSortIndicator('biggestDrop', 'streak')}</button></th>
                         </tr></thead>
                         <tbody className="divide-y dark:divide-line">
                             {sortedStreakStats.map(player => (
                                 <tr key={player.name} className="hover:bg-surface-2">
                                     <td className="p-3 font-semibold text-fg whitespace-nowrap"><Link to={`/profile/${player.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{player.name}</Link></td>
-                                    <td className="p-3 text-center font-mono text-emerald-600 dark:text-emerald-400">{player.positiveStreakCount}</td>
-                                    <td className="p-3 text-center font-mono text-muted">{player.neutralStreakCount}</td>
-                                    <td className="p-3 text-center font-mono text-red-600 dark:text-red-500">{player.negativeStreakCount}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">+{player.biggestJump}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-red-600 dark:text-red-500">{player.biggestDrop}</td>
+                                    <td className="p-3 text-center num text-up">{player.positiveStreakCount}</td>
+                                    <td className="p-3 text-center num text-muted">{player.neutralStreakCount}</td>
+                                    <td className="p-3 text-center num text-down">{player.negativeStreakCount}</td>
+                                    <td className="p-3 text-center num font-bold text-up">+{player.biggestJump}</td>
+                                    <td className="p-3 text-center num font-bold text-down">{player.biggestDrop}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -718,32 +714,32 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
+            <div className="card">
                 <div className="p-6">
-                    <h3 className="text-lg font-semibold text-fg flex items-center gap-2">
+                    <h3 className="heading text-xl flex items-center gap-2">
                         <Flame size={20} className="text-energetic-orange" /> Rachas de Rendimiento por Jornada
                     </h3>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2">
+                        <thead className="bg-surface-2/60">
                             <tr className="border-b dark:border-line">
                                 <th className="p-3 text-left font-semibold text-muted sticky left-0 bg-surface-2 z-10">
                                     <button onClick={() => requestRoundStreakSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'round_streak')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-muted">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestRoundStreakSort('maxWinStreak')} className="flex items-center justify-center w-full">Max Victorias Seguidas {getSortIndicator('maxWinStreak', 'round_streak')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-muted">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestRoundStreakSort('maxPodiumStreak')} className="flex items-center justify-center w-full">Max Podios Seguidos {getSortIndicator('maxPodiumStreak', 'round_streak')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-muted">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestRoundStreakSort('maxTop5Streak')} className="flex items-center justify-center w-full">Max Top 5 Seguidos {getSortIndicator('maxTop5Streak', 'round_streak')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-muted">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestRoundStreakSort('maxTop10Streak')} className="flex items-center justify-center w-full">Max Top 10 Seguidos {getSortIndicator('maxTop10Streak', 'round_streak')}</button>
                                 </th>
-                                <th className="p-3 text-center font-semibold text-muted">
+                                <th className="p-3 text-center eyebrow">
                                     <button onClick={() => requestRoundStreakSort('maxScoringStreak')} className="flex items-center justify-center w-full">Max Jornadas Puntuando {getSortIndicator('maxScoringStreak', 'round_streak')}</button>
                                 </th>
                             </tr>
@@ -754,7 +750,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                     <td className="p-3 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10">
                                         <Link to={`/profile/${player.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{player.name}</Link>
                                     </td>
-                                    <td className="p-3 text-center font-mono">
+                                    <td className="p-3 text-center num">
                                         <span className={player.maxWinStreak > 0 ? "font-bold text-yellow-600 dark:text-yellow-400" : "text-subtle"}>
                                             {player.maxWinStreak}
                                         </span>
@@ -764,7 +760,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-3 text-center font-mono">
+                                    <td className="p-3 text-center num">
                                         <span className={player.maxPodiumStreak > 0 ? "font-bold text-purple-600 dark:text-purple-400" : "text-subtle"}>
                                             {player.maxPodiumStreak}
                                         </span>
@@ -774,7 +770,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-3 text-center font-mono">
+                                    <td className="p-3 text-center num">
                                         <span className={player.maxTop5Streak > 0 ? "font-bold text-blue-600 dark:text-blue-400" : "text-subtle"}>
                                             {player.maxTop5Streak}
                                         </span>
@@ -784,7 +780,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-3 text-center font-mono">
+                                    <td className="p-3 text-center num">
                                         <span className={player.maxTop10Streak > 0 ? "font-bold text-sky-600 dark:text-sky-400" : "text-subtle"}>
                                             {player.maxTop10Streak}
                                         </span>
@@ -794,8 +790,8 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-3 text-center font-mono">
-                                        <span className={player.maxScoringStreak > 0 ? "font-bold text-emerald-600 dark:text-emerald-400" : "text-subtle"}>
+                                    <td className="p-3 text-center num">
+                                        <span className={player.maxScoringStreak > 0 ? "font-bold text-up" : "text-subtle"}>
                                             {player.maxScoringStreak}
                                         </span>
                                         {player.currentScoringStreak > 0 && (
@@ -811,25 +807,25 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <h3 className="text-lg font-semibold text-fg mb-4">Mejores y Peores Puntuaciones por Jugador</h3>
+            <div className="card p-5 sm:p-6">
+                <h3 className="heading text-xl mb-4">Mejores y Peores Puntuaciones por Jugador</h3>
                 <div className="overflow-x-auto">
                      <table className="w-full text-sm">
-                        <thead className="bg-surface-2"><tr className="border-b dark:border-line">
+                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
                             <th className="p-3 text-left font-semibold text-muted w-1/4"><button onClick={() => requestTopScoresSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'top_scores')}</button></th>
-                            <th className="p-3 text-left font-semibold text-muted w-1/4 flex items-center gap-2"><ThumbsUp className="text-emerald-500"/> Top 5 Mejores Jornadas</th>
-                             <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestTopScoresSort('avgTop5')} className="flex items-center justify-center w-full">Media Top 5 {getSortIndicator('avgTop5', 'top_scores')}</button></th>
+                            <th className="p-3 text-left font-semibold text-muted w-1/4 flex items-center gap-2"><ThumbsUp className="text-up"/> Top 5 Mejores Jornadas</th>
+                             <th className="p-3 text-center eyebrow"><button onClick={() => requestTopScoresSort('avgTop5')} className="flex items-center justify-center w-full">Media Top 5 {getSortIndicator('avgTop5', 'top_scores')}</button></th>
                             <th className="p-3 text-left font-semibold text-muted w-1/4 flex items-center gap-2"><ThumbsDown className="text-red-500"/> Top 5 Peores Jornadas</th>
-                             <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestTopScoresSort('avgWorst5')} className="flex items-center justify-center w-full">Media Peor 5 {getSortIndicator('avgWorst5', 'top_scores')}</button></th>
+                             <th className="p-3 text-center eyebrow"><button onClick={() => requestTopScoresSort('avgWorst5')} className="flex items-center justify-center w-full">Media Peor 5 {getSortIndicator('avgWorst5', 'top_scores')}</button></th>
                         </tr></thead>
                         <tbody className="divide-y dark:divide-line">
                             {sortedTopWorstScores.map((player) => (
                                 <tr key={player.uid} className="hover:bg-surface-2">
                                     <td className="p-3 font-semibold text-fg whitespace-nowrap"><Link to={`/profile/${player.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{player.name}</Link></td>
-                                    <td className="p-3 font-mono text-emerald-600 dark:text-emerald-400">{player.top5Scores.join(', ')}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-emerald-700 dark:text-emerald-300">{player.avgTop5}</td>
-                                    <td className="p-3 font-mono text-red-600 dark:text-red-500">{player.worst5Scores.join(', ')}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-red-700 dark:text-red-300">{player.avgWorst5}</td>
+                                    <td className="p-3 num text-up">{player.top5Scores.join(', ')}</td>
+                                    <td className="p-3 text-center num font-bold text-up">{player.avgTop5}</td>
+                                    <td className="p-3 num text-down">{player.worst5Scores.join(', ')}</td>
+                                    <td className="p-3 text-center num font-bold text-red-700 dark:text-red-300">{player.avgWorst5}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -837,9 +833,9 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+            <div className="card p-5 sm:p-6">
                 <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold text-fg">Rendimiento por Jugador Alineado</h3>
+                    <h3 className="heading text-xl">Rendimiento por Jugador Alineado</h3>
                      <select value={playerPerformanceFilter} onChange={e => setPlayerPerformanceFilter(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
                         <option value="general">Todos</option>
                         {Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}
@@ -847,23 +843,23 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
                  <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2"><tr className="border-b dark:border-line">
-                            <th className="p-3 text-left font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'player_perf')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('fielded')} className="flex items-center justify-center w-full">Alineado {getSortIndicator('fielded', 'player_perf')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('bench')} className="flex items-center justify-center w-full">Banquillo {getSortIndicator('bench', 'player_perf')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('captain')} className="flex items-center justify-center w-full">Capitán Extra {getSortIndicator('captain', 'player_perf')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('wasted')} className="flex items-center justify-center w-full">Banquillo Desperdiciado {getSortIndicator('wasted', 'player_perf')}</button></th>
-                            <th className="p-3 text-center font-semibold text-muted"><button onClick={() => requestPlayerPerfSort('total')} className="flex items-center justify-center w-full">Puntos Totales {getSortIndicator('total', 'player_perf')}</button></th>
+                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
+                            <th className="p-3 text-left eyebrow"><button onClick={() => requestPlayerPerfSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'player_perf')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('fielded')} className="flex items-center justify-center w-full">Alineado {getSortIndicator('fielded', 'player_perf')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('bench')} className="flex items-center justify-center w-full">Banquillo {getSortIndicator('bench', 'player_perf')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('captain')} className="flex items-center justify-center w-full">Capitán Extra {getSortIndicator('captain', 'player_perf')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('wasted')} className="flex items-center justify-center w-full">Banquillo Desperdiciado {getSortIndicator('wasted', 'player_perf')}</button></th>
+                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('total')} className="flex items-center justify-center w-full">Puntos Totales {getSortIndicator('total', 'player_perf')}</button></th>
                         </tr></thead>
                         <tbody className="divide-y dark:divide-line">
                             {sortedPlayerPerformance.map(player => (
                                 <tr key={player.name} className="hover:bg-surface-2">
                                     <td className="p-3 font-semibold text-fg">{player.name}</td>
-                                    <td className="p-3 text-center font-mono">{player.fielded || 0}</td>
-                                    <td className="p-3 text-center font-mono">{player.bench || 0}</td>
-                                    <td className="p-3 text-center font-mono">{player.captain || 0}</td>
-                                    <td className="p-3 text-center font-mono text-red-500">{player.wasted || 0}</td>
-                                    <td className="p-3 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">{player.total || 0}</td>
+                                    <td className="p-3 text-center num">{player.fielded || 0}</td>
+                                    <td className="p-3 text-center num">{player.bench || 0}</td>
+                                    <td className="p-3 text-center num">{player.captain || 0}</td>
+                                    <td className="p-3 text-center num text-red-500">{player.wasted || 0}</td>
+                                    <td className="p-3 text-center num font-bold text-up">{player.total || 0}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -871,44 +867,44 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"> <div className="flex items-center gap-2 mb-4"><Filter size={18} className="text-muted" /><h3 className="text-lg font-semibold text-fg">Filtros para Gráficos de Evolución</h3></div> <div className="flex flex-wrap items-center gap-4"><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Desde Jornada:</label><select value={startRound} onChange={e => setStartRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).map(r => <option key={r} value={r}>{r}</option>)}</select></div><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Hasta Jornada:</label><select value={endRound} onChange={e => setEndRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).filter(r => r >= startRound).map(r => <option key={r} value={r}>{r}</option>)}</select></div></div> </div>
+            <div className="card p-5 sm:p-6"> <div className="flex items-center gap-2 mb-4"><Filter size={18} className="text-muted" /><h3 className="heading text-xl">Filtros para Gráficos de Evolución</h3></div> <div className="flex flex-wrap items-center gap-4"><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Desde Jornada:</label><select value={startRound} onChange={e => setStartRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).map(r => <option key={r} value={r}>{r}</option>)}</select></div><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Hasta Jornada:</label><select value={endRound} onChange={e => setEndRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).filter(r => r >= startRound).map(r => <option key={r} value={r}>{r}</option>)}</select></div></div> </div>
 
             <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Evolución de Puntos Totales</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPointsEvolution}><CartesianGrid strokeDasharray="3 3" stroke={gridColor} /><XAxis dataKey="name" tick={{ fill: tickColor }} /><YAxis tick={{ fill: tickColor }} domain={['dataMin - 20', 'dataMax + 20']}/><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} /><Legend wrapperStyle={{ color: tickColor }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Evolución de Posiciones</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPositionEvolution}><CartesianGrid strokeDasharray="3 3" stroke={gridColor}/><XAxis dataKey="name" tick={{ fill: tickColor }} /><YAxis reversed={true} domain={[1, 'dataMax + 1']} allowDecimals={false} tick={{ fill: tickColor }}/><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/><Legend wrapperStyle={{ color: tickColor }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><div className="flex justify-between items-center mb-4"><h3 className="text-lg font-semibold text-fg">Rendimiento vs. Media</h3><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}</select></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPlayerPerformance}><CartesianGrid strokeDasharray="3 3" stroke={gridColor} /><XAxis dataKey="name" tick={{ fill: tickColor }} /><YAxis tick={{ fill: tickColor }} /><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} /><Legend wrapperStyle={{ color: tickColor }} /><Line connectNulls type="monotone" dataKey="Puntos del Jugador" name={season.members[selectedPlayer]?.teamName} stroke="#8884d8" strokeWidth={2} dot={false} activeDot={{ r: 6 }}/><Line connectNulls type="monotone" dataKey="Media de la Liga" stroke="#82ca9d" strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><div className="mb-4"><h3 className="text-lg font-semibold text-fg">Comparativa de Jugadores</h3><div className="flex gap-4 mt-2"><select value={player1} onChange={e => setPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player2) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select><select value={player2} onChange={e => setPlayer2(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player1) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select></div></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedH2hChart}><CartesianGrid strokeDasharray="3 3" stroke={gridColor} /><XAxis dataKey="name" tick={{ fill: tickColor }} /><YAxis tick={{ fill: tickColor }} domain={['dataMin - 10', 'dataMax + 10']} /><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/><Legend wrapperStyle={{ color: tickColor }}/> <Line type="monotone" dataKey={season.members[player1]?.teamName} stroke="#8884d8" strokeWidth={2} dot={false} activeDot={{ r: 6 }}/> <Line type="monotone" dataKey={season.members[player2]?.teamName} stroke="#82ca9d" strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Puntos Totales</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPointsEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 20', 'dataMax + 20']}/><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Posiciones</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPositionEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis reversed={true} domain={[1, 'dataMax + 1']} allowDecimals={false} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><div className="flex justify-between items-center mb-4"><h3 className="heading text-xl">Rendimiento vs. Media</h3><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}</select></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPlayerPerformance}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} /><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }} /><Line connectNulls type="monotone" dataKey="Puntos del Jugador" name={season.members[selectedPlayer]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/><Line connectNulls type="monotone" dataKey="Media de la Liga" stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><div className="mb-4"><h3 className="heading text-xl">Comparativa de Jugadores</h3><div className="flex gap-4 mt-2"><select value={player1} onChange={e => setPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player2) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select><select value={player2} onChange={e => setPlayer2(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player1) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select></div></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedH2hChart}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 10', 'dataMax + 10']} /><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/> <Line type="monotone" dataKey={season.members[player1]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/> <Line type="monotone" dataKey={season.members[player2]?.teamName} stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
             </div>
 
             <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Distribución de Puntuaciones por Jornada</h3><ResponsiveContainer width="100%" height={300}><BarChart data={memoizedStats.scoreDistribution}><CartesianGrid strokeDasharray="3 3" stroke={gridColor}/><XAxis dataKey="name" tick={{fill: tickColor}}/><YAxis tick={{fill: tickColor}} allowDecimals={false} /><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} cursor={{fill: 'rgba(139, 92, 246, 0.1)'}} /> <Bar dataKey="value" name="Nº de Jornadas">{memoizedStats.scoreDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Bar> </BarChart></ResponsiveContainer></div>
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Consistencia de Jugadores (Media vs. Máx)</h3><ResponsiveContainer width="100%" height={300}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={memoizedStats.playerConsistencyData}><PolarGrid stroke={gridColor}/><PolarAngleAxis dataKey="subject" tick={{fill: tickColor}} /><PolarRadiusAxis angle={30} domain={[0, 'dataMax + 10']} tick={{fill: tickColor}}/><Radar name="Media" dataKey="A" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} /><Radar name="Punt. Máx" dataKey="B" stroke="#82ca9d" fill="#82ca9d" fillOpacity={0.6} /><Legend wrapperStyle={{ color: tickColor }}/><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/></RadarChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Puntuaciones por Jornada</h3><ResponsiveContainer width="100%" height={300}><BarChart data={memoizedStats.scoreDistribution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }}/><YAxis tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false} /><Tooltip {...chart.tooltip} /> <Bar dataKey="value" name="Nº de Jornadas">{memoizedStats.scoreDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Bar> </BarChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Consistencia de Jugadores (Media vs. Máx)</h3><ResponsiveContainer width="100%" height={300}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={memoizedStats.playerConsistencyData}><PolarGrid stroke={chart.grid}/><PolarAngleAxis dataKey="subject" tick={{ fill: chart.tick, fontSize: 12 }} /><PolarRadiusAxis angle={30} domain={[0, 'dataMax + 10']} tick={{ fill: chart.tick, fontSize: 12 }}/><Radar name="Media" dataKey="A" stroke={chart.brand} fill={chart.brand} fillOpacity={0.6} /><Radar name="Punt. Máx" dataKey="B" stroke={chart.cyan} fill={chart.cyan} fillOpacity={0.6} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/></RadarChart></ResponsiveContainer></div>
             </div>
             
             <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                    <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2"><UserCheck size={20}/> Puntos Extra por Capitán</h3>
+                <div className="card p-5 sm:p-6">
+                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><UserCheck size={20}/> Puntos Extra por Capitán</h3>
                     <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={memoizedStats.captainPointsData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                            <XAxis type="number" tick={{fill: tickColor}} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{fill: tickColor}}/>
-                            <Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} formatter={(value) => `${value} pts`}/>
-                            <Legend wrapperStyle={{ color: tickColor }}/>
+                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
+                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} />
+                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
+                            <Tooltip {...chart.tooltip} formatter={(value) => `${value} pts`}/>
+                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
                             <Bar dataKey="Puntos Extra Capitán" fill="#f59e0b" />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
                  {/* --- MODIFICADO ---: Gráfica de Gestión del Banquillo */}
-                 <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                    <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2"><Sofa size={20}/> Gestión del Banquillo</h3>
+                 <div className="card p-5 sm:p-6">
+                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><Sofa size={20}/> Gestión del Banquillo</h3>
                     <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={memoizedStats.benchPointsData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                            <XAxis type="number" tick={{fill: tickColor}} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{fill: tickColor}}/>
-                            <Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} formatter={(value) => `${value} pts`}/>
-                            <Legend wrapperStyle={{ color: tickColor }}/>
+                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
+                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} />
+                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
+                            <Tooltip {...chart.tooltip} formatter={(value) => `${value} pts`}/>
+                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
                             <Bar dataKey="Puntos Ganados" fill="#22c55e" name="Puntos Ganados (Banquillo)" />
                             <Bar dataKey="Puntos Desperdiciados" fill="#7c3aed" name="Puntos Desperdiciados (Banquillo)" />
                         </BarChart>
@@ -918,9 +914,9 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
             </div>
 
             <div className="grid lg:grid-cols-2 gap-6">
-                 <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                 <div className="card p-5 sm:p-6">
                     <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-lg font-semibold text-fg flex items-center gap-2"><Shield size={20}/> Puntos por Posición</h3>
+                        <h3 className="heading text-xl flex items-center gap-2"><Shield size={20}/> Puntos por Posición</h3>
                         <select value={pointsByPositionFilter} onChange={e => setPointsByPositionFilter(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
                             <option value="general">General de la Liga</option>
                             {Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}
@@ -931,26 +927,26 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                             <Pie data={memoizedStats.pointsByPositionData[pointsByPositionFilter]} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
                                 {(memoizedStats.pointsByPositionData[pointsByPositionFilter] || []).map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                             </Pie>
-                            <Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} formatter={(value) => `${value.toLocaleString()} pts`}/>
-                            <Legend wrapperStyle={{ color: tickColor }}/>
+                            <Tooltip {...chart.tooltip} formatter={(value) => `${value.toLocaleString()} pts`}/>
+                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
                         </PieChart>
                     </ResponsiveContainer>
                 </div>
-                 <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                    <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2"><Users size={20}/> Valor de Equipo vs Puntos Totales</h3>
+                 <div className="card p-5 sm:p-6">
+                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><Users size={20}/> Valor de Equipo vs Puntos Totales</h3>
                      <ResponsiveContainer width="100%" height={300}>
                         <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                            <CartesianGrid stroke={gridColor}/>
-                            <XAxis type="number" dataKey="x" name="Valor de Equipo" unit="€" domain={['dataMin - 10000000', 'dataMax + 10000000']} tickFormatter={(value) => `${value/1000000}M`} tick={{fill: tickColor}}>
-                                <Label value="Valor de Equipo" offset={-15} position="insideBottom" fill={tickColor}/>
+                            <CartesianGrid stroke={chart.grid}/>
+                            <XAxis type="number" dataKey="x" name="Valor de Equipo" unit="€" domain={['dataMin - 10000000', 'dataMax + 10000000']} tickFormatter={(value) => `${value/1000000}M`} tick={{ fill: chart.tick, fontSize: 12 }}>
+                                <Label value="Valor de Equipo" offset={-15} position="insideBottom" fill={chart.tick}/>
                             </XAxis>
-                            <YAxis type="number" dataKey="y" name="Puntos Totales" unit="pts" domain={['dataMin - 20', 'dataMax + 20']} tick={{fill: tickColor}}>
-                                <Label value="Puntos Totales" angle={-90} offset={0} position="insideLeft" style={{ textAnchor: 'middle', fill: tickColor }}/>
+                            <YAxis type="number" dataKey="y" name="Puntos Totales" unit="pts" domain={['dataMin - 20', 'dataMax + 20']} tick={{ fill: chart.tick, fontSize: 12 }}>
+                                <Label value="Puntos Totales" angle={-90} offset={0} position="insideLeft" style={{ textAnchor: 'middle', fill: chart.tick }}/>
                             </YAxis>
-                             <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }} formatter={(value, name) => (name === 'Valor de Equipo' ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value) : value)}/>
-                            <Scatter name="Managers" data={memoizedStats.teamValueVsPointsData} fill="#8884d8">
+                             <Tooltip cursor={{ strokeDasharray: '3 3' }} {...chart.tooltip} formatter={(value, name) => (name === 'Valor de Equipo' ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value) : value)}/>
+                            <Scatter name="Managers" data={memoizedStats.teamValueVsPointsData} fill={chart.brand}>
                                 {memoizedStats.teamValueVsPointsData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={memberColors[entry.name] || '#8884d8'} />
+                                    <Cell key={`cell-${index}`} fill={memberColors[entry.name] || chart.brand} />
                                 ))}
                             </Scatter>
                         </ScatterChart>
@@ -959,20 +955,20 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
             </div>
             
             <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Distribución de Podios</h3><ResponsiveContainer width="100%" height={300}><PieChart><Pie data={memoizedStats.podiumDistributionForPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>{memoizedStats.podiumDistributionForPie.map((entry) => (<Cell key={`cell-${entry.name}`} fill={PODIUM_COLORS[entry.name]} />))}</Pie><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/><Legend wrapperStyle={{ color: tickColor }}/></PieChart></ResponsiveContainer></div>
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6"><h3 className="text-lg font-semibold text-fg mb-4">Farolillo Rojo (Últimas Posiciones)</h3>{memoizedStats.lastPlaceFinishes.length > 0 ? (<ResponsiveContainer width="100%" height={300}><BarChart layout="vertical" data={memoizedStats.lastPlaceFinishes} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke={gridColor} /><XAxis type="number" tick={{fill: tickColor}} allowDecimals={false}/><YAxis dataKey="name" type="category" width={100} tick={{fill: tickColor}}/><Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/><Legend wrapperStyle={{ color: tickColor }}/><Bar dataKey="Último Puesto" fill="#ef4444" /></BarChart></ResponsiveContainer>) : ( <div className="flex items-center justify-center h-full text-muted">Nadie ha quedado último todavía.</div>)}</div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Podios</h3><ResponsiveContainer width="100%" height={300}><PieChart><Pie data={memoizedStats.podiumDistributionForPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>{memoizedStats.podiumDistributionForPie.map((entry) => (<Cell key={`cell-${entry.name}`} fill={PODIUM_COLORS[entry.name]} />))}</Pie><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/></PieChart></ResponsiveContainer></div>
+                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Farolillo Rojo (Últimas Posiciones)</h3>{memoizedStats.lastPlaceFinishes.length > 0 ? (<ResponsiveContainer width="100%" height={300}><BarChart layout="vertical" data={memoizedStats.lastPlaceFinishes} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false}/><YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Bar dataKey="Último Puesto" fill="#ef4444" /></BarChart></ResponsiveContainer>) : ( <div className="flex items-center justify-center h-full text-muted">Nadie ha quedado último todavía.</div>)}</div>
             </div>
             
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <h3 className="text-lg font-semibold text-fg mb-4">Jornadas sin puntuar (NR / No11)</h3>
+            <div className="card p-5 sm:p-6">
+                <h3 className="heading text-xl mb-4">Jornadas sin puntuar (NR / No11)</h3>
                 {memoizedStats.nonScoringRoundsData.length > 0 ? (
                     <ResponsiveContainer width="100%" height={300}>
                         <BarChart layout="vertical" data={memoizedStats.nonScoringRoundsData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                            <XAxis type="number" tick={{fill: tickColor}} allowDecimals={false} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{fill: tickColor}}/>
-                            <Tooltip contentStyle={{ backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff', border: `1px solid ${gridColor}` }}/>
-                            <Legend wrapperStyle={{ color: tickColor }}/>
+                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
+                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false} />
+                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
+                            <Tooltip {...chart.tooltip}/>
+                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
                             <Bar dataKey="Jornadas sin puntuar" fill="#a855f7" />
                         </BarChart>
                     </ResponsiveContainer>
