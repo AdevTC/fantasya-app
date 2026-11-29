@@ -47,3 +47,11 @@ export function pointsClass(points) {
     if (n < 15) return 'pt pt-high';
     return 'pt pt-top';
 }
+
+// Estado del jugador según LaLiga Fantasy ("ok" no se muestra).
+export const PLAYER_STATUS = Object.freeze({
+    injured: { label: 'Lesionado', className: 'pill pill-down' },
+    suspended: { label: 'Sancionado', className: 'pill pill-down' },
+    doubtful: { label: 'Duda', className: 'pill pill-gold' },
+    out_of_league: { label: 'Fuera de LaLiga', className: 'pill pill-muted' },
+});

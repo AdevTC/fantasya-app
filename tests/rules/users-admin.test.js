@@ -133,3 +133,12 @@ test('published player snapshots are public read and server-only write', async (
   );
   await assertFails(setDoc(adminRef, { name: 'No permitido' }));
 });
+
+test('compact player catalogue is public read and server-only write', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'catalog/players'), { chunks: 1, count: 1 });
+  });
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'catalog/players')));
+  await assertFails(setDoc(doc(env.authenticatedContext('admin').firestore(), 'catalog/players'), { chunks: 0 }));
+  await assertFails(setDoc(doc(env.authenticatedContext('user').firestore(), 'catalog/players-0'), { players: [] }));
+});

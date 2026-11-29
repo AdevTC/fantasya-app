@@ -5,6 +5,9 @@ import toast from 'react-hot-toast';
 import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw } from '../components/icons';
 import EditPlayerModal from '../components/EditPlayerModal';
 import PlayersSyncTab from '../components/PlayersSyncTab';
+import FantasyCatalogSync from '../components/FantasyCatalogSync';
+import { playerSyncEnabled } from '../config/capabilities';
+import { rebuildPlayersCatalog } from '../services/admin-api';
 import { invalidatePlayersCatalog } from '../services/players';
 
 const positions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
@@ -34,6 +37,14 @@ export default function PlayersDatabasePage({ embedded = false }) {
 
     useEffect(() => { fetchPlayers(); }, [fetchPlayers]);
 
+    // Tras un cambio manual se recarga la lista y se vuelve a publicar la copia compacta del catálogo.
+    const afterChange = useCallback(() => {
+        fetchPlayers();
+        if (playerSyncEnabled) {
+            rebuildPlayersCatalog().catch((error) => console.error('No se pudo publicar el catálogo:', error));
+        }
+    }, [fetchPlayers]);
+
     const handleAddPlayer = async (e) => {
         e.preventDefault();
         if (!name.trim()) { toast.error("El nombre es obligatorio."); return; }
@@ -46,7 +57,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
             });
             toast.success('Jugador añadido', { id: loadingToast });
             setName(''); setPosition(positions[0]); setTeam(teams[0]);
-            fetchPlayers();
+            afterChange();
         } catch (error) { toast.error('No se pudo añadir el jugador.', { id: loadingToast }); console.error("Error al añadir jugador: ", error); }
     };
 
@@ -63,7 +74,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
         try {
             await deleteDoc(doc(db, "players", safePlayerId));
             toast.success('Jugador eliminado.', { id: loadingToast });
-            fetchPlayers();
+            afterChange();
         } catch (error) {
             toast.error('No se pudo eliminar el jugador.', { id: loadingToast });
             console.error("Error al eliminar jugador: ", error);
@@ -85,7 +96,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
 
     return (
         <>
-            <EditPlayerModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} player={playerToEdit} onPlayerUpdated={fetchPlayers} />
+            <EditPlayerModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} player={playerToEdit} onPlayerUpdated={afterChange} />
             <div className={embedded ? 'space-y-6' : 'max-w-6xl mx-auto px-4 md:px-6 py-8 space-y-6'}>
                 {!embedded && <h1 className="heading text-4xl">Gestión de jugadores</h1>}
 
@@ -94,12 +105,18 @@ export default function PlayersDatabasePage({ embedded = false }) {
                         <UserPlus size={18} /> Alta y edición
                     </button>
                     <button type="button" onClick={() => setActiveTab('sync')} className={tabClass('sync')}>
-                        <RefreshCw size={18} /> Sincronización con LaLiga
+                        <RefreshCw size={18} /> Sincronizar con LaLiga Fantasy
                     </button>
                 </nav>
 
                 {activeTab === 'sync' ? (
-                    <PlayersSyncTab />
+                    <div className="space-y-6">
+                        <FantasyCatalogSync onSynced={fetchPlayers} />
+                        <details className="card">
+                            <summary className="px-5 py-4 cursor-pointer font-semibold text-fg">Sincronización anterior (sin fotos)</summary>
+                            <div className="px-5 pb-5"><PlayersSyncTab /></div>
+                        </details>
+                    </div>
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                         <form onSubmit={handleAddPlayer} className="card p-5 space-y-4 lg:sticky lg:top-24">

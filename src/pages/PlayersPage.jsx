@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { Search, SoccerBall } from '../components/icons';
-import { currentEntry, positionClass, positionCode } from '../utils/players';
+import { currentEntry, positionClass, positionCode, PLAYER_STATUS } from '../utils/players';
 import PlayerPhoto from '../components/PlayerPhoto';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -35,6 +35,10 @@ function PlayersCatalog({ initialTerm = '' }) {
                         id: data.id,
                         name: data.name,
                         photoUrl: data.photoUrl || null,
+                        badge: data.teamBadgeUrl || null,
+                        status: data.status || null,
+                        points: typeof data.fantasyPoints === 'number' ? data.fantasyPoints : null,
+                        value: typeof data.marketValue === 'number' ? data.marketValue : null,
                         team: currentEntry(data.teamHistory)?.teamName || 'Sin equipo',
                         position: pos || '',
                         code: positionCode(pos),
@@ -109,17 +113,37 @@ function PlayersCatalog({ initialTerm = '' }) {
                 />
             ) : (
                 <>
-                    <p className="text-sm text-muted">{filtered.length.toLocaleString('es-ES')} jugadores</p>
+                    <p className="text-sm text-muted">{filtered.length.toLocaleString('es-ES')} {filtered.length === 1 ? 'jugador' : 'jugadores'}</p>
                     <ul className="card divide-y overflow-hidden">
                         {filtered.slice(0, visible).map((p) => (
                             <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                                 <PlayerPhoto player={p} size={40} />
                                 <span className="flex-1 min-w-0">
-                                    <span className="block font-bold text-fg truncate">{p.name}</span>
-                                    <span className="sm:hidden block text-xs text-muted truncate">{p.team}</span>
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        <span className="font-bold text-fg truncate">{p.name}</span>
+                                        {PLAYER_STATUS[p.status] && <span className={`${PLAYER_STATUS[p.status].className} !py-0 flex-none`}>{PLAYER_STATUS[p.status].label}</span>}
+                                    </span>
+                                    <span className="sm:hidden flex items-center gap-1.5 text-xs text-muted truncate">
+                                        {p.badge && <img src={p.badge} alt="" className="w-3.5 h-3.5 object-contain" loading="lazy" />}{p.team}
+                                    </span>
                                 </span>
+                                {p.points !== null && (
+                                    <span className="hidden md:block text-right w-20">
+                                        <span className="block num text-fg">{p.points.toLocaleString('es-ES')}</span>
+                                        <span className="block text-[11px] text-muted">puntos</span>
+                                    </span>
+                                )}
+                                {p.value !== null && (
+                                    <span className="hidden lg:block text-right w-24">
+                                        <span className="block num text-fg">{(p.value / 1_000_000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} M€</span>
+                                        <span className="block text-[11px] text-muted">valor</span>
+                                    </span>
+                                )}
                                 <span className={positionClass(p.code)}>{p.code || '—'}</span>
-                                <span className="hidden sm:block text-sm text-muted truncate w-40 text-right">{p.team}</span>
+                                <span className="hidden sm:flex items-center justify-end gap-2 text-sm text-muted truncate w-44">
+                                    <span className="truncate">{p.team}</span>
+                                    {p.badge && <img src={p.badge} alt="" className="w-5 h-5 object-contain flex-none" loading="lazy" />}
+                                </span>
                             </li>
                         ))}
                     </ul>

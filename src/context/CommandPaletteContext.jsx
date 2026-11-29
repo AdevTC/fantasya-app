@@ -2,8 +2,10 @@ import React, { createContext, lazy, Suspense, useCallback, useContext, useEffec
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
-// El buscador se descarga la primera vez que se abre.
-const CommandPalette = lazy(() => import('../components/CommandPalette'));
+// El buscador va en su propio archivo; se precarga cuando el navegador está
+// ocioso para que al pulsar Ctrl+K no se pierdan las primeras letras.
+const loadPalette = () => import('../components/CommandPalette');
+const CommandPalette = lazy(loadPalette);
 
 const CommandPaletteContext = createContext({ open: () => {}, available: false });
 
@@ -33,6 +35,14 @@ export function CommandPaletteProvider({ children }) {
 
     // Si se cambia de página (atrás/adelante del navegador), el buscador se cierra.
     useEffect(() => { setIsOpen(false); }, [location.key]);
+
+    useEffect(() => {
+        if (!available) return undefined;
+        const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+        const cancel = window.cancelIdleCallback || clearTimeout;
+        const handle = idle(() => { loadPalette().catch(() => {}); });
+        return () => cancel(handle);
+    }, [available]);
 
     useEffect(() => {
         if (!available) {

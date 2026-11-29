@@ -552,6 +552,12 @@ service cloud.firestore {
     // LA LIGA PLAYERS COLLECTION (synced from API)
     // ============================================================================
 
+    // Copia compacta del catálogo de jugadores que publica el servidor.
+    match /catalog/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /laLigaPlayers/{playerId} {
       // Anyone can read player data (needed for league creation, transfers, etc.)
       allow read: if true;

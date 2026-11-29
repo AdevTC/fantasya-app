@@ -195,6 +195,30 @@ if (isDemoEmulator) {
     getLaLigaSyncStatusV2Handler,
   );
 
+  // Catálogo desde LaLiga Fantasy. Igual que la sincronización anterior, de
+  // momento solo existe en el emulador local; llevarlo a producción es una
+  // fase de despliegue aparte.
+  const {
+    getFantasyCatalogStatusHandler,
+    rebuildPlayersCatalogHandler,
+    syncFantasyCatalogHandler,
+  } = require('./handlers/fantasy-catalog');
+
+  exports.syncFantasyCatalogV2 = onCall(
+    { region: 'us-central1', timeoutSeconds: 300, memory: '512MiB', cors: browserOrigins },
+    (request) => syncFantasyCatalogHandler(request),
+  );
+
+  exports.getFantasyCatalogStatusV2 = onCall(
+    { region: 'us-central1', cors: browserOrigins },
+    getFantasyCatalogStatusHandler,
+  );
+
+  exports.rebuildPlayersCatalogV2 = onCall(
+    { region: 'us-central1', timeoutSeconds: 120, cors: browserOrigins },
+    rebuildPlayersCatalogHandler,
+  );
+
   exports.syncLaLigaPlayers = onRequest(
     {
       region: 'us-central1',

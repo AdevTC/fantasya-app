@@ -1,0 +1,206 @@
+{
+  "players": [
+    {
+      "id": "68",
+      "positionId": "1",
+      "nickname": "Unai Simón",
+      "lastSeasonPoints": "211",
+      "playerStatus": "ok",
+      "marketValue": "36649746",
+      "points": 100,
+      "averagePoints": 7.142857142857143,
+      "weekPoints": [
+        {
+          "weekNumber": 2,
+          "points": 1
+        },
+        {
+          "weekNumber": 1,
+          "points": 10
+        },
+        {
+          "weekNumber": 3,
+          "points": 10
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t174/p68/256x256/p68_t174_1_001_000.png",
+      "teamId": "3"
+    },
+    {
+      "id": "67",
+      "positionId": "2",
+      "nickname": "Marcos Llorente",
+      "lastSeasonPoints": "154",
+      "playerStatus": "ok",
+      "marketValue": "58285709",
+      "points": 78,
+      "averagePoints": 5.571428571428571,
+      "weekPoints": [
+        {
+          "weekNumber": 1,
+          "points": 3
+        },
+        {
+          "weekNumber": 2,
+          "points": 2
+        },
+        {
+          "weekNumber": 3,
+          "points": 12
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t175/p67/256x256/p67_t175_1_001_000.png",
+      "teamId": "2"
+    },
+    {
+      "id": "1565",
+      "positionId": "3",
+      "nickname": "Barrios",
+      "lastSeasonPoints": "128",
+      "playerStatus": "ok",
+      "marketValue": "45910803",
+      "points": 58,
+      "averagePoints": 5.2727272727272725,
+      "weekPoints": [
+        {
+          "weekNumber": 1,
+          "points": 10
+        },
+        {
+          "weekNumber": 2,
+          "points": 3
+        },
+        {
+          "weekNumber": 3,
+          "points": 10
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t175/p1565/256x256/p1565_t175_1_001_000.png",
+      "teamId": "2"
+    },
+    {
+      "id": "91",
+      "positionId": "4",
+      "nickname": "Iñaki Williams",
+      "lastSeasonPoints": "132",
+      "playerStatus": "ok",
+      "marketValue": "33980738",
+      "points": 75,
+      "averagePoints": 5.357142857142857,
+      "weekPoints": [
+        {
+          "weekNumber": 2,
+          "points": 4
+        },
+        {
+          "weekNumber": 1,
+          "points": 2
+        },
+        {
+          "weekNumber": 3,
+          "points": 10
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t174/p91/256x256/p91_t174_1_001_000.png",
+      "teamId": "3"
+    },
+    {
+      "id": "2527",
+      "positionId": "5",
+      "nickname": "Simeone",
+      "lastSeasonPoints": "117",
+      "playerStatus": "ok",
+      "marketValue": "770209",
+      "points": 57,
+      "averagePoints": 4.071428571428571,
+      "weekPoints": [
+        {
+          "weekNumber": 1,
+          "points": 5
+        },
+        {
+          "weekNumber": 2,
+          "points": 2
+        },
+        {
+          "weekNumber": 3,
+          "points": 5
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t175/man2527/256x256/man2527_t175_1_001_000.png",
+      "teamId": "2"
+    },
+    {
+      "id": "1484",
+      "positionId": "4",
+      "nickname": "Guruzeta",
+      "lastSeasonPoints": "165",
+      "playerStatus": "injured",
+      "marketValue": "1296698",
+      "points": 5,
+      "averagePoints": 0.7142857142857143,
+      "weekPoints": [
+        {
+          "weekNumber": 2,
+          "points": -1
+        },
+        {
+          "weekNumber": 1,
+          "points": 1
+        },
+        {
+          "weekNumber": 3,
+          "points": 3
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t174/p1484/256x256/p1484_t174_1_001_000.png",
+      "teamId": "3"
+    },
+    {
+      "id": "2562",
+      "positionId": "2",
+      "nickname": "Marc Pubill",
+      "lastSeasonPoints": "107",
+      "playerStatus": "suspended",
+      "marketValue": "40462031",
+      "points": 53,
+      "averagePoints": 4.076923076923077,
+      "weekPoints": [
+        {
+          "weekNumber": 1,
+          "points": 0
+        },
+        {
+          "weekNumber": 2,
+          "points": 11
+        },
+        {
+          "weekNumber": 3,
+          "points": 2
+        }
+      ],
+      "image": "https://assets-fantasy.llt-services.com/players/t175/p2562/256x256/p2562_t175_1_001_000.png",
+      "teamId": "2"
+    }
+  ],
+  "teams": [
+    {
+      "badgeColor": "https://assets-fantasy.llt-services.com/teambadge/t175/color/t175_atletico-de-madrid.png",
+      "badgeWhite": "https://assets-fantasy.llt-services.com/teambadge/t175/white/t175_atletico-de-madrid.png",
+      "name": "Atlético de Madrid",
+      "id": "2",
+      "shortName": "ATM",
+      "slug": "atletico-de-madrid",
+      "dspId": 70
+    },
+    {
+      "badgeColor": "https://assets-fantasy.llt-services.com/teambadge/t174/color/t174_athletic-club.png",
+      "badgeWhite": "https://assets-fantasy.llt-services.com/teambadge/t174/white/t174_athletic-club.png",
+      "name": "Athletic Club",
+      "id": "3",
+      "shortName": "ATH",
+      "slug": "athletic-club",
+      "dspId": 68
+    }
+  ]
+}
