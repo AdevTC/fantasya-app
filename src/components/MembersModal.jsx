@@ -1,75 +1,59 @@
 import React, { useMemo } from 'react';
-import { X, User, Shield } from './icons';
 import { Link } from 'react-router-dom';
+import Modal from './Modal';
+import Avatar from './Avatar';
+import { Users, Shield } from './icons';
 
 export default function MembersModal({ isOpen, onClose, members }) {
-    if (!isOpen || !members) return null;
-
+    // El hook va antes de cualquier return para no romper el orden de hooks.
     const sortedMembers = useMemo(() => {
-        const membersArray = Object.entries(members).map(([uid, data]) => ({
-            uid,
-            ...data
-        }));
-
-        const claimed = membersArray.filter(m => !m.isPlaceholder && m.username);
-        const unclaimed = membersArray.filter(m => m.isPlaceholder || !m.username);
-
-        claimed.sort((a, b) => a.username.localeCompare(b.username));
-        unclaimed.sort((a, b) => (a.teamName || '').localeCompare(b.teamName || ''));
-
+        const list = Object.entries(members || {}).map(([uid, data]) => ({ uid, ...data }));
+        const claimed = list.filter((m) => !m.isPlaceholder && m.username)
+            .sort((a, b) => a.username.localeCompare(b.username, 'es'));
+        const unclaimed = list.filter((m) => m.isPlaceholder || !m.username)
+            .sort((a, b) => (a.teamName || '').localeCompare(b.teamName || '', 'es'));
         return [...claimed, ...unclaimed];
     }, [members]);
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-2xl w-full max-w-md flex flex-col max-h-[80vh] shadow-2xl">
-                <div className="flex justify-between items-center p-6 border-b dark:border-line">
-                    <h3 className="text-2xl font-bold text-fg">Participantes</h3>
-                    <button onClick={onClose} className="text-muted hover:text-fg transition-colors">
-                        <X size={24} />
-                    </button>
-                </div>
-
-                <div className="overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                    {sortedMembers.map((member) => {
-                        const isGhost = !member.username || member.isPlaceholder;
-                        const Component = isGhost ? 'div' : Link;
-                        const linkProps = isGhost ? {} : { to: `/profile/${member.username}`, onClick: onClose };
-
-                        // Avatar Logic: Real Photo > Initials (Username for claimed, TeamName for ghost)
-                        const avatarSrc = member.photoURL
-                            ? member.photoURL
-                            : `https://ui-avatars.com/api/?name=${isGhost ? (member.teamName || '?') : member.username}&background=random`;
-
-                        return (
-                            <Component
-                                key={member.uid}
-                                className={`flex items-center gap-4 p-3 rounded-xl transition-colors group ${isGhost ? 'opacity-70 bg-surface-2' : 'hover:bg-surface-2'}`}
-                                {...linkProps}
-                            >
-                                <img
-                                    src={avatarSrc}
-                                    alt={member.username || 'Ghost'}
-                                    className="w-12 h-12 rounded-full border-2 border-emerald-500/50 group-hover:border-emerald-500 transition-colors object-cover"
-                                />
-                                <div className="flex-1">
-                                    <p className="font-bold text-fg">{member.teamName || '(Sin Equipo)'}</p>
-                                    <p className="text-sm text-muted flex items-center gap-1">
-                                        {isGhost ? '(Sin reclamar)' : `@${member.username}`}
-                                        {member.role === 'admin' && <Shield size={12} className="text-yellow-500" fill="currentColor" />}
-                                    </p>
-                                </div>
-                            </Component>
-                        );
-                    })}
-                </div>
-
-                <div className="p-4 border-t dark:border-line text-center">
-                    <p className="text-sm text-muted">
-                        {sortedMembers.length} mánager{sortedMembers.length !== 1 ? 's' : ''} compitiendo
-                    </p>
-                </div>
-            </div>
-        </div>
+        <Modal
+            isOpen={isOpen && Boolean(members)}
+            onClose={onClose}
+            title="Participantes"
+            icon={<Users size={20} />}
+            size="md"
+            footer={<p className="text-sm text-muted mr-auto">{sortedMembers.length} {sortedMembers.length === 1 ? 'equipo' : 'equipos'}</p>}
+        >
+            <ul className="space-y-1 -mx-2">
+                {sortedMembers.map((member) => {
+                    const isGhost = !member.username || member.isPlaceholder;
+                    const content = (
+                        <>
+                            <Avatar src={member.photoURL} name={isGhost ? member.teamName : member.username} size="md" />
+                            <div className="flex-1 min-w-0">
+                                <p className="font-bold text-fg truncate">{member.teamName || 'Sin nombre de equipo'}</p>
+                                <p className="text-sm text-muted flex items-center gap-1.5">
+                                    {isGhost ? 'Sin cuenta vinculada' : `@${member.username}`}
+                                    {member.role === 'admin' && (
+                                        <span className="pill pill-gold !py-0"><Shield size={11} /> Admin</span>
+                                    )}
+                                </p>
+                            </div>
+                        </>
+                    );
+                    return (
+                        <li key={member.uid}>
+                            {isGhost ? (
+                                <div className="flex items-center gap-3 p-2 rounded-xl opacity-80">{content}</div>
+                            ) : (
+                                <Link to={`/profile/${member.username}`} onClick={onClose} className="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-2">
+                                    {content}
+                                </Link>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </Modal>
     );
 }

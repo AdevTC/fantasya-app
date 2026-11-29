@@ -11,7 +11,7 @@
  */
 import { forwardRef } from 'react';
 import {
-    ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, ArrowsClockwiseIcon,
+    ArchiveIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, ArrowsClockwiseIcon,
     ArrowsDownUpIcon, ArrowsLeftRightIcon, BookOpenIcon, BookmarkSimpleIcon,
     CalendarCheckIcon, CalendarDotsIcon, CalendarIcon, CameraIcon, CaretDoubleLeftIcon,
     CaretDoubleRightIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon,
@@ -19,7 +19,7 @@ import {
     ChatCircleIcon, CheckCircleIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon,
     ClockIcon, CopyIcon, CouchIcon, CrownIcon, CurrencyEurIcon, DatabaseIcon,
     DiamondIcon, DotsSixVerticalIcon, EnvelopeIcon, EyeIcon, EyeSlashIcon, FireIcon,
-    FlagIcon, FloppyDiskIcon, FunnelIcon, GearIcon, HeartIcon, HouseIcon,
+    FlagIcon, FloppyDiskIcon, KeyIcon, FunnelIcon, GearIcon, HeartIcon, HouseIcon,
     ImageBrokenIcon, ImageIcon, InfoIcon, LightningIcon, ListBulletsIcon, ListIcon,
     LockIcon, MagnifyingGlassIcon, MedalIcon, MedalMilitaryIcon, MinusCircleIcon,
     MinusIcon, MoonIcon, PaperPlaneRightIcon, PencilSimpleIcon, PlusIcon, PulseIcon,
@@ -57,6 +57,7 @@ function fromPhosphor(PhosphorIcon, name) {
     return Wrapped;
 }
 
+export const Archive = fromPhosphor(ArchiveIcon, 'Archive');
 export const Activity = fromPhosphor(PulseIcon, 'Activity');
 export const AlertCircle = fromPhosphor(WarningCircleIcon, 'AlertCircle');
 export const AlertTriangle = fromPhosphor(WarningIcon, 'AlertTriangle');
@@ -105,6 +106,7 @@ export const Home = fromPhosphor(HouseIcon, 'Home');
 export const Image = fromPhosphor(ImageIcon, 'Image');
 export const ImageOff = fromPhosphor(ImageBrokenIcon, 'ImageOff');
 export const Info = fromPhosphor(InfoIcon, 'Info');
+export const KeyRound = fromPhosphor(KeyIcon, 'KeyRound');
 export const List = fromPhosphor(ListBulletsIcon, 'List');
 export const Loader2 = fromPhosphor(CircleNotchIcon, 'Loader2');
 export const LoaderCircle = fromPhosphor(CircleNotchIcon, 'LoaderCircle');
