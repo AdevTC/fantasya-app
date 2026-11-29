@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import PlayerAutocomplete from './PlayerAutocomplete';
+import Modal from './Modal';
+import { SoccerBall } from './icons';
 
 const LA_LIGA_TEAMS = [
     'Alavés', 'Athletic Club', 'Barcelona', 'Celta', 'Club Atlético de Madrid',
@@ -64,28 +66,63 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
 
     const handleRemove = () => { onSave(null); onClose(); };
 
-    if (!isOpen) return null;
+    // Si el equipo del jugador no está en la lista (nombres distintos en el catálogo), se añade.
+    const teamOptions = selectedTeam && !LA_LIGA_TEAMS.includes(selectedTeam) ? [selectedTeam, ...LA_LIGA_TEAMS] : LA_LIGA_TEAMS;
 
     return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg">
-                <h3 className="text-2xl font-bold text-fg mb-6">Añadir / Editar Jugador</h3>
-                <div className="space-y-4">
-                    <div><label className="label">1. Buscar Jugador</label><PlayerAutocomplete onPlayerSelect={handlePlayerSelected} initialValue={initialData?.name}/></div>
-                    {selectedPlayer && (
-                        <>
-                            <div><label className="label">2. Equipo en esta jornada</label><select value={selectedTeam} onChange={e => setSelectedTeam(e.target.value)} className="input"><option value="" disabled>Elige un equipo...</option>{LA_LIGA_TEAMS.map(team => (<option key={team} value={team}>{team}</option>))}</select></div>
-                            <div><label className="label">3. Posición en esta jornada</label><select value={selectedPosition} onChange={e => setSelectedPosition(e.target.value)} className="input"><option value="" disabled>Elige una posición...</option>{POSITIONS.map(pos => (<option key={pos} value={pos}>{pos}</option>))}</select></div>
-                            <div><label className="label">4. Puntos Obtenidos</label><input type="number" value={points} onChange={e => setPoints(e.target.value)} className="input" placeholder="0"/></div>
-                            <div><label className="label">5. Estado del Jugador</label><select value={status} onChange={e => setStatus(e.target.value)} className="input"><option value="por_definir">Por definir</option><option value="playing">Jugando</option><option value="did_not_play">No jugó</option><option value="not_called_up">No convocado</option></select></div>
-                        </>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title={initialData?.playerId ? 'Editar jugador' : 'Añadir jugador'}
+            icon={<SoccerBall size={20} />}
+            size="lg"
+            footer={(
+                <>
+                    {initialData?.playerId && (
+                        <button type="button" onClick={handleRemove} className="btn-secondary !text-down mr-auto">Quitar del hueco</button>
                     )}
-                    <div className="flex justify-between items-center gap-4 pt-4">
-                        {initialData?.playerId ? (<button type="button" onClick={handleRemove} className="btn-secondary !bg-red-100 !text-red-700 hover:!bg-red-200">Quitar Jugador</button>) : <div></div>}
-                        <div className="flex gap-4"><button type="button" onClick={onClose} className="btn-secondary">Cancelar</button><button type="button" onClick={handleSave} className="btn-primary" disabled={!selectedPlayer}>Guardar</button></div>
-                    </div>
+                    <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+                    <button type="button" onClick={handleSave} className="btn-primary" disabled={!selectedPlayer}>Guardar</button>
+                </>
+            )}
+        >
+            <div className="space-y-4">
+                <div>
+                    <label className="label">Jugador</label>
+                    <PlayerAutocomplete onPlayerSelect={handlePlayerSelected} initialValue={initialData?.name} />
                 </div>
+                {selectedPlayer && (
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="label" htmlFor="slot-team">Equipo esta jornada</label>
+                            <select id="slot-team" value={selectedTeam} onChange={e => setSelectedTeam(e.target.value)} className="input">
+                                <option value="" disabled>Elige un equipo…</option>
+                                {teamOptions.map(team => <option key={team} value={team}>{team}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="label" htmlFor="slot-position">Posición</label>
+                            <select id="slot-position" value={selectedPosition} onChange={e => setSelectedPosition(e.target.value)} className="input">
+                                <option value="" disabled>Elige una posición…</option>
+                                {POSITIONS.map(pos => <option key={pos} value={pos}>{pos}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="label" htmlFor="slot-points">Puntos</label>
+                            <input id="slot-points" type="number" inputMode="numeric" value={points} onChange={e => setPoints(e.target.value)} className="input" placeholder="0" />
+                        </div>
+                        <div>
+                            <label className="label" htmlFor="slot-status">Estado</label>
+                            <select id="slot-status" value={status} onChange={e => setStatus(e.target.value)} className="input">
+                                <option value="por_definir">Por definir</option>
+                                <option value="playing">Jugó</option>
+                                <option value="did_not_play">No jugó</option>
+                                <option value="not_called_up">No convocado</option>
+                            </select>
+                        </div>
+                    </div>
+                )}
             </div>
-        </div>
+        </Modal>
     );
 }
