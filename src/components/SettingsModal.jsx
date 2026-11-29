@@ -382,7 +382,7 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
                                     <button type="button" onClick={() => handleDeleteSeason(season.id, season.name)} disabled={loading} className="icon-btn hover:!text-down" aria-label={`Borrar ${season.name}`}><Trash2 size={18} /></button>
                                 </div>
                             </div>
-                            <div className="grid sm:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="label" htmlFor={`desc-${season.id}`}>Descripción</label>
                                     <textarea id={`desc-${season.id}`} value={seasonDetails[season.id]?.description || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'description', e.target.value)} className="input h-24 text-sm" />
@@ -407,7 +407,7 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
 
                     <div className="border rounded-2xl p-4 space-y-3">
                         <p className="font-bold text-fg">Nueva temporada</p>
-                        <div className="grid sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <input type="text" value={newSeasonName} onChange={(e) => setNewSeasonName(e.target.value)} className="input" placeholder="Nombre de la temporada" aria-label="Nombre de la nueva temporada" />
                             <input type="text" value={newSeasonTeamName} onChange={(e) => setNewSeasonTeamName(e.target.value)} className="input" placeholder="Tu equipo en esta temporada" aria-label="Tu equipo en la nueva temporada" maxLength={24} />
                         </div>

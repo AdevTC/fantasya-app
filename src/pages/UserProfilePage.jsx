@@ -377,7 +377,7 @@ export default function UserProfilePage() {
                     )}
                 </section>
 
-                <div className="grid lg:grid-cols-[1fr_22rem] gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
                     <section className="card overflow-hidden">
                         <header className="px-4 pt-4 pb-2 flex items-center justify-between">
                             <h2 className="heading text-xl">Temporadas</h2>

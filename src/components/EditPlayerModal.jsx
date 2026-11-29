@@ -81,7 +81,7 @@ export default function EditPlayerModal({ isOpen, onClose, player, onPlayerUpdat
             size="2xl"
             footer={<button type="button" onClick={onClose} className="btn-primary">Hecho</button>}
         >
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-3">
                     <History title="Equipos" entries={current?.teamHistory} label={(e) => e.teamName} />
                     <div className="flex gap-2">

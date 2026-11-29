@@ -101,7 +101,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
                 {activeTab === 'sync' ? (
                     <PlayersSyncTab />
                 ) : (
-                    <div className="grid lg:grid-cols-3 gap-6 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                         <form onSubmit={handleAddPlayer} className="card p-5 space-y-4 lg:sticky lg:top-24">
                             <h2 className="heading text-xl flex items-center gap-2"><UserPlus size={20} />Nuevo jugador</h2>
                             <div><label className="label" htmlFor="new-player-name">Nombre completo</label><input id="new-player-name" type="text" value={name} onChange={e => setName(e.target.value)} className="input" placeholder="Ej.: Pedri González" /></div>

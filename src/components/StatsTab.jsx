@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { db, auth } from '../config/firebase';
 import { Link } from 'react-router-dom';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ScatterChart, Scatter, Label } from 'recharts';
-import { Award, Star, TrendingUp, Zap, Scale, Filter, ChevronsUpDown, ArrowUp, ArrowDown, Shield, Users, Sofa, UserCheck, Activity, ThumbsUp, ThumbsDown, Swords, History, Flame } from './icons';
+import { Award, Star, TrendingUp, Zap, Scale, Filter, ChevronsUpDown, ArrowUp, ArrowDown, ArrowLeft, Shield, Users, Sofa, UserCheck, Activity, ThumbsUp, ThumbsDown, Swords, History, Flame, BarChart2 } from './icons';
+import EmptyState from './EmptyState';
 import LoadingSpinner from './LoadingSpinner';
 import { useTheme } from '../context/ThemeContext';
 import { chartTheme, SERIES_COLORS } from '../utils/chartTheme';
@@ -529,21 +530,33 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
     const currentRivalry = rivalryPlayer1 && rivalryPlayer2 ? memoizedStats.rivalryStats[rivalryPlayer1]?.[rivalryPlayer2] : null;
 
     if (loadingLineups) {
-        return <LoadingSpinner text="Calculando estadísticas avanzadas..." />;
+        return <LoadingSpinner text="Calculando estadísticas..." />;
+    }
+
+    const hasScores = roundsData.some((round) => Object.values(round.scores || {}).some((value) => typeof value === 'number'));
+    if (!hasScores && !showHistorical) {
+        return (
+            <EmptyState
+                icon={BarChart2}
+                title="Todavía no hay estadísticas"
+                description="Aparecerán en cuanto se registren los puntos de la primera jornada."
+                action={seasons?.length > 1 ? <button type="button" onClick={() => setShowHistorical(true)} className="btn-secondary"><History size={16} /> Histórico de temporadas</button> : null}
+            />
+        );
     }
 
     return (
         <div className="space-y-6">
            {showHistorical ? (
                <>
-                   <button onClick={() => setShowHistorical(false)} className="btn-secondary mb-4 flex items-center gap-2">
-                     ← Volver a Estadísticas Actuales
+                   <button type="button" onClick={() => setShowHistorical(false)} className="btn-ghost -ml-2">
+                     <ArrowLeft size={16} /> Temporada actual
                   </button>
                    <HistoricalStatsTab league={league} seasons={seasons} />
                </>
            ) : (
             <>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                  <StatHighlightCard title="Récord de Puntos" value={`${memoizedStats.leagueRecords.bestScore?.value || 0} pts`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.bestScore?.holders || [])}`} colorClass="text-fg" icon={<Zap/>}/>
                  <StatHighlightCard title="Más Victorias de Jornada" value={`${memoizedStats.leagueRecords.mostWins?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostWins?.holders || [])}`} colorClass="text-fg" icon={<Award/>}/>
                  <StatHighlightCard title="Más Podios de Jornada" value={`${memoizedStats.leagueRecords.mostPodiums?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostPodiums?.holders || [])}`} colorClass="text-fg" icon={<Star/>}/>
@@ -553,19 +566,9 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
             <div className="card">
                 <div className="flex justify-between items-center p-6">
                     <h3 className="heading text-xl">Estadísticas Detalladas por Jugador</h3>
-                    {/* Botón de estadísticas avanzadas */}
-                    <div className="flex items-center gap-4">
-                        <button 
-                            onClick={() => alert('Próximamente: Modal de Estadísticas Avanzadas')} 
-                            className="btn-secondary hidden sm:flex items-center gap-2 text-sm"
-                            title="Próximamente"
-                        >
-                            <Zap size={16} /> Ver Stats Avanzadas
-                        </button>
-                        <button onClick={() => setShowHistorical(true)} className="btn-primary flex items-center gap-2 text-sm">
-                            <History size={16} /> Ver Historial Completo
-                        </button>
-                    </div>
+                    <button type="button" onClick={() => setShowHistorical(true)} className="btn-secondary text-sm">
+                        <History size={16} /> Histórico de temporadas
+                    </button>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -652,7 +655,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                     </select>
                 </div>
                 {currentRivalry && (
-                     <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="lg:col-span-2 bg-surface-2 p-4 rounded-lg text-center">
                             <p className="text-sm text-muted">Balance de Jornadas</p>
                             <p className="text-xl font-bold">
@@ -863,19 +866,19 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
 
             <div className="card p-5 sm:p-6"> <div className="flex items-center gap-2 mb-4"><Filter size={18} className="text-muted" /><h3 className="heading text-xl">Filtros para Gráficos de Evolución</h3></div> <div className="flex flex-wrap items-center gap-4"><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Desde Jornada:</label><select value={startRound} onChange={e => setStartRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).map(r => <option key={r} value={r}>{r}</option>)}</select></div><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Hasta Jornada:</label><select value={endRound} onChange={e => setEndRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).filter(r => r >= startRound).map(r => <option key={r} value={r}>{r}</option>)}</select></div></div> </div>
 
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Puntos Totales</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPointsEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 20', 'dataMax + 20']}/><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Posiciones</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPositionEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis reversed={true} domain={[1, 'dataMax + 1']} allowDecimals={false} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
                 <div className="card p-5 sm:p-6"><div className="flex justify-between items-center mb-4"><h3 className="heading text-xl">Rendimiento vs. Media</h3><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}</select></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPlayerPerformance}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} /><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }} /><Line connectNulls type="monotone" dataKey="Puntos del Jugador" name={season.members[selectedPlayer]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/><Line connectNulls type="monotone" dataKey="Media de la Liga" stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
                 <div className="card p-5 sm:p-6"><div className="mb-4"><h3 className="heading text-xl">Comparativa de Jugadores</h3><div className="flex gap-4 mt-2"><select value={player1} onChange={e => setPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player2) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select><select value={player2} onChange={e => setPlayer2(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player1) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select></div></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedH2hChart}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 10', 'dataMax + 10']} /><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/> <Line type="monotone" dataKey={season.members[player1]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/> <Line type="monotone" dataKey={season.members[player2]?.teamName} stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Puntuaciones por Jornada</h3><ResponsiveContainer width="100%" height={300}><BarChart data={memoizedStats.scoreDistribution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }}/><YAxis tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false} /><Tooltip {...chart.tooltip} /> <Bar dataKey="value" name="Nº de Jornadas">{memoizedStats.scoreDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Bar> </BarChart></ResponsiveContainer></div>
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Consistencia de Jugadores (Media vs. Máx)</h3><ResponsiveContainer width="100%" height={300}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={memoizedStats.playerConsistencyData}><PolarGrid stroke={chart.grid}/><PolarAngleAxis dataKey="subject" tick={{ fill: chart.tick, fontSize: 12 }} /><PolarRadiusAxis angle={30} domain={[0, 'dataMax + 10']} tick={{ fill: chart.tick, fontSize: 12 }}/><Radar name="Media" dataKey="A" stroke={chart.brand} fill={chart.brand} fillOpacity={0.6} /><Radar name="Punt. Máx" dataKey="B" stroke={chart.cyan} fill={chart.cyan} fillOpacity={0.6} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/></RadarChart></ResponsiveContainer></div>
             </div>
             
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-5 sm:p-6">
                     <h3 className="heading text-xl mb-4 flex items-center gap-2"><UserCheck size={20}/> Puntos Extra por Capitán</h3>
                     <ResponsiveContainer width="100%" height={300}>
@@ -906,7 +909,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                  <div className="card p-5 sm:p-6">
                     <div className="flex justify-between items-center mb-4">
                         <h3 className="heading text-xl flex items-center gap-2"><Shield size={20}/> Puntos por Posición</h3>
@@ -947,7 +950,7 @@ export default function StatsTab({ league, season, seasons, roundsData }) {
                 </div>
             </div>
             
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Podios</h3><ResponsiveContainer width="100%" height={300}><PieChart><Pie data={memoizedStats.podiumDistributionForPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>{memoizedStats.podiumDistributionForPie.map((entry) => (<Cell key={`cell-${entry.name}`} fill={PODIUM_COLORS[entry.name]} />))}</Pie><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/></PieChart></ResponsiveContainer></div>
                 <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Farolillo Rojo (Últimas Posiciones)</h3>{memoizedStats.lastPlaceFinishes.length > 0 ? (<ResponsiveContainer width="100%" height={300}><BarChart layout="vertical" data={memoizedStats.lastPlaceFinishes} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false}/><YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Bar dataKey="Último Puesto" fill="#ef4444" /></BarChart></ResponsiveContainer>) : ( <div className="flex items-center justify-center h-full text-muted">Nadie ha quedado último todavía.</div>)}</div>
             </div>

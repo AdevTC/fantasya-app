@@ -466,7 +466,7 @@ export default function PlayersSyncTab() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {statsCards.map((stat, index) => (
                     <div key={index} className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
                         <div className="flex items-center gap-4">

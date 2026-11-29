@@ -544,7 +544,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
                             </select>
                         )}
                     </div>
-                    <div className="grid lg:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         <div className="space-y-3 min-w-0">
                             <div className="sub px-4 py-3 flex items-center justify-between gap-3">
                                 <span className="font-bold text-fg truncate">{comparisonLabel}</span>

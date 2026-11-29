@@ -134,7 +134,7 @@ export default function PorraSubmissionsTab({ league, season, roundsData, userRo
             ) : Object.keys(predictions).length === 0 ? (
                 <EmptyState icon={Eye} title="Nadie envió la porra" description={`No hay predicciones para la jornada ${roundNumber}.`} />
             ) : (
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                     {Object.entries(predictions)
                         .sort(([a, pa], [b, pb]) => nameOf(a, pa).localeCompare(nameOf(b, pb), 'es'))
                         .map(([uid, prediction]) => {

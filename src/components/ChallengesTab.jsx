@@ -153,7 +153,7 @@ export default function ChallengesTab({ league, season, userRole }) {
                     )}
                 </div>
                 {challenges.length > 0 ? (
-                    <div className="grid md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {challenges.map(challenge => (
                             <ChallengeCard
                                 key={challenge.id}

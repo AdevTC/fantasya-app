@@ -146,12 +146,12 @@ export default function TransferStats({ transfers, members }) {
 
     return (
         <div className="space-y-6">
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <StatCard title="Volumen Total del Mercado" value={formatCurrency(stats.totalVolume)} subValue={`${transfers.length} transacciones`} colorClass="text-fg" icon={<BarChartHorizontal/>}/>
                 <StatCard title="Fichaje(s) Más Caro(s)" value={formatCurrency(Math.max(...transfers.map(t => t.price)))} subValue={formatHolderNames([...stats.mostExpensiveTransfers])} colorClass="text-fg" icon={<DollarSign/>}/>
                 <StatCard title="Jugador(es) Más Traspasado(s)" value={formatHolderNames([...stats.mostTradedPlayers])} subValue={`${stats.maxTrades} veces`} colorClass="text-fg" icon={<Repeat/>}/>
             </div>
-             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <StatCard title="Manager(s) Más Activo(s)" value={formatHolderNames([...stats.mostActiveTraders])} subValue={`${Math.max(...stats.financialSummary.map(m => m.totalMoves))} movs.`} colorClass="text-fg" icon={<ShoppingCart/>}/>
                 <StatCard title="Rey(es) del Mercado" value={formatHolderNames([...stats.marketKings])} subValue={`${formatCurrency(Math.max(...stats.financialSummary.map(m => m.spent.total)))} gastados`} colorClass="text-down" icon={<TrendingDown/>}/>
                 <StatCard title="Tiburón(es) de la Liga" value={formatHolderNames([...stats.leagueSharks])} subValue={`${formatCurrency(Math.max(...stats.financialSummary.map(m => m.net.total)))} de beneficio`} colorClass="text-up" icon={<TrendingUp/>}/>
@@ -190,7 +190,7 @@ export default function TransferStats({ transfers, members }) {
                 </div>
             </div>
             
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-5 sm:p-6">
                     <h3 className="heading text-xl mb-4">Gastos vs Ingresos (Total)</h3>
                      <ResponsiveContainer width="100%" height={300}><BarChart data={stats.financialSummary} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{fontSize: 12}}/><YAxis tickFormatter={(value) => `${value/1000000}M`}/><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Bar dataKey="spent.total" name="Gastado" fill="#ef4444" /><Bar dataKey="earned.total" name="Ingresado" fill="#22c55e" /></BarChart></ResponsiveContainer>
@@ -201,7 +201,7 @@ export default function TransferStats({ transfers, members }) {
                 </div>
             </div>
 
-             <div className="grid lg:grid-cols-3 gap-6">
+             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                  <div className="lg:col-span-1 card p-5 sm:p-6">
                     <h3 className="heading text-xl mb-4 text-center">Distribución por Tipo</h3>
                     <ResponsiveContainer width="100%" height={250}><PieChart><Pie data={stats.pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={(entry) => `${entry.name} (${entry.value})`}>{stats.pieChartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Pie><Tooltip formatter={(value) => `${value} fichajes`} /></PieChart></ResponsiveContainer>

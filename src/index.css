@@ -165,11 +165,16 @@
   .pill-muted { @apply bg-surface-2 text-muted; }
 
   /* Control segmentado */
+  /* En pantallas estrechas se desplaza en horizontal en vez de partirse en dos líneas. */
   .seg {
-    @apply inline-flex flex-wrap gap-1 p-1 rounded-full bg-surface-2;
+    @apply inline-flex max-w-full gap-1 p-1 rounded-full bg-surface-2 overflow-x-auto;
+    scrollbar-width: none;
+  }
+  .seg::-webkit-scrollbar {
+    display: none;
   }
   .seg-item {
-    @apply h-9 px-4 rounded-full text-sm font-bold text-muted whitespace-nowrap transition-colors hover:text-fg;
+    @apply h-9 px-3 sm:px-4 flex-none rounded-full text-sm font-bold text-muted whitespace-nowrap transition-colors hover:text-fg;
   }
   .seg-item-active {
     @apply bg-surface text-fg shadow-sm;

@@ -100,7 +100,7 @@ export default function SuperAdminPage() {
                 <h1 className="heading text-3xl md:text-4xl">Administración</h1>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Link to="/jugadores?vista=gestion" className="card p-4 flex items-center gap-3 hover:bg-surface-2 transition-colors">
                     <span className="grid place-items-center w-11 h-11 rounded-xl bg-brand-soft text-brand-text"><Database size={22} /></span>
                     <span className="flex-1">

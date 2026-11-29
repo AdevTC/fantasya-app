@@ -284,7 +284,7 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
     const memberCount = Object.keys(members).length;
 
     return (
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
             <section className="card p-4 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">

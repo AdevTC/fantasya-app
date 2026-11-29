@@ -23,7 +23,7 @@ export default function InfoModal({ isOpen, onClose }) {
             size="2xl"
             footer={<button type="button" onClick={onClose} className="btn-primary">Entendido</button>}
         >
-            <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                 {ITEMS.map(({ icon, title, text }) => (
                     <li key={title} className="flex gap-3">
                         <span className="grid place-items-center w-9 h-9 rounded-lg bg-surface-2 text-brand-text flex-none">

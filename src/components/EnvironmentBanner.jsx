@@ -7,7 +7,7 @@ export default function EnvironmentBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-3 right-3 z-[100] rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-slate-950 shadow-lg"
+      className="pointer-events-none fixed top-1 left-1/2 -translate-x-1/2 z-[100] rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-[#241700] opacity-90 shadow"
     >
       Firebase local · demo-fantasya
     </div>

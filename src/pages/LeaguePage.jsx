@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { onSnapshot, collection, query, orderBy, where } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
@@ -81,6 +81,11 @@ export default function LeaguePage() {
     const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
     const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
     const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+    // En móvil la barra de pestañas se desplaza: la activa siempre queda a la vista.
+    const revealActiveTab = useCallback((node) => {
+        const bar = node?.parentElement;
+        if (bar) bar.scrollLeft = node.offsetLeft - bar.offsetLeft - (bar.clientWidth - node.offsetWidth) / 2;
+    }, []);
 
     const user = auth.currentUser;
     const seasonParam = searchParams.get('season');
@@ -257,6 +262,7 @@ export default function LeaguePage() {
                                 type="button"
                                 onClick={() => selectTab(tab.id)}
                                 aria-current={activeTab === tab.id ? 'page' : undefined}
+                                ref={activeTab === tab.id ? revealActiveTab : undefined}
                                 className={`tab-link ${activeTab === tab.id ? 'tab-link-active' : ''}`}
                             >
                                 {tab.label}

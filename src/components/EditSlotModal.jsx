@@ -92,7 +92,7 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
                     <PlayerAutocomplete onPlayerSelect={handlePlayerSelected} initialValue={initialData?.name} />
                 </div>
                 {selectedPlayer && (
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="label" htmlFor="slot-team">Equipo esta jornada</label>
                             <select id="slot-team" value={selectedTeam} onChange={e => setSelectedTeam(e.target.value)} className="input">
