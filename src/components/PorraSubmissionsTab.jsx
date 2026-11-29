@@ -1,235 +1,171 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '../config/firebase';
 import { collection, query, onSnapshot, orderBy, doc } from 'firebase/firestore';
-import LoadingSpinner from './LoadingSpinner';
-import { Eye, CalendarCheck, Clock, CheckCircle } from './icons'; // CheckCircle ya estaba
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import LoadingSpinner from './LoadingSpinner';
+import EmptyState from './EmptyState';
+import { Eye, Check, Lock } from './icons';
+import { isPorraRevealed } from '../utils/porraUtils';
 
-export default function PorraSubmissionsTab({ league, season, roundsData }) {
-    const [selectedRoundNumber, setSelectedRoundNumber] = useState(null);
-    const [submissions, setSubmissions] = useState({});
-    const [loading, setLoading] = useState(true);
-    const [porraStatus, setPorraStatus] = useState({ isOpen: false, deadline: null });
-    const [actualRankingMap, setActualRankingMap] = useState(null); 
+function realPositions(scores, members) {
+    const sorted = Object.entries(scores || {})
+        .filter(([uid, score]) => typeof score === 'number' && members[uid])
+        .sort((a, b) => b[1] - a[1]);
+    const map = {};
+    let rank = 0;
+    let last = null;
+    sorted.forEach(([uid, score], index) => {
+        if (score !== last) {
+            rank = index + 1;
+            last = score;
+        }
+        map[uid] = rank;
+    });
+    return Object.keys(map).length ? map : null;
+}
 
-    const allRoundsForSelector = useMemo(() => {
-        const total = season.totalRounds || 0;
-        if (total === 0) return roundsData.map(r => ({ roundNumber: r.roundNumber, name: r.name || '' }));
-        const baseRounds = Array.from({ length: total }, (_, i) => ({ roundNumber: i + 1, name: '' }));
-        const existingRoundsMap = new Map(roundsData.map(r => [r.roundNumber, r]));
-        return baseRounds.map(baseRound => ({
-            roundNumber: baseRound.roundNumber,
-            name: existingRoundsMap.get(baseRound.roundNumber)?.name || ''
-        }));
+export default function PorraSubmissionsTab({ league, season, roundsData, userRole }) {
+    const isAdmin = userRole === 'admin';
+    const members = useMemo(() => season.members || {}, [season.members]);
+    const rounds = useMemo(() => {
+        const total = season.totalRounds || 38; // 38 jornadas por defecto, como en Admin
+        const numbers = total > 0 ? Array.from({ length: total }, (_, i) => i + 1) : roundsData.map((r) => r.roundNumber);
+        return [...new Set(numbers)].sort((a, b) => a - b);
     }, [season.totalRounds, roundsData]);
+    const defaultRound = useMemo(() => {
+        if (season.currentRound) return season.currentRound;
+        const played = roundsData.filter((r) => r.scores && Object.keys(r.scores).length).map((r) => r.roundNumber);
+        return played.length ? Math.max(...played) : rounds[0] ?? null;
+    }, [season.currentRound, roundsData, rounds]);
+
+    const [selectedRound, setSelectedRound] = useState(null);
+    const roundNumber = selectedRound ?? defaultRound;
+    const [porra, setPorra] = useState(undefined);
+    const [predictions, setPredictions] = useState(null);
+
+    const porraRef = useMemo(
+        () => (roundNumber ? doc(db, 'leagues', league.id, 'seasons', season.id, 'porra', `round_${roundNumber}`) : null),
+        [league.id, season.id, roundNumber],
+    );
 
     useEffect(() => {
-        if (allRoundsForSelector.length > 0) {
-            const defaultRound = season.currentRound || allRoundsForSelector[0].roundNumber;
-            setSelectedRoundNumber(defaultRound);
-        } else {
-            setSelectedRoundNumber(null);
-        }
-    }, [allRoundsForSelector, season.currentRound]);
-
-    const porraRef = useMemo(() => {
-        if (!selectedRoundNumber) return null;
-        return doc(db, 'leagues', league.id, 'seasons', season.id, 'porra', `round_${selectedRoundNumber}`);
-    }, [league.id, season.id, selectedRoundNumber]);
-
-    const allPredictionsRef = useMemo(() => {
-        if (!porraRef) return null;
-        return collection(porraRef, 'predictions');
+        setPorra(undefined);
+        if (!porraRef) return undefined;
+        return onSnapshot(porraRef, (snapshot) => setPorra(snapshot.exists() ? snapshot.data() : null),
+            (error) => {
+                console.error('Error al leer la porra:', error);
+                setPorra(null);
+            });
     }, [porraRef]);
 
-    // Cargar estado, predicciones y CALCULAR RANKING REAL
+    const revealed = isPorraRevealed(porra);
+    const canListAll = revealed || isAdmin;
+
+    // Todas las predicciones solo cuando las reglas lo permiten (públicas o admin).
     useEffect(() => {
-        if (!selectedRoundNumber || !porraRef || !allPredictionsRef) {
-            setLoading(false);
-            setSubmissions({});
-            setPorraStatus({ isOpen: false, deadline: null });
-            setActualRankingMap(null); // Resetear ranking
-            return;
-        }
+        setPredictions(null);
+        if (!porraRef || !canListAll) return undefined;
+        return onSnapshot(query(collection(porraRef, 'predictions'), orderBy('submittedAt', 'asc')), (snapshot) => {
+            const all = {};
+            snapshot.forEach((d) => { all[d.id] = d.data(); });
+            setPredictions(all);
+        }, (error) => {
+            console.error('Error al cargar las porras:', error);
+            setPredictions({});
+        });
+    }, [porraRef, canListAll]);
 
-        setLoading(true);
-        setSubmissions({});
-        setPorraStatus({ isOpen: false, deadline: null });
-        setActualRankingMap(null); // Resetear ranking
+    const results = roundsData.find((r) => r.roundNumber === roundNumber)?.scores;
+    const positions = useMemo(() => realPositions(results, members), [results, members]);
+    const nameOf = (uid, prediction) => prediction?.username || members[uid]?.teamName || 'Equipo';
 
-        const unsubPorra = onSnapshot(porraRef, (docSnap) => {
-             if (docSnap.exists()) setPorraStatus({ isOpen: docSnap.data().isOpen, deadline: docSnap.data().deadline });
-             else setPorraStatus({ isOpen: false, deadline: null });
-        }, (error) => { console.error("Error al leer estado de porra:", error); });
+    if (rounds.length === 0) return <EmptyState icon={Eye} title="Sin jornadas" description="Todavía no hay jornadas en esta temporada." />;
+    if (porra === undefined) return <LoadingSpinner text="Cargando porras..." />;
 
-        const unsubSubmissions = onSnapshot(query(allPredictionsRef, orderBy("submittedAt", "asc")), (snap) => {
-            const preds = {};
-            snap.forEach(doc => { preds[doc.id] = doc.data(); });
-            setSubmissions(preds);
-            setLoading(false); // Movido aquí para asegurar que los submissions se cargan
-        }, (error) => { console.error("Error al cargar todas las predicciones:", error); setLoading(false); });
-
-        // --- NUEVO: Calcular ranking real ---
-        const roundData = roundsData.find(r => r.roundNumber === selectedRoundNumber);
-        const roundScores = roundData?.scores;
-        if (roundScores && Object.keys(roundScores).length > 0) {
-            const sortedResults = Object.entries(roundScores)
-                .filter(([uid, score]) => typeof score === 'number' && season.members[uid])
-                .map(([uid, score]) => ({ uid, score }))
-                .sort((a, b) => b.score - a.score);
-
-            const rankingMap = {};
-            let currentRank = 0;
-            let lastScore = -Infinity;
-            sortedResults.forEach((player, index) => {
-                if (player.score !== lastScore) {
-                    currentRank = index + 1;
-                    lastScore = player.score;
-                }
-                rankingMap[player.uid] = currentRank;
-            });
-            setActualRankingMap(rankingMap);
-        } else {
-            setActualRankingMap(null); // No hay resultados aún
-        }
-        // --- FIN NUEVO ---
-
-        return () => {
-            unsubPorra();
-            unsubSubmissions();
-        };
-    }, [selectedRoundNumber, porraRef, allPredictionsRef, roundsData, season.members]); // Añadir roundsData y season.members
-
-    const isDeadlinePassed = porraStatus.deadline && new Date() > porraStatus.deadline.toDate();
-    const membersCount = Object.keys(season.members).length;
+    const deadline = porra?.deadline?.toDate ? porra.deadline.toDate() : null;
+    const submitted = Array.isArray(porra?.submitted) ? porra.submitted : [];
+    const memberCount = Object.keys(members).length;
 
     return (
-        <div className="space-y-6">
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-4">
-                <label htmlFor="round-selector-submissions" className="flex items-center gap-2 text-lg font-semibold text-fg mb-2">
-                    <CalendarCheck size={20} /> Viendo Porras Enviadas de la Jornada:
-                </label>
-                <select
-                    id="round-selector-submissions"
-                    value={selectedRoundNumber || ''}
-                    onChange={(e) => setSelectedRoundNumber(Number(e.target.value))}
-                    className="input w-full dark:bg-surface-2 dark:border-line"
-                    disabled={allRoundsForSelector.length === 0}
-                >
-                    {allRoundsForSelector.map(r => (
-                        <option key={r.roundNumber} value={r.roundNumber}>
-                            Jornada {r.roundNumber} {r.name ? `(${r.name})` : ''}
-                        </option>
-                    ))}
+        <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+                <h2 className="heading text-3xl">Porras enviadas</h2>
+                <label className="sr-only" htmlFor="submissions-round">Jornada</label>
+                <select id="submissions-round" value={roundNumber} onChange={(e) => setSelectedRound(Number(e.target.value))} className="input !w-auto !py-1.5 font-bold">
+                    {rounds.map((n) => <option key={n} value={n}>Jornada {n}</option>)}
                 </select>
             </div>
 
-            {loading ? (
-                <LoadingSpinner text={`Cargando porras enviadas J${selectedRoundNumber}...`} />
-            ) : (
-                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                    <h3 className="text-xl font-bold text-fg mb-4 flex items-center gap-2">
-                        <Eye size={20} /> Porras Enviadas - Jornada {selectedRoundNumber}
-                    </h3>
-
-                    {!porraStatus.isOpen && !isDeadlinePassed && porraStatus.deadline && (
-                         <p className="mb-4 text-center text-red-600 dark:text-red-400">La porra está cerrada.</p>
+            {!deadline ? (
+                <EmptyState icon={Eye} title="Porra sin abrir" description={`La porra de la jornada ${roundNumber} todavía no se ha abierto.`} />
+            ) : !revealed ? (
+                <section className="card p-5 space-y-4">
+                    <div className="flex items-start gap-3">
+                        <span className="grid place-items-center w-10 h-10 rounded-xl bg-surface-2 text-muted flex-none"><Lock size={20} /></span>
+                        <div>
+                            <h3 className="font-bold text-fg">Las predicciones se destapan al cerrar</h3>
+                            <p className="text-sm text-muted">Cierra el {format(deadline, "d 'de' MMMM 'a las' HH:mm", { locale: es })}. Mientras tanto solo se ve quién la ha enviado.</p>
+                        </div>
+                    </div>
+                    {isAdmin && predictions ? (
+                        <ul className="divide-y border rounded-xl">
+                            {Object.entries(predictions).map(([uid, p]) => (
+                                <li key={uid} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+                                    <span className="font-semibold text-fg">{nameOf(uid, p)}</span>
+                                    <span className="text-muted">{p.submittedAt ? format(p.submittedAt.toDate(), 'dd/MM HH:mm', { locale: es }) : ''}</span>
+                                </li>
+                            ))}
+                            {Object.keys(predictions).length === 0 && <li className="px-4 py-3 text-sm text-muted">Nadie la ha enviado todavía.</li>}
+                        </ul>
+                    ) : (
+                        <>
+                            <p className="text-sm font-semibold text-fg">{submitted.length} de {memberCount} enviadas</p>
+                            <div className="flex flex-wrap gap-2">
+                                {submitted.filter((uid) => members[uid]).map((uid) => (
+                                    <span key={uid} className="pill pill-up !py-1"><Check size={12} /> {members[uid].teamName}</span>
+                                ))}
+                            </div>
+                        </>
                     )}
-                   
-                    {/* --- INICIO DE LA MODIFICACIÓN: Mostrar registro ANTES del plazo --- */}
-                    {porraStatus.isOpen && !isDeadlinePassed && porraStatus.deadline && (
-                        <div className="mb-6 bg-blue-50 dark:bg-blue-900/30 p-4 rounded-lg border dark:border-blue-700">
-                            <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
-                                <CheckCircle size={16} /> Registro de Envíos ({Object.keys(submissions).length} / {membersCount})
-                            </h4>
-                            {loading ? (
-                                <LoadingSpinner text="Cargando envíos..." />
-                            ) : Object.keys(submissions).length > 0 ? (
-                                <ul className="space-y-2 max-h-60 overflow-y-auto pr-2">
-                                    {Object.entries(submissions)
-                                        // Ordenamos por nombre para esta vista
-                                        .sort(([, a], [, b]) => (a.username || season.members[a.id]?.teamName || '').localeCompare(b.username || season.members[b.id]?.teamName || ''))
-                                        .map(([uid, sub]) => {
-                                            const displayName = sub.username || season.members[uid]?.teamName || 'Usuario Desconocido';
+                </section>
+            ) : predictions === null ? (
+                <LoadingSpinner text="Cargando porras..." />
+            ) : Object.keys(predictions).length === 0 ? (
+                <EmptyState icon={Eye} title="Nadie envió la porra" description={`No hay predicciones para la jornada ${roundNumber}.`} />
+            ) : (
+                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {Object.entries(predictions)
+                        .sort(([a, pa], [b, pb]) => nameOf(a, pa).localeCompare(nameOf(b, pb), 'es'))
+                        .map(([uid, prediction]) => {
+                            const ranking = prediction.ranking || [];
+                            const hits = positions ? ranking.filter((teamUid, i) => positions[teamUid] === i + 1).length : null;
+                            return (
+                                <article key={uid} className="card p-4">
+                                    <div className="flex items-center justify-between gap-2 mb-3">
+                                        <h3 className="font-bold text-fg truncate">{nameOf(uid, prediction)}</h3>
+                                        {hits !== null && <span className={`pill ${hits >= 2 ? 'pill-up' : 'pill-muted'}`}>{hits} {hits === 1 ? 'acierto' : 'aciertos'}</span>}
+                                    </div>
+                                    <ol className="space-y-1 text-sm">
+                                        {ranking.map((teamUid, index) => {
+                                            const actual = positions?.[teamUid];
+                                            const correct = positions && actual === index + 1;
                                             return (
-                                                <li key={uid} className="flex justify-between items-center text-sm p-2 bg-surface rounded shadow-sm">
-                                                    <span className="font-medium text-fg">{displayName}</span>
-                                                    {sub.submittedAt ? (
-                                                        <span className="text-muted text-xs">
-                                                            {format(sub.submittedAt.toDate(), 'dd/MM HH:mm:ss', { locale: es })}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-muted text-xs">Sin fecha</span>
-                                                    )}
+                                                <li key={`${uid}-${teamUid}`} className={`flex items-center gap-2 px-2 py-1 rounded-md ${correct ? 'bg-up/15 text-up font-bold' : 'text-fg'}`}>
+                                                    <span className="num w-5 text-right">{index + 1}</span>
+                                                    <span className="truncate flex-1">{members[teamUid]?.teamName || 'Equipo'}</span>
+                                                    {correct && <Check size={14} />}
+                                                    {positions && !correct && actual && <span className="text-xs text-muted">real {actual}º</span>}
                                                 </li>
                                             );
                                         })}
-                                </ul>
-                            ) : (
-                                <p className="text-sm text-muted text-center">Aún nadie ha enviado la porra.</p>
-                            )}
-                            <p className="mt-3 text-xs text-center text-blue-600 dark:text-blue-400">
-                                Las predicciones completas se mostrarán al cerrar el plazo el {format(porraStatus.deadline.toDate(), 'dd/MM \'a las\' HH:mm', { locale: es })}.
-                            </p>
-                        </div>
-                    )}
-                    {/* --- FIN DE LA MODIFICACIÓN --- */}
-                    
-                    {!porraStatus.deadline && (
-                         <p className="mb-4 text-center text-muted">La porra para esta jornada no ha sido abierta.</p>
-                    )}
-
-                    {/* Mostrar la lista detallada si el plazo ha pasado O si la porra se cerró manualmente */}
-                    {(isDeadlinePassed || (!porraStatus.isOpen && porraStatus.deadline)) && (
-                        <>
-                            <h4 className="text-lg font-semibold text-fg mb-4">Predicciones Finales</h4>
-                            {Object.keys(submissions).length > 0 ? (
-                                <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-                                    {Object.entries(submissions)
-                                        .sort(([, predA], [, predB]) => (predA.username || season.members[predA.id]?.teamName || '').localeCompare(predB.username || season.members[predB.id]?.teamName || '')) // Ordenar por nombre
-                                        .map(([uid, prediction]) => {
-                                            // --- CORRECCIÓN NOMBRE FANTASMA ---
-                                            const displayName = prediction.username || season.members[uid]?.teamName || 'Usuario Desconocido';
-                                            return (
-                                                <div key={uid} className="p-3 border dark:border-line rounded-lg bg-surface-2">
-                                                    <p className="font-semibold text-deep-blue dark:text-blue-300 mb-2">{displayName}</p>
-                                                    <ol className="list-decimal list-inside text-sm space-y-1 pl-2">
-                                                        {(prediction.ranking || []).map((teamUid, index) => {
-                                                            const predictedPosition = index + 1;
-                                                            const actualPosition = actualRankingMap ? actualRankingMap[teamUid] : null;
-                                                            const isCorrect = actualRankingMap && actualPosition === predictedPosition;
-
-                                                            return (
-                                                                <li key={`${uid}-${index}`} className={`text-fg ${isCorrect ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}`}>
-                                                                    {isCorrect && <CheckCircle size={14} className="inline mr-1 mb-px" />}
-                                                                    <span className="font-medium">{season.members[teamUid]?.teamName || 'Equipo Desconocido'}</span>
-                                                                    {season.members[teamUid]?.isPlaceholder && <span className="text-xs text-red-500 dark:text-red-400"> (F)</span>}
-                                                                    {/* Opcional: Mostrar posición real si falló */}
-                                                                    {actualRankingMap && !isCorrect && actualPosition && (
-                                                                        <span className="text-xs text-muted ml-1">({actualPosition}º)</span>
-                                                                    )}
-                                                                    {actualRankingMap && !actualPosition && (
-                                                                        <span className="text-xs text-muted ml-1">(Sin pos.)</span>
-                                                                    )}
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ol>
-                                                    {prediction.submittedAt && (
-                                                        <p className="text-xs text-muted mt-2 text-right">
-                                                            Enviado: {format(prediction.submittedAt.toDate(), 'dd/MM HH:mm:ss', { locale: es })}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                </div>
-                            ) : (
-                                <p className="text-muted text-center py-4">Nadie envió la porra para esta jornada.</p>
-                            )}
-                        </>
-                    )}
+                                    </ol>
+                                    {prediction.submittedAt && (
+                                        <p className="text-xs text-muted mt-3">Enviada el {format(prediction.submittedAt.toDate(), 'dd/MM HH:mm', { locale: es })}</p>
+                                    )}
+                                </article>
+                            );
+                        })}
                 </div>
             )}
         </div>

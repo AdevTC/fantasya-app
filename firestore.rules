@@ -159,6 +159,29 @@ service cloud.firestore {
         && !(request.auth.uid in request.resource.data.members);
     }
 
+    function porraPath(leagueId, seasonId, porraId) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/seasons/$(seasonId)/porra/$(porraId);
+    }
+
+    // Las predicciones son públicas cuando ha pasado el plazo o el admin la ha cerrado.
+    function porraRevealed(leagueId, seasonId, porraId) {
+      let path = porraPath(leagueId, seasonId, porraId);
+      return isAuthenticated()
+        && exists(path)
+        && get(path).data.get('deadline', null) is timestamp
+        && (get(path).data.get('isOpen', false) == false
+          || request.time >= get(path).data.deadline);
+    }
+
+    // Se aceptan predicciones mientras está abierta y no ha pasado el plazo.
+    function porraAcceptsPredictions(leagueId, seasonId, porraId) {
+      let path = porraPath(leagueId, seasonId, porraId);
+      return exists(path)
+        && get(path).data.get('isOpen', false) == true
+        && get(path).data.get('deadline', null) is timestamp
+        && request.time < get(path).data.deadline;
+    }
+
     function preservesLeagueOwner(leagueId) {
       let ownerId = get(
         /databases/$(database)/documents/leagues/$(leagueId)
@@ -302,12 +325,27 @@ service cloud.firestore {
         match /porra/{porraId} {
           allow read: if isAuthenticated();
           allow write: if isLeagueAdmin(leagueId, seasonId);
+          // Un miembro solo puede apuntarse (o quitarse) en la lista pública
+          // de quién ha enviado la porra, sin ver ni tocar nada más.
+          allow update: if isLeagueMember(leagueId, seasonId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['submitted'])
+            && togglesOnlyOwnUid(
+              resource.data.get('submitted', []),
+              request.resource.data.get('submitted', [])
+            );
 
           match /predictions/{predictionId} {
-            allow read: if isAuthenticated();
+            // Hasta que cierra el plazo cada uno solo ve la suya; después, todas.
+            allow get: if isLeagueAdmin(leagueId, seasonId)
+              || (isAuthenticated() && predictionId == request.auth.uid)
+              || porraRevealed(leagueId, seasonId, porraId);
+            allow list: if isLeagueAdmin(leagueId, seasonId)
+              || porraRevealed(leagueId, seasonId, porraId);
             allow create, update: if isLeagueAdmin(leagueId, seasonId)
               || (isLeagueMember(leagueId, seasonId)
-                && predictionId == request.auth.uid);
+                && predictionId == request.auth.uid
+                && porraAcceptsPredictions(leagueId, seasonId, porraId));
             allow delete: if isLeagueAdmin(leagueId, seasonId);
           }
         }

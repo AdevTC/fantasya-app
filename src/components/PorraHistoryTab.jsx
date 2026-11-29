@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '../config/firebase';
-import { collection, query, orderBy, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, query, getDocs, doc, getDoc } from 'firebase/firestore';
 import LoadingSpinner from './LoadingSpinner';
-import { Crown, List, CheckCircle, CalendarCheck } from './icons'; // Añadir CheckCircle, CalendarCheck
-import { calculatePorraWinner } from '../utils/porraUtils'; // Asumiendo que está en utils
+import { Crown } from './icons';
+import { calculatePorraWinner, isPorraRevealed } from '../utils/porraUtils';
 
 // --- NUEVA FUNCIÓN: Calcular puntuación para TODOS en una ronda ---
 const calculatePorraScoresForRound = (predictions, results, members) => {
@@ -77,7 +77,7 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
     // Generar lista para selector (incluye "Todas")
     const roundsForSelector = useMemo(() => {
         const options = [{ roundNumber: 'all', name: 'Todas las Jornadas' }];
-         const total = season.totalRounds || 0;
+        const total = season.totalRounds || 38;
         if (total === 0) { // Fallback con roundsData
              roundsData.forEach(r => options.push({ roundNumber: r.roundNumber, name: `Jornada ${r.roundNumber}` + (r.name ? ` (${r.name})` : '') }));
         } else {
@@ -98,27 +98,26 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
             try {
                 const porraCollectionRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'porra');
                 const porraDocsSnapshot = await getDocs(query(porraCollectionRef));
-                const historyData = [];
-
-                for (const porraDoc of porraDocsSnapshot.docs) {
+                // Solo las porras ya públicas (las abiertas no se pueden leer enteras) y en paralelo.
+                const revealedPorras = porraDocsSnapshot.docs.filter((porraDoc) => isPorraRevealed(porraDoc.data()));
+                const perRound = await Promise.all(revealedPorras.map(async (porraDoc) => {
                     const roundNumber = parseInt(porraDoc.id.replace('round_', ''), 10);
-                    if (isNaN(roundNumber)) continue;
-
-                    const predictionsRef = collection(porraDoc.ref, 'predictions');
-                    const predictionsSnapshot = await getDocs(predictionsRef);
+                    if (isNaN(roundNumber)) return null;
+                    const predictionsSnapshot = await getDocs(collection(porraDoc.ref, 'predictions')).catch(() => null);
+                    if (!predictionsSnapshot) return null;
                     const predictions = {};
                     predictionsSnapshot.forEach(predDoc => { predictions[predDoc.id] = predDoc.data(); });
-
-                    const roundData = roundsData.find(r => r.roundNumber === roundNumber);
-                    const roundResults = roundData?.scores || null;
+                    const roundResults = roundsData.find(r => r.roundNumber === roundNumber)?.scores || null;
                     const winner = calculatePorraWinner(predictions, roundResults, season.members);
-
                     if (winner) {
-                        historyData.push({ roundNumber, winnerUsername: winner.username, winnerUserId: winner.userId, score: winner.score, highestPositionMatched: winner.highestPositionMatched });
-                    } else if (roundResults && Object.keys(predictions).length > 0) {
-                        historyData.push({ roundNumber, winnerUsername: 'Desierta', winnerUserId: null, score: 0, highestPositionMatched: null });
+                        return { roundNumber, winnerUsername: winner.username, winnerUserId: winner.userId, score: winner.score, highestPositionMatched: winner.highestPositionMatched };
                     }
-                }
+                    if (roundResults && Object.keys(predictions).length > 0) {
+                        return { roundNumber, winnerUsername: 'Desierta', winnerUserId: null, score: 0, highestPositionMatched: null };
+                    }
+                    return null;
+                }));
+                const historyData = perRound.filter(Boolean);
                 historyData.sort((a, b) => b.roundNumber - a.roundNumber);
                 setHistoryWinners(historyData);
             } catch (error) { console.error("Error al cargar historial general:", error); }
@@ -140,9 +139,12 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
             try {
                 const roundNum = Number(selectedHistoryRound);
                 const porraDocRef = doc(db, 'leagues', league.id, 'seasons', season.id, 'porra', `round_${roundNum}`);
-                const predictionsRef = collection(porraDocRef, 'predictions');
-
-                const predictionsSnapshot = await getDocs(query(predictionsRef)); // No necesitamos ordenar aquí
+                const porraSnap = await getDoc(porraDocRef);
+                if (!porraSnap.exists() || !isPorraRevealed(porraSnap.data())) {
+                    setRoundDetailData([]);
+                    return;
+                }
+                const predictionsSnapshot = await getDocs(query(collection(porraDocRef, 'predictions')));
                 const predictions = {};
                 predictionsSnapshot.forEach(predDoc => { predictions[predDoc.id] = predDoc.data(); });
 
@@ -176,16 +178,16 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
     return (
         <div className="space-y-6">
             {/* Ranking General (siempre visible) */}
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
-                <h3 className="text-lg font-semibold text-fg mb-4 flex items-center gap-2">
-                    <Crown size={18} /> Ranking de Ganadores de Porras (General)
+            <div className="card p-5 sm:p-6">
+                <h3 className="heading text-xl mb-4 flex items-center gap-2">
+                    <Crown size={20} /> Quién gana más porras
                 </h3>
                 {loadingGeneral ? <LoadingSpinner text="Cargando ranking..." /> : (
                     winnerCounts.length > 0 ? (
                         <ol className="list-decimal list-inside space-y-2">
                             {winnerCounts.map(([username, count], index) => (
                                 <li key={username} className="text-fg">
-                                    <span className={`font-bold ${index === 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{username}</span>: {count} {count === 1 ? 'victoria' : 'victorias'}
+                                    <span className={`font-bold ${index === 0 ? 'text-gold' : ''}`}>{username}</span>: {count} {count === 1 ? 'victoria' : 'victorias'}
                                 </li>
                             ))}
                         </ol>
@@ -196,16 +198,14 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
             </div>
 
              {/* Selector y Tabla de Historial (General o Detallado) */}
-            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
-                <div className="p-6 border-b dark:border-line">
-                     <label htmlFor="round-selector-history" className="flex items-center gap-2 text-lg font-semibold text-fg mb-3">
-                        <CalendarCheck size={20} /> Viendo Historial de Jornada:
-                    </label>
+            <div className="card overflow-hidden">
+                <div className="p-5 sm:p-6 border-b">
+                     <label htmlFor="round-selector-history" className="label">Jornada</label>
                     <select
                         id="round-selector-history"
                         value={selectedHistoryRound}
                         onChange={(e) => setSelectedHistoryRound(e.target.value)} // Guardar 'all' o el número
-                        className="input w-full dark:bg-surface-2 dark:border-line"
+                        className="input sm:!w-72"
                         disabled={roundsForSelector.length <= 1} // Deshabilitar si solo está "Todas"
                     >
                         {roundsForSelector.map(r => (
@@ -224,18 +224,18 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
                             <table className="w-full text-sm">
                                 <thead className="bg-surface-2">
                                     <tr>
-                                        <th className="p-3 text-left font-semibold text-muted">Jornada</th>
-                                        <th className="p-3 text-left font-semibold text-muted">Ganador</th>
-                                        <th className="p-3 text-center font-semibold text-muted">Aciertos</th>
-                                        <th className="p-3 text-center font-semibold text-muted">Mejor Acierto</th>
+                                        <th className="p-3 text-left eyebrow">Jornada</th>
+                                        <th className="p-3 text-left eyebrow">Ganador</th>
+                                        <th className="p-3 text-center eyebrow">Aciertos</th>
+                                        <th className="p-3 text-center eyebrow">Mejor Acierto</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y dark:divide-line">
+                                <tbody className="divide-y">
                                     {historyWinners.length > 0 ? (
                                         historyWinners.map(item => (
                                             <tr key={item.roundNumber} className="hover:bg-surface-2">
                                                 <td className="p-3 font-semibold text-fg">{item.roundNumber}</td>
-                                                <td className={`p-3 font-bold ${item.winnerUserId ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted italic'}`}>{item.winnerUsername}</td>
+                                                <td className={`p-3 font-bold ${item.winnerUserId ? 'text-fg' : 'text-muted italic'}`}>{item.winnerUsername}</td>
                                                 <td className="p-3 text-center font-mono">{item.score > 0 ? item.score : '-'}</td>
                                                 <td className="p-3 text-center font-mono">{item.highestPositionMatched ? `${item.highestPositionMatched}º` : '-'}</td>
                                             </tr>
@@ -252,16 +252,16 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
                              <table className="w-full text-sm">
                                 <thead className="bg-surface-2">
                                     <tr>
-                                        <th className="p-3 text-center font-semibold text-muted">Pos</th>
-                                        <th className="p-3 text-left font-semibold text-muted">Participante</th>
-                                        <th className="p-3 text-center font-semibold text-muted">Aciertos</th>
-                                        <th className="p-3 text-center font-semibold text-muted">Mejor Acierto</th>
+                                        <th className="p-3 text-center eyebrow">Pos</th>
+                                        <th className="p-3 text-left eyebrow">Participante</th>
+                                        <th className="p-3 text-center eyebrow">Aciertos</th>
+                                        <th className="p-3 text-center eyebrow">Mejor Acierto</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y dark:divide-line">
+                                <tbody className="divide-y">
                                     {roundDetailData.length > 0 ? (
                                          roundDetailData.map((item, index) => (
-                                            <tr key={item.userId} className={`hover:bg-surface-2 ${index === 0 && item.score >= 2 ? 'bg-emerald-50 dark:bg-emerald-900/30 font-bold' : ''}`}>
+                                            <tr key={item.userId} className={`hover:bg-surface-2 ${index === 0 && item.score >= 2 ? 'bg-up/10 font-bold' : ''}`}>
                                                 <td className="p-3 text-center font-semibold">{index + 1}º</td>
                                                 <td className="p-3">{item.username}</td>
                                                 <td className="p-3 text-center font-mono">{item.score}</td>
