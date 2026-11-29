@@ -4,6 +4,8 @@ import { collection, doc, updateDoc } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import PlayerAutocomplete from './PlayerAutocomplete';
+import Modal from './Modal';
+import { Repeat } from './icons';
 import { useAuth } from '../hooks/useAuth';
 import { createTransfer } from '../services/content-api';
 import {
@@ -178,54 +180,73 @@ export default function RegisterTransferModal({ isOpen, onClose, league, season,
         onClose();
     };
 
-    if (!isOpen) return null;
+    const memberOptions = season ? Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>) : null;
 
     return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg border dark:border-line">
-                <h3 className="text-2xl font-bold text-fg mb-6">{existingTransfer ? 'Editar Fichaje' : 'Registrar Nuevo Fichaje'}</h3>
-                {season ? (
-                    <form onSubmit={handleSubmit}>
-                        <fieldset disabled={loading} className="space-y-4 min-w-0 border-0 p-0 m-0 disabled:pointer-events-none">
-                        <div><label className="label dark:text-fg">Jugador</label><PlayerAutocomplete onPlayerSelect={setPlayer} initialValue={player?.name}/></div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label className="label dark:text-fg">Fecha del Fichaje</label><input type="date" value={date} onChange={e => setDate(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" /></div>
-                            <div><label className="label dark:text-fg">Hora del Fichaje</label><input type="time" value={time} onChange={e => setTime(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" /></div>
+        <Modal
+            isOpen={isOpen}
+            onClose={loading ? undefined : handleClose}
+            closeOnBackdrop={!loading}
+            title={existingTransfer ? 'Editar fichaje' : 'Registrar fichaje'}
+            icon={<Repeat size={20} />}
+            size="lg"
+        >
+            {season ? (
+                <form onSubmit={handleSubmit}>
+                    <fieldset disabled={loading} className="space-y-4 min-w-0 border-0 p-0 m-0 disabled:pointer-events-none">
+                        <div>
+                            <label className="label">Jugador</label>
+                            <PlayerAutocomplete onPlayerSelect={setPlayer} initialValue={player?.name} />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="label dark:text-fg">Comprador</label>
-                                <select value={buyerId} onChange={e => setBuyerId(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg">
+                                <label className="label" htmlFor="transfer-date">Fecha</label>
+                                <input id="transfer-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="input" />
+                            </div>
+                            <div>
+                                <label className="label" htmlFor="transfer-time">Hora</label>
+                                <input id="transfer-time" type="time" value={time} onChange={e => setTime(e.target.value)} className="input" />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="label" htmlFor="transfer-seller">Vende</label>
+                                <select id="transfer-seller" value={sellerId} onChange={e => setSellerId(e.target.value)} className="input" disabled={transferType === 'puja'}>
                                     <option value="market">Mercado</option>
-                                    {Object.entries(season.members).map(([uid, member]) => (<option key={uid} value={uid}>{member.teamName}</option>))}
+                                    {memberOptions}
                                 </select>
                             </div>
                             <div>
-                                <label className="label dark:text-fg">Vendedor</label>
-                                <select value={sellerId} onChange={e => setSellerId(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" disabled={transferType === 'puja'}>
+                                <label className="label" htmlFor="transfer-buyer">Compra</label>
+                                <select id="transfer-buyer" value={buyerId} onChange={e => setBuyerId(e.target.value)} className="input">
                                     <option value="market">Mercado</option>
-                                    {Object.entries(season.members).map(([uid, member]) => (<option key={uid} value={uid}>{member.teamName}</option>))}
+                                    {memberOptions}
                                 </select>
                             </div>
                         </div>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label className="label dark:text-fg">Precio (€)</label><input type="text" value={price} onChange={e => setPrice(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" placeholder="Ej: 12.500.000" /></div>
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="label dark:text-fg">Tipo de Movimiento</label>
-                                <select value={transferType} onChange={e => setTransferType(e.target.value)} className="input capitalize dark:bg-surface-2 dark:border-line dark:text-fg" disabled={buyerId === 'market'}>
+                                <label className="label" htmlFor="transfer-price">Precio (€)</label>
+                                <input id="transfer-price" type="text" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} className="input" placeholder="12.500.000" />
+                            </div>
+                            <div>
+                                <label className="label" htmlFor="transfer-type">Método</label>
+                                <select id="transfer-type" value={transferType} onChange={e => setTransferType(e.target.value)} className="input" disabled={buyerId === 'market'}>
                                     <option value="puja">Puja</option>
                                     <option value="clausulazo">Clausulazo</option>
                                     <option value="acuerdo">Acuerdo</option>
                                 </select>
                             </div>
                         </div>
-                        <div className="flex justify-end gap-4 pt-4"><button type="button" onClick={handleClose} disabled={loading} className="btn-secondary disabled:opacity-50">Cancelar</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Guardando...' : (existingTransfer ? 'Guardar Cambios' : 'Registrar Fichaje')}</button></div>
-                        </fieldset>
-                    </form>
-                ) : (
-                    <p className="text-muted">Cargando datos de la temporada...</p>
-                )}
-            </div>
-        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button type="button" onClick={handleClose} disabled={loading} className="btn-secondary">Cancelar</button>
+                            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Guardando...' : (existingTransfer ? 'Guardar cambios' : 'Registrar')}</button>
+                        </div>
+                    </fieldset>
+                </form>
+            ) : (
+                <p className="text-muted">Cargando la temporada...</p>
+            )}
+        </Modal>
     );
 }
