@@ -51,6 +51,8 @@ test('creates profile and username atomically and is idempotent on retry', async
   assert.deepEqual(second, first);
   assert.equal(profile.data().xp, 0);
   assert.equal(profile.data().appRole, 'user');
+  // El email ya está en Firebase Auth; el perfil es legible por cualquier usuario.
+  assert.equal('email' in profile.data(), false);
   assert.equal(username.data().userId, 'new-profile');
 });
 

@@ -1,12 +1,13 @@
 import React from 'react';
 import { LoaderCircle } from './icons';
+import BrandMark from './BrandMark';
 
 export default function LoadingSpinner({ text = 'Cargando...', fullScreen = false }) {
     if (fullScreen) {
         return (
             <div className="min-h-[100dvh] grid place-items-center bg-canvas" role="status" aria-live="polite">
                 <div className="flex flex-col items-center gap-4">
-                    <span className="grid place-items-center w-12 h-12 rounded-xl bg-brand text-white font-display font-bold text-3xl leading-none animate-pulse" aria-hidden="true">F</span>
+                    <BrandMark size={48} className="animate-pulse" />
                     <span className="sr-only">{text}</span>
                 </div>
             </div>

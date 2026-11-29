@@ -11,8 +11,10 @@ import {
 } from '../config/username';
 import { requiresEmailVerification } from '../config/email-verification';
 import Logo from '../components/Logo';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function CompleteProfilePage() {
+    usePageTitle('Completa tu perfil');
     const { user } = useAuth();
     const navigate = useNavigate();
     const [username, setUsername] = useState('');

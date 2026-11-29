@@ -12,6 +12,7 @@ import Avatar from '../components/Avatar';
 import EmptyState from '../components/EmptyState';
 import { Send, ArrowLeft, Image as ImageIcon, X, Check, XCircle, Loader2, MessageSquare } from '../components/icons';
 import { reviewJoinRequest } from '../services/league-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const MAX_TEXT = 500; // Límite de las reglas de Firestore.
 const toDate = (value) => (value?.toDate ? value.toDate() : null);
@@ -65,6 +66,7 @@ function Message({ message, isSender, canReview, isProcessing, onRequestAction }
 }
 
 export default function ChatPage() {
+    usePageTitle('Chat');
     const { chatId } = useParams();
     const { user: currentUser, profile: currentUserProfile } = useAuth();
     const uid = currentUser?.uid;

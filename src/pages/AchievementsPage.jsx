@@ -8,6 +8,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { RefreshCw, Medal } from '../components/icons';
 import { refreshCareerAchievements } from '../services/league-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const TIER_NAMES = ['Bronce', 'Plata', 'Oro'];
 const TIER_TONES = ['bg-[#DB9562] text-[#220F02]', 'bg-[#B5BFD3] text-[#11161F]', 'bg-[#F7B937] text-[#241700]'];
@@ -56,6 +57,7 @@ function AchievementCard({ achievement, progress }) {
 }
 
 export default function AchievementsPage() {
+    usePageTitle('Logros');
     const { user } = useAuth();
     const uid = user?.uid;
     const [progress, setProgress] = useState(null);

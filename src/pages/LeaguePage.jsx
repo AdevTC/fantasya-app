@@ -4,9 +4,11 @@ import { onSnapshot, collection, query, orderBy, where } from 'firebase/firestor
 import { db, auth } from '../config/firebase';
 import { ArrowLeft, Settings, BookOpen, Eye, ChevronDown, Trophy } from '../components/icons';
 import { useLeagueData } from '../hooks/useLeagueData';
+import { usePageTitle } from '../hooks/usePageTitle';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ClassificationTab from '../components/ClassificationTab';
+import { LEAGUE_TABS, LEAGUE_TAB_ALIASES, JORNADAS_VIEWS, PALMARES_VIEWS } from '../config/leagueTabs';
 import SettingsModal from '../components/SettingsModal';
 import RulesModal from '../components/RulesModal';
 import LeagueSummaryModal from '../components/LeagueSummaryModal';
@@ -23,30 +25,8 @@ const PorraTab = lazy(() => import('../components/PorraTab'));
 const PorraHistoryTab = lazy(() => import('../components/PorraHistoryTab'));
 const PorraSubmissionsTab = lazy(() => import('../components/PorraSubmissionsTab'));
 
-const TABS = [
-    { id: 'clasificacion', label: 'Clasificación' },
-    { id: 'jornadas', label: 'Jornadas' },
-    { id: 'mi-equipo', label: 'Mi equipo', memberOnly: true },
-    { id: 'mercado', label: 'Mercado', memberOnly: true },
-    { id: 'estadisticas', label: 'Estadísticas' },
-    { id: 'palmares', label: 'Palmarés' },
-    { id: 'admin', label: 'Admin', adminOnly: true },
-];
-
-// Nombres antiguos de pestañas que pueden venir en enlaces guardados.
-const TAB_ALIASES = { fichajes: 'mercado', retos: 'palmares', 'salon-de-la-fama': 'palmares' };
-
-const JORNADAS_VIEWS = [
-    { id: 'resultados', label: 'Resultados' },
-    { id: 'porra', label: 'Hacer porra' },
-    { id: 'porras', label: 'Porras enviadas' },
-    { id: 'historial', label: 'Historial' },
-];
-
-const PALMARES_VIEWS = [
-    { id: 'retos', label: 'Retos' },
-    { id: 'fama', label: 'Salón de la fama' },
-];
+const TABS = LEAGUE_TABS;
+const TAB_ALIASES = LEAGUE_TAB_ALIASES;
 
 function Segmented({ options, value, onChange, label }) {
     return (
@@ -116,6 +96,8 @@ export default function LeaguePage() {
         });
         setSearchParams(next, { replace: true });
     };
+
+    usePageTitle(TABS.find((tab) => tab.id === activeTab)?.label, league?.name);
 
     const selectTab = (tabId) => {
         const next = new URLSearchParams(searchParams);

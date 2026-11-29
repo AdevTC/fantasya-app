@@ -7,6 +7,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { Search, SoccerBall } from '../components/icons';
 import { currentEntry, positionClass, positionCode } from '../utils/players';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const PlayersDatabasePage = lazy(() => import('./PlayersDatabasePage'));
 
@@ -130,6 +131,7 @@ function PlayersCatalog({ initialTerm = '' }) {
 }
 
 export default function PlayersPage() {
+    usePageTitle('Jugadores');
     const { profile } = useAuth();
     const [params, setParams] = useSearchParams();
     const isSuperAdmin = profile?.appRole === 'superadmin';

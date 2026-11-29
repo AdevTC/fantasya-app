@@ -57,6 +57,17 @@ test('user can edit safe fields but cannot self-promote or change xp', async () 
   await assertFails(updateDoc(otherUser, { appRole: 'superadmin' }));
 });
 
+test('own profile fields keep their type and size', async () => {
+  const ref = doc(env.authenticatedContext('user').firestore(), 'users/user');
+  await assertFails(updateDoc(ref, { bio: 'x'.repeat(301) }));
+  await assertFails(updateDoc(ref, { bio: 42 }));
+  await assertFails(updateDoc(ref, { photoURL: 'x'.repeat(2049) }));
+  await assertFails(updateDoc(ref, { pinnedTrophies: [1, 2, 3, 4] }));
+  await assertFails(updateDoc(ref, { following: ['user'] }));
+  await assertFails(updateDoc(ref, { savedPosts: 'post-1' }));
+  await assertSucceeds(updateDoc(ref, { following: ['admin'], savedPosts: ['post-1'] }));
+});
+
 test('profile creation and deletion are server-only', async () => {
   const newUserDb = env.authenticatedContext('new-user').firestore();
   await assertFails(setDoc(doc(newUserDb, 'users/new-user'), {

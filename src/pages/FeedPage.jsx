@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { collection, query, orderBy, limit, getDocs, startAfter } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import CreatePost from '../components/CreatePost';
@@ -7,10 +7,13 @@ import Post from '../components/Post';
 import PostSkeleton from '../components/PostSkeleton';
 import EmptyState from '../components/EmptyState';
 import { Bookmark, Rss } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const POSTS_PER_PAGE = 8;
 
 export default function FeedPage() {
+    usePageTitle('Feed');
+    const location = useLocation();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -87,7 +90,7 @@ export default function FeedPage() {
                 <Link to="/saved-posts" className="btn-ghost !px-3"><Bookmark size={18} /> Guardadas</Link>
             </div>
 
-            <CreatePost onCreated={refresh} />
+            <CreatePost onCreated={refresh} autoFocus={Boolean(location.state?.compose)} />
 
             {loading ? (
                 <div className="space-y-4">{[0, 1, 2].map((i) => <PostSkeleton key={i} />)}</div>

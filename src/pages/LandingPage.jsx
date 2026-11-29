@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Info, Trophy, BarChart2, Repeat, Target, Users, MessageSquare } from '../components/icons';
 import InfoModal from '../components/InfoModal';
 import Logo from '../components/Logo';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const FEATURES = [
     { icon: Trophy, title: 'Clasificación y jornadas', text: 'Mete los puntos de cada jornada y la tabla, los podios y las rachas se calculan solos.' },
@@ -45,6 +46,7 @@ function PreviewCard() {
 }
 
 export default function LandingPage() {
+    usePageTitle('Tu liga fantasy');
     const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
 
     return (

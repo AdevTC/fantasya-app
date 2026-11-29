@@ -7,10 +7,12 @@ import Post from '../components/Post';
 import PostSkeleton from '../components/PostSkeleton';
 import EmptyState from '../components/EmptyState';
 import { Bookmark } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const CHUNK = 30; // Máximo de valores por consulta "in" en Firestore.
 
 export default function SavedPostsPage() {
+    usePageTitle('Guardados');
     const { profile } = useAuth();
     const [posts, setPosts] = useState(null);
     const savedIds = profile?.savedPosts || [];

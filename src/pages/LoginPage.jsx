@@ -14,6 +14,7 @@ import {
 } from '../config/username';
 import { finishRegistration } from '../config/registration-flow';
 import { requiresEmailVerification } from '../config/email-verification';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 // Mensajes de Firebase Auth en castellano y sin tecnicismos.
 function authErrorMessage(error, fallback) {
@@ -39,6 +40,7 @@ function authErrorMessage(error, fallback) {
 }
 
 export default function LoginPage() {
+    usePageTitle('Entrar');
     const [isLogin, setIsLogin] = useState(true);
     const [isResetPassword, setIsResetPassword] = useState(false);
     const [email, setEmail] = useState('');

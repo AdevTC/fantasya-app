@@ -182,6 +182,45 @@ service cloud.firestore {
         && request.time < get(path).data.deadline;
     }
 
+    // Campos que el usuario puede tocar de su propio perfil, con tipo y tamaño.
+    // Solo se validan los que cambian, para no bloquear perfiles antiguos.
+    function isValidOwnProfileChange() {
+      let data = request.resource.data;
+      let changed = data.diff(resource.data).affectedKeys();
+      return (!changed.hasAny(['bio'])
+          || (data.bio is string && data.bio.size() <= 300))
+        && (!changed.hasAny(['photoURL']) || isOptionalUrl(data.photoURL))
+        && (!changed.hasAny(['pinnedTrophies'])
+          || (data.pinnedTrophies is list && data.pinnedTrophies.size() <= 3))
+        && (!changed.hasAny(['savedPosts'])
+          || (data.savedPosts is list && data.savedPosts.size() <= 1000))
+        && (!changed.hasAny(['following'])
+          || (data.following is list
+            && data.following.size() <= 5000
+            && !(request.auth.uid in data.following)));
+    }
+
+    // Lo que un miembro cambia de su propio equipo: nombre, foto y finanzas.
+    function isValidOwnMemberChange() {
+      let before = resource.data.members[request.auth.uid];
+      let after = request.resource.data.members[request.auth.uid];
+      let changed = after.diff(before).affectedKeys();
+      return (!changed.hasAny(['teamName'])
+          || (after.teamName is string
+            && after.teamName.size() > 0
+            && after.teamName.size() <= 40))
+        && (!changed.hasAny(['photoURL']) || isOptionalUrl(after.photoURL))
+        && (!changed.hasAny(['finances'])
+          || (after.finances is map
+            && after.finances.keys().hasOnly(['budget', 'teamValue', 'lastUpdated'])
+            && after.finances.get('budget', 0) is number
+            && after.finances.get('teamValue', 0) is number));
+    }
+
+    function isValidLeagueName(name) {
+      return name is string && name.size() > 0 && name.size() <= 80;
+    }
+
     function preservesLeagueOwner(leagueId) {
       let ownerId = get(
         /databases/$(database)/documents/leagues/$(leagueId)
@@ -201,6 +240,7 @@ service cloud.firestore {
           isOwner(userId)
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['bio', 'photoURL', 'pinnedTrophies', 'savedPosts', 'following'])
+          && isValidOwnProfileChange()
         ) || (
           isAuthenticated()
           && request.auth.uid != userId
@@ -258,8 +298,11 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.keys()
-          .hasAll(['name', 'ownerId', 'activeSeason']);
+          .hasAll(['name', 'ownerId', 'activeSeason'])
+        && isValidLeagueName(request.resource.data.name);
       allow update: if request.resource.data.ownerId == resource.data.ownerId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
+          || isValidLeagueName(request.resource.data.name))
         && (isLeagueOwner(leagueId)
           || (resource.data.activeSeason != null
             && isLeagueAdmin(leagueId, resource.data.activeSeason)));
@@ -276,7 +319,8 @@ service cloud.firestore {
             || isLeagueAdmin(leagueId, seasonId))
           && preservesLeagueOwner(leagueId);
         allow update: if isLeagueMember(leagueId, seasonId)
-          && changesOnlyOwnMember();
+          && changesOnlyOwnMember()
+          && isValidOwnMemberChange();
         allow update: if isLeagueMember(leagueId, seasonId)
           && removesOnlyOwnMembership(leagueId);
         allow delete: if isLeagueOwner(leagueId);
@@ -366,7 +410,10 @@ service cloud.firestore {
           'lastMessage',
           'lastMessageAt',
           'lastMessageTimestamp'
-        ]);
+        ])
+        && (!('lastMessage' in request.resource.data)
+          || (request.resource.data.lastMessage is string
+            && request.resource.data.lastMessage.size() <= 500));
 
       match /messages/{messageId} {
         allow read: if isChatParticipant(chatId);

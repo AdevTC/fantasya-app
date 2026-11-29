@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import { Image as ImageIcon, X, Tag } from './icons';
 import Avatar from './Avatar';
 
-export default function CreatePost({ onCreated }) {
+export default function CreatePost({ onCreated, autoFocus = false }) {
     const { user, profile } = useAuth();
     const [content, setContent] = useState('');
     const [image, setImage] = useState(null);
@@ -161,6 +161,7 @@ export default function CreatePost({ onCreated }) {
                         placeholder="¿Qué se cuece en tu liga?"
                         aria-label="Texto de la publicación"
                         maxLength={280}
+                        autoFocus={autoFocus}
                     />
                 </div>
 

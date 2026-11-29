@@ -1,54 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
-import { db } from '../config/firebase';
 import Avatar from '../components/Avatar';
 import Post from '../components/Post';
 import PostSkeleton from '../components/PostSkeleton';
 import { Search, Trophy, SoccerBall, Users, Hash, ChevronRight } from '../components/icons';
-import { loadPlayersCatalog } from '../services/players';
-import { currentEntry, positionClass, positionCode } from '../utils/players';
-import { normalizeText } from '../utils/text';
-
-let leaguesPromise = null;
-function loadLeagues() {
-    if (!leaguesPromise) {
-        leaguesPromise = getDocs(collection(db, 'leagues'))
-            .then((snapshot) => snapshot.docs.map((d) => ({ id: d.id, name: d.data().name || '' })))
-            .catch((error) => { leaguesPromise = null; throw error; });
-    }
-    return leaguesPromise;
-}
-
-async function searchAll(term) {
-    if (term.startsWith('#')) {
-        const tag = normalizeText(term.slice(1)).replace(/[^a-z0-9]/g, '');
-        if (!tag) return { posts: [] };
-        const snapshot = await getDocs(query(collection(db, 'posts'), where('tags', 'array-contains', tag), orderBy('createdAt', 'desc'), limit(20)));
-        return { tag, posts: snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) };
-    }
-
-    const needle = normalizeText(term.replace(/^@/, '').trim());
-    const prefix = term.replace(/^@/, '').trim().toLowerCase(); // Los nombres de usuario se guardan en minúsculas.
-    const [users, leagues, players] = await Promise.all([
-        getDocs(query(collection(db, 'users'), where('username', '>=', prefix), where('username', '<=', `${prefix}`), limit(10)))
-            .then((snapshot) => snapshot.docs.map((d) => ({ id: d.id, username: d.data().username, photoURL: d.data().photoURL })))
-            .catch(() => []),
-        loadLeagues()
-            .then((list) => list.filter((league) => normalizeText(league.name).includes(needle)).slice(0, 8))
-            .catch(() => []),
-        loadPlayersCatalog()
-            .then((list) => list
-                .filter((player) => normalizeText(player.name).includes(needle))
-                .slice(0, 8)
-                .map((player) => {
-                    const pos = currentEntry(player.positionHistory)?.position;
-                    return { id: player.id, name: player.name, team: currentEntry(player.teamHistory)?.teamName || 'Sin equipo', code: positionCode(pos) };
-                }))
-            .catch(() => []),
-    ]);
-    return { users, leagues, players };
-}
+import { searchAll } from '../services/search';
+import { positionClass } from '../utils/players';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function Section({ icon, title, children }) {
     return (
@@ -62,6 +20,7 @@ function Section({ icon, title, children }) {
 const rowClass = 'flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2 transition-colors';
 
 export default function SearchPage() {
+    usePageTitle('Buscar');
     const [params, setParams] = useSearchParams();
     const tagParam = params.get('tag');
     const urlTerm = tagParam ? `#${tagParam}` : (params.get('q') || '');

@@ -75,7 +75,6 @@ async function createProfileDocumentsHandler(request) {
 
     transaction.set(profileRef, {
       username,
-      email,
       appRole: 'user',
       createdAt: FieldValue.serverTimestamp(),
       photoURL: '',

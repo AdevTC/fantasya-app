@@ -8,10 +8,12 @@ import { db, storage } from '../config/firebase';
 import Avatar from '../components/Avatar';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { Save, Camera, Trash2, ArrowLeft } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const BIO_MAX = 150;
 
 export default function EditProfilePage() {
+    usePageTitle('Editar perfil');
     const { user, profile } = useAuth();
     const navigate = useNavigate();
     const [bio, setBio] = useState('');

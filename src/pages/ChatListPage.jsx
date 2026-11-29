@@ -9,10 +9,12 @@ import Avatar from '../components/Avatar';
 import EmptyState from '../components/EmptyState';
 import { MessageSquare } from '../components/icons';
 import { fetchUsersByIds } from '../services/users';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const toMillis = (value) => (value?.toDate ? value.toDate().getTime() : 0);
 
 export default function ChatListPage() {
+    usePageTitle('Chats');
     const { user } = useAuth();
     const uid = user?.uid;
     const [chats, setChats] = useState(null);

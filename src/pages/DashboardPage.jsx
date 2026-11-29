@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { collection, query, onSnapshot, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { doc, updateDoc } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 import { auth, db } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
+import { useLeagueDirectory } from '../hooks/useLeagueDirectory';
+import { refreshLeague } from '../services/leagueDirectory';
 import CreateLeagueModal from '../components/CreateLeagueModal';
 import JoinLeagueModal from '../components/JoinLeagueModal';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -15,6 +17,7 @@ import MembersModal from '../components/MembersModal';
 import AdBanner from '../components/AdBanner';
 import EmptyState from '../components/EmptyState';
 import { Plus, Users, Info, BookOpen, Copy, Send, Eye, Trophy, Flag, ChevronRight, Archive } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function leagueInitials(name = '') {
     const words = name.replace(/^(liga|la liga)\s+(de\s+)?(los|las|la|el)?\s*/i, '').split(/\s+/).filter(Boolean);
@@ -140,10 +143,9 @@ const VIEWS = [
 ];
 
 export default function DashboardPage() {
+    usePageTitle('Mis ligas');
     const { profile } = useAuth();
     const uid = auth.currentUser?.uid;
-    const [entries, setEntries] = useState([]);
-    const [loading, setLoading] = useState(true);
     const [view, setView] = useState('mine');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
@@ -153,56 +155,23 @@ export default function DashboardPage() {
     const [summaryModal, setSummaryModal] = useState({ isOpen: false, league: null, season: null });
     const [membersModal, setMembersModal] = useState({ isOpen: false, members: null });
     const [exploreSeed] = useState(() => Math.random());
+    const location = useLocation();
+    const navigate = useNavigate();
 
-    // Ligas y sus temporadas. Las temporadas de cada liga se leen en paralelo.
+    // El buscador rápido puede pedir abrir "Crear liga" o "Unirse con código".
+    const requestedModal = location.state?.open;
     useEffect(() => {
-        if (!uid) {
-            setLoading(false);
-            return undefined;
-        }
-        let cancelled = false;
-        const unsubscribe = onSnapshot(query(collection(db, 'leagues')), async (leaguesSnapshot) => {
-            try {
-                const perLeague = await Promise.all(leaguesSnapshot.docs.map(async (leagueDoc) => {
-                    const leagueData = leagueDoc.data();
-                    const seasonsSnapshot = await getDocs(collection(db, 'leagues', leagueDoc.id, 'seasons'));
-                    return seasonsSnapshot.docs.map((seasonDoc) => {
-                        const seasonData = seasonDoc.data();
-                        return {
-                            id: leagueDoc.id,
-                            name: leagueData.name,
-                            ownerId: leagueData.ownerId,
-                            createdAt: leagueData.createdAt?.toDate ? leagueData.createdAt.toDate() : null,
-                            activeSeason: leagueData.activeSeason,
-                            rules: leagueData.rules || '',
-                            seasonId: seasonDoc.id,
-                            seasonNumber: seasonData.seasonNumber ?? 0,
-                            seasonName: seasonData.name,
-                            seasonPhotoURL: seasonData.seasonPhotoURL,
-                            description: seasonData.description || '',
-                            prizes: seasonData.prizes || '',
-                            members: seasonData.members || {},
-                            inviteCode: seasonData.inviteCode,
-                            archived: seasonData.archived === true,
-                        };
-                    });
-                }));
-                if (!cancelled) setEntries(perLeague.flat());
-            } catch (error) {
-                console.error('Error al obtener las ligas:', error);
-                if (!cancelled) toast.error('No se pudieron cargar las ligas.');
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        }, (error) => {
-            console.error('Error al obtener las ligas:', error);
-            setLoading(false);
-        });
-        return () => {
-            cancelled = true;
-            unsubscribe();
-        };
-    }, [uid]);
+        if (!requestedModal) return;
+        if (requestedModal === 'create') setIsCreateModalOpen(true);
+        if (requestedModal === 'join') setIsJoinModalOpen(true);
+        navigate(location.pathname + location.search, { replace: true, state: null });
+    }, [requestedModal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Ligas y temporadas (directorio compartido con el buscador).
+    const { entries, loading, error: directoryError } = useLeagueDirectory(Boolean(uid));
+    useEffect(() => {
+        if (directoryError) toast.error('No se pudieron cargar las ligas.');
+    }, [directoryError]);
 
     // Mantiene la foto del usuario al día en sus equipos (solo si ha cambiado).
     useEffect(() => {
@@ -236,6 +205,7 @@ export default function DashboardPage() {
         const loadingToast = toast.loading(archived ? 'Archivando...' : 'Recuperando...');
         try {
             await updateDoc(doc(db, 'leagues', league.id, 'seasons', league.seasonId), { archived });
+            await refreshLeague(league.id);
             toast.success(archived ? 'Temporada archivada' : 'Temporada recuperada', { id: loadingToast });
         } catch (error) {
             console.error('Error archivando temporada:', error);
@@ -262,8 +232,8 @@ export default function DashboardPage() {
 
     return (
         <>
-            <CreateLeagueModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} onLeagueCreated={() => {}} />
-            <JoinLeagueModal isOpen={isJoinModalOpen} onClose={() => setIsJoinModalOpen(false)} onLeagueJoined={() => {}} />
+            <CreateLeagueModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} onLeagueCreated={({ leagueId }) => refreshLeague(leagueId)} />
+            <JoinLeagueModal isOpen={isJoinModalOpen} onClose={() => setIsJoinModalOpen(false)} onLeagueJoined={({ leagueId }) => refreshLeague(leagueId)} />
             <InfoModal isOpen={isInfoModalOpen} onClose={() => setIsInfoModalOpen(false)} />
             <RulesModal isOpen={rulesModal.isOpen} onClose={() => setRulesModal({ isOpen: false, name: '', rules: '' })} leagueName={rulesModal.name} rules={rulesModal.rules} />
             <RequestJoinModal isOpen={requestModal.isOpen} onClose={() => setRequestModal({ isOpen: false, league: null })} league={requestModal.league} />

@@ -75,7 +75,7 @@ export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) 
       await batch.commit();
 
       toast.success('Liga creada');
-      onLeagueCreated();
+      onLeagueCreated?.({ leagueId: newLeagueRef.id, seasonId: initialSeasonId });
       onClose();
 
     } catch (err) {

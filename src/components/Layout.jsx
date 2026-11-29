@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Logo from './Logo';
 import AccountMenu from './AccountMenu';
+import { useCommandPalette, paletteShortcut } from '../context/CommandPaletteContext';
 import { Trophy, Rss, MessageCircle, Search, User, SoccerBall } from './icons';
 
 
@@ -16,6 +17,36 @@ const SECTIONS = [
 
 function isActive(pathname, match) {
     return match.some((prefix) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+}
+
+/** Abre el buscador rápido. En escritorio ancho se ve como un campo con su atajo. */
+function SearchButton({ wide = false }) {
+    const { open } = useCommandPalette();
+    if (!wide) {
+        return (
+            <button type="button" onClick={open} className="icon-btn" aria-label="Buscar">
+                <Search size={20} />
+            </button>
+        );
+    }
+    return (
+        <>
+            <button
+                type="button"
+                onClick={open}
+                className="hidden lg:inline-flex items-center gap-2 h-10 w-60 pl-3 pr-2 rounded-xl border bg-surface-2 text-sm text-muted hover:text-fg hover:border-subtle transition-colors"
+                aria-label="Buscar en Fantasya"
+                aria-keyshortcuts="Control+K Meta+K"
+            >
+                <Search size={18} />
+                <span className="flex-1 text-left">Buscar…</span>
+                <kbd className="kbd">{paletteShortcut}</kbd>
+            </button>
+            <button type="button" onClick={open} className="icon-btn lg:hidden" aria-label="Buscar" title={`Buscar (${paletteShortcut})`}>
+                <Search size={20} />
+            </button>
+        </>
+    );
 }
 
 function TopNav({ pathname }) {
@@ -39,9 +70,7 @@ function TopNav({ pathname }) {
                         );
                     })}
                 </nav>
-                <Link to="/search" className="icon-btn" aria-label="Buscar usuarios y publicaciones">
-                    <Search size={20} />
-                </Link>
+                <SearchButton wide />
                 <div className="ml-2">
                     <AccountMenu />
                 </div>
@@ -56,9 +85,7 @@ function MobileHeader() {
             <div className="h-14 px-4 flex items-center gap-2">
                 <Logo />
                 <span className="flex-1" />
-                <Link to="/search" className="icon-btn" aria-label="Buscar">
-                    <Search size={20} />
-                </Link>
+                <SearchButton />
                 <AccountMenu />
             </div>
         </header>

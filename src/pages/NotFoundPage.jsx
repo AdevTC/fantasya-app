@@ -2,8 +2,10 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Home } from '../components/icons';
 import Logo from '../components/Logo';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function NotFoundPage() {
+    usePageTitle('Página no encontrada');
     const navigate = useNavigate();
     return (
         <div className="min-h-[100dvh] bg-canvas grid place-items-center px-4">

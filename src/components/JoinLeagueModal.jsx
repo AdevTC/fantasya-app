@@ -98,7 +98,7 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
       toast.success(result.alreadyMember
         ? `Ya pertenecías a la temporada "${seasonToJoin.name}".`
         : `Te has unido a "${seasonToJoin.name}"`);
-      onLeagueJoined();
+      onLeagueJoined?.({ leagueId: leagueToJoin.id, seasonId: seasonToJoin.id });
       onClose();
 
     } catch (err) {

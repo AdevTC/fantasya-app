@@ -74,7 +74,6 @@ async function seedEmulators() {
   for (const user of USERS) {
     batch.set(db.doc('users/' + user.uid), {
       username: user.username,
-      email: user.email,
       appRole: user.appRole,
       createdAt: fixedDate,
       photoURL: '',

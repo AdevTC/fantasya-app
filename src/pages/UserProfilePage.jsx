@@ -15,6 +15,7 @@ import FeatDetailModal from '../components/FeatDetailModal';
 import XPGuideModal from '../components/XPGuideModal';
 import FollowListModal from '../components/FollowListModal';
 import { createOrGetChat } from '../services/admin-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const MAX_PINNED = 3;
 const pinKey = (trophy) => [trophy.trophyId, trophy.leagueName || '', trophy.seasonName || ''].join('_');
@@ -127,6 +128,7 @@ function SeasonRow({ season }) {
 
 export default function UserProfilePage() {
     const { username } = useParams();
+    usePageTitle(username ? '@' + username : 'Perfil');
     const navigate = useNavigate();
     const { user: currentUser } = useAuth();
     const currentUid = currentUser?.uid;

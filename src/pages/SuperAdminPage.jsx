@@ -7,8 +7,10 @@ import { UserCog, Search, ShieldCheck, ShieldOff, RefreshCw, Database, ChevronRi
 import Avatar from '../components/Avatar';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { recalculateXp, setUserAppRole } from '../services/admin-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function SuperAdminPage() {
+    usePageTitle('Usuarios');
     const [searchTerm, setSearchTerm] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [loading, setLoading] = useState(false);

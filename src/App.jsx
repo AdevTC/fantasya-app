@@ -10,6 +10,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import SuperAdminRoute from './components/SuperAdminRoute';
 import ScrollToTop from './components/ScrollToTop';
+import { CommandPaletteProvider } from './context/CommandPaletteContext';
 
 // Cada pantalla se descarga solo cuando se visita.
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -60,6 +61,7 @@ function App() {
         <EnvironmentBanner />
         <Router>
           <ScrollToTop />
+          <CommandPaletteProvider>
           <Suspense fallback={<LoadingSpinner fullScreen text="Cargando..." />}>
             <Routes>
               <Route path="/" element={<InitialRoute />} />
@@ -96,6 +98,7 @@ function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
+          </CommandPaletteProvider>
         </Router>
       </AuthProvider>
     </ThemeProvider>
