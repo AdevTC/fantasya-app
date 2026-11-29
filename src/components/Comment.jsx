@@ -2,67 +2,52 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useAuth } from '../hooks/useAuth';
-import { db } from '../config/firebase';
 import { doc, updateDoc, arrayUnion, arrayRemove, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import toast from 'react-hot-toast';
-import { Heart, MessageSquare } from './icons';
+import { useAuth } from '../hooks/useAuth';
+import { db } from '../config/firebase';
+import { Heart, Send } from './icons';
+import Avatar from './Avatar';
 import Reply from './Reply';
+
+const timeAgo = (value) => (value?.toDate ? formatDistanceToNow(value.toDate(), { addSuffix: true, locale: es }) : '');
 
 export default function Comment({ comment, postId }) {
     const { user, profile } = useAuth();
-    const [commentData, setCommentData] = useState(comment);
-    const { id, authorUsername, authorPhotoURL, content, createdAt, likes } = commentData;
-    
+    const { id, authorUsername, authorPhotoURL, content, createdAt } = comment;
+    const likes = comment.likes || [];
     const [showReplyInput, setShowReplyInput] = useState(false);
     const [replyContent, setReplyContent] = useState('');
     const [replies, setReplies] = useState([]);
+    const isLiked = Boolean(user && likes.includes(user.uid));
 
-    const isLiked = user ? likes.includes(user.uid) : false;
-
-    // --- LÓGICA DE TIEMPO REAL PARA LIKES DEL COMENTARIO ---
+    // Los me gusta llegan ya actualizados desde la lista de comentarios del padre.
     useEffect(() => {
-        const commentRef = doc(db, 'posts', postId, 'comments', id);
-        const unsubscribe = onSnapshot(commentRef, (doc) => {
-            if (doc.exists()) {
-                setCommentData({ id: doc.id, ...doc.data() });
-            }
-        });
-        return () => unsubscribe();
-    }, [postId, id]);
-
-
-    useEffect(() => {
-        const repliesRef = collection(db, 'posts', postId, 'comments', id, 'replies');
-        const q = query(repliesRef, orderBy('createdAt', 'asc'));
-
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            setReplies(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        });
-
-        return () => unsubscribe();
+        const q = query(collection(db, 'posts', postId, 'comments', id, 'replies'), orderBy('createdAt', 'asc'));
+        return onSnapshot(q, (snapshot) => {
+            setReplies(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+        }, (error) => console.error('Error cargando respuestas:', error));
     }, [postId, id]);
 
     const handleLikeComment = async () => {
-        if (!user) return toast.error("Debes iniciar sesión para dar me gusta.");
-        const commentRef = doc(db, 'posts', postId, 'comments', id);
+        if (!user) { toast.error('Inicia sesión para dar me gusta.'); return; }
         try {
-            await updateDoc(commentRef, {
-                likes: isLiked ? arrayRemove(user.uid) : arrayUnion(user.uid)
+            await updateDoc(doc(db, 'posts', postId, 'comments', id), {
+                likes: isLiked ? arrayRemove(user.uid) : arrayUnion(user.uid),
             });
         } catch (error) {
-            console.error("Error al dar like al comentario:", error);
-            toast.error("No se pudo procesar el 'Me gusta'.");
+            console.error('Error al dar me gusta al comentario:', error);
+            toast.error('No se pudo guardar el me gusta.');
         }
     };
 
     const handleReply = async (e) => {
         e.preventDefault();
-        if (replyContent.trim().length < 1) return;
-        
+        const text = replyContent.trim();
+        if (!text || !user || !profile) return;
         try {
             await addDoc(collection(db, 'posts', postId, 'comments', id, 'replies'), {
-                content: replyContent.trim(),
+                content: text,
                 authorId: user.uid,
                 authorUsername: profile.username,
                 authorPhotoURL: profile.photoURL || null,
@@ -71,64 +56,62 @@ export default function Comment({ comment, postId }) {
             setReplyContent('');
             setShowReplyInput(false);
         } catch (error) {
-            console.error("Error al responder:", error);
-            toast.error("No se pudo enviar la respuesta.");
+            console.error('Error al responder:', error);
+            toast.error('No se pudo enviar la respuesta.');
         }
     };
 
     return (
-        <div className="flex items-start gap-3">
-            <Link to={`/profile/${authorUsername}`}>
-                <img 
-                    src={authorPhotoURL || `https://ui-avatars.com/api/?name=${authorUsername}&background=random`}
-                    alt={`Foto de ${authorUsername}`}
-                    className="w-8 h-8 rounded-full object-cover"
-                />
+        <div className="flex items-start gap-2.5">
+            <Link to={`/profile/${authorUsername}`} aria-label={`Perfil de ${authorUsername}`}>
+                <Avatar src={authorPhotoURL} name={authorUsername} size="sm" />
             </Link>
-            <div className="flex-1">
-                <div className="bg-surface-2 rounded-lg px-4 py-2">
+            <div className="flex-1 min-w-0">
+                <div className="sub px-3 py-2">
                     <div className="flex items-baseline gap-2">
-                        <Link to={`/profile/${authorUsername}`} className="font-bold text-sm text-fg hover:underline">
-                            {authorUsername}
-                        </Link>
-                        <span className="text-xs text-muted">
-                            {createdAt ? formatDistanceToNow(createdAt.toDate(), { addSuffix: true, locale: es }) : ''}
-                        </span>
+                        <Link to={`/profile/${authorUsername}`} className="font-bold text-sm text-fg hover:underline">{authorUsername}</Link>
+                        <span className="text-xs text-muted">{timeAgo(createdAt)}</span>
                     </div>
-                    <p className="mt-1 text-sm text-fg whitespace-pre-wrap">{content}</p>
+                    <p className="mt-0.5 text-sm text-fg whitespace-pre-wrap break-words">{content}</p>
                 </div>
-                <div className="flex items-center gap-3 mt-1 px-2">
-                     <button onClick={handleLikeComment} className={`flex items-center gap-1 text-xs transition-colors ${isLiked ? 'text-red-500 font-bold' : 'text-muted hover:text-red-500'}`}>
-                        <Heart size={12} fill={isLiked ? 'currentColor' : 'none'} />
-                        <span>{likes.length}</span>
+                <div className="flex items-center gap-3 mt-1 px-1">
+                    <button
+                        type="button"
+                        onClick={handleLikeComment}
+                        aria-pressed={isLiked}
+                        className={`flex items-center gap-1 text-xs font-semibold ${isLiked ? 'text-brand-text' : 'text-muted hover:text-fg'}`}
+                    >
+                        <Heart size={13} fill={isLiked ? 'currentColor' : 'none'} /> {likes.length}
                     </button>
-                    <button onClick={() => setShowReplyInput(!showReplyInput)} className="text-xs text-muted hover:text-blue-500 font-semibold">
-                        Responder
-                    </button>
+                    {user && (
+                        <button type="button" onClick={() => setShowReplyInput((open) => !open)} className="text-xs font-semibold text-muted hover:text-fg">
+                            Responder
+                        </button>
+                    )}
                 </div>
-                
+
+                {replies.length > 0 && (
+                    <div className="mt-3 space-y-3 pl-3 border-l-2">
+                        {replies.map((reply) => <Reply key={reply.id} reply={reply} />)}
+                    </div>
+                )}
+
                 {showReplyInput && (
-                    <form onSubmit={handleReply} className="flex items-start gap-2 mt-2">
-                        <img 
-                            src={profile?.photoURL || `https://ui-avatars.com/api/?name=${profile?.username}&background=random`}
-                            alt="Tu foto de perfil"
-                            className="w-6 h-6 rounded-full object-cover"
-                        />
+                    <form onSubmit={handleReply} className="flex items-center gap-2 mt-2">
                         <input
                             type="text"
                             value={replyContent}
-                            onChange={e => setReplyContent(e.target.value)}
-                            className="input flex-1 !py-1 !px-2 text-sm dark:bg-surface-3"
-                            placeholder="Escribe una respuesta..."
-                            maxLength="1000"
+                            onChange={(e) => setReplyContent(e.target.value)}
+                            className="input flex-1 !py-1.5 text-sm"
+                            placeholder={`Responder a ${authorUsername}`}
+                            aria-label={`Responder a ${authorUsername}`}
+                            maxLength={1000}
+                            autoFocus
                         />
+                        <button type="submit" disabled={!replyContent.trim()} className="icon-btn !text-brand-text disabled:opacity-40" aria-label="Enviar respuesta">
+                            <Send size={18} />
+                        </button>
                     </form>
-                )}
-
-                {replies.length > 0 && (
-                    <div className="mt-3 space-y-3 pl-6 border-l-2 dark:border-line">
-                        {replies.map(reply => <Reply key={reply.id} reply={reply}/>)}
-                    </div>
                 )}
             </div>
         </div>

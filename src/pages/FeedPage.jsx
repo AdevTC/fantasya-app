@@ -1,113 +1,108 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { collection, query, orderBy, limit, getDocs, startAfter } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { Link } from 'react-router-dom';
 import CreatePost from '../components/CreatePost';
 import Post from '../components/Post';
 import PostSkeleton from '../components/PostSkeleton';
-import { Home } from '../components/icons';
+import EmptyState from '../components/EmptyState';
+import { Bookmark, Rss } from '../components/icons';
 
-const POSTS_PER_PAGE = 5;
+const POSTS_PER_PAGE = 8;
 
 export default function FeedPage() {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
-    const [lastDoc, setLastDoc] = useState(null);
+    const [error, setError] = useState('');
     const [hasMore, setHasMore] = useState(true);
-    const observer = useRef();
+    const lastDocRef = useRef(null);
+    const sentinelRef = useRef(null);
 
-    const fetchInitialPosts = useCallback(async () => {
-        setLoading(true);
-        const postsRef = collection(db, 'posts');
-        const q = query(postsRef, orderBy('createdAt', 'desc'), limit(POSTS_PER_PAGE));
-        
-        const documentSnapshots = await getDocs(q);
-        const newPosts = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        
-        setPosts(newPosts);
-        setLastDoc(documentSnapshots.docs[documentSnapshots.docs.length - 1]);
-        setHasMore(newPosts.length === POSTS_PER_PAGE);
-        setLoading(false);
+    const loadPage = useCallback(async (reset) => {
+        const constraints = [orderBy('createdAt', 'desc')];
+        if (!reset && lastDocRef.current) constraints.push(startAfter(lastDocRef.current));
+        constraints.push(limit(POSTS_PER_PAGE));
+        const snapshot = await getDocs(query(collection(db, 'posts'), ...constraints));
+        const page = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        lastDocRef.current = snapshot.docs[snapshot.docs.length - 1] || lastDocRef.current;
+        setHasMore(page.length === POSTS_PER_PAGE);
+        setPosts((previous) => {
+            if (reset) return page;
+            const seen = new Set(previous.map((p) => p.id));
+            return [...previous, ...page.filter((p) => !seen.has(p.id))];
+        });
     }, []);
 
+    const refresh = useCallback(async () => {
+        setError('');
+        lastDocRef.current = null;
+        try {
+            await loadPage(true);
+        } catch (err) {
+            console.error('Error cargando el feed:', err);
+            setError('No se pudo cargar el feed.');
+        } finally {
+            setLoading(false);
+        }
+    }, [loadPage]);
+
     useEffect(() => {
-        fetchInitialPosts();
-    }, [fetchInitialPosts]);
-    
-    const fetchMorePosts = useCallback(async () => {
-        if (!hasMore || !lastDoc || loadingMore) return;
-        
+        refresh();
+    }, [refresh]);
+
+    const loadMore = useCallback(async () => {
+        if (loadingMore || !hasMore || loading) return;
         setLoadingMore(true);
-        const postsRef = collection(db, 'posts');
-        const q = query(postsRef, orderBy('createdAt', 'desc'), startAfter(lastDoc), limit(POSTS_PER_PAGE));
-        
-        const documentSnapshots = await getDocs(q);
-        const newPosts = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        try {
+            await loadPage(false);
+        } catch (err) {
+            console.error('Error cargando más publicaciones:', err);
+            setHasMore(false);
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [loadPage, loadingMore, hasMore, loading]);
 
-        setPosts(prevPosts => [...prevPosts, ...newPosts]);
-        setLastDoc(documentSnapshots.docs[documentSnapshots.docs.length - 1]);
-        setHasMore(newPosts.length === POSTS_PER_PAGE);
-        setLoadingMore(false);
-    }, [lastDoc, hasMore, loadingMore]);
+    // Carga la siguiente página al acercarse al final.
+    useEffect(() => {
+        const node = sentinelRef.current;
+        if (!node || !hasMore) return undefined;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) loadMore();
+        }, { rootMargin: '400px' });
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [loadMore, hasMore, posts.length]);
 
-    const lastPostElementRef = useCallback(node => {
-        if (loading || loadingMore) return;
-        if (observer.current) observer.current.disconnect();
-        observer.current = new IntersectionObserver(entries => {
-            if (entries[0].isIntersecting && hasMore) {
-                fetchMorePosts();
-            }
-        });
-        if (node) observer.current.observe(node);
-    }, [loading, loadingMore, hasMore, fetchMorePosts]);
-
+    const removePost = useCallback((id) => setPosts((previous) => previous.filter((p) => p.id !== id)), []);
 
     return (
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-fg">Feed de la Comunidad</h1>
-                <Link to="/dashboard" className="text-deep-blue dark:text-blue-400 hover:underline font-semibold flex items-center gap-2">
-                    <Home size={18} /> Volver al Dashboard
-                </Link>
+        <div className="max-w-2xl mx-auto px-4 py-6 md:py-8 space-y-5">
+            <div className="flex items-end justify-between gap-3">
+                <div>
+                    <p className="eyebrow">Comunidad</p>
+                    <h1 className="heading text-3xl md:text-4xl">Feed</h1>
+                </div>
+                <Link to="/saved-posts" className="btn-ghost !px-3"><Bookmark size={18} /> Guardadas</Link>
             </div>
 
-            <CreatePost />
+            <CreatePost onCreated={refresh} />
 
-            <div className="mt-8">
-                {loading ? (
-                    <div className="space-y-6">
-                        {[...Array(3)].map((_, i) => <PostSkeleton key={i} />)}
-                    </div>
-                ) : (
-                    <div className="space-y-6">
-                        {posts.map((post, index) => {
-                            if (posts.length === index + 1) {
-                                return <div ref={lastPostElementRef} key={post.id}><Post post={post} /></div>;
-                            } else {
-                                return <Post key={post.id} post={post} />;
-                            }
-                        })}
-                    </div>
-                )}
-                
-                {loadingMore && (
-                     <div className="space-y-6 mt-6">
-                        {[...Array(2)].map((_, i) => <PostSkeleton key={i} />)}
-                    </div>
-                )}
-
-                {!loading && !hasMore && posts.length > 0 && (
-                     <p className="text-center text-muted mt-8 py-4">Has llegado al final del feed.</p>
-                )}
-                
-                {!loading && posts.length === 0 && (
-                     <div className="bento-card text-center p-12">
-                        <h3 className="text-xl font-semibold text-fg">¡El feed está muy tranquilo!</h3>
-                        <p className="text-muted mt-2">Sé el primero en compartir algo con la comunidad.</p>
-                    </div>
-                )}
-            </div>
+            {loading ? (
+                <div className="space-y-4">{[0, 1, 2].map((i) => <PostSkeleton key={i} />)}</div>
+            ) : error ? (
+                <EmptyState icon={Rss} title="Feed no disponible" description={error} action={<button type="button" onClick={refresh} className="btn-secondary">Reintentar</button>} />
+            ) : posts.length === 0 ? (
+                <EmptyState icon={Rss} title="Aún no hay publicaciones" description="Comparte la primera: una alineación, un fichaje o una pulla al líder." />
+            ) : (
+                <div className="space-y-4">
+                    {posts.map((post) => <Post key={post.id} post={post} onDeleted={removePost} />)}
+                    {loadingMore && <PostSkeleton />}
+                    <div ref={sentinelRef} aria-hidden="true" />
+                    {!hasMore && <p className="text-center text-sm text-muted py-4">No hay más publicaciones.</p>}
+                </div>
+            )}
         </div>
     );
 }
