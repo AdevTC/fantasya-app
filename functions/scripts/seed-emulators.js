@@ -132,6 +132,18 @@ async function seedEmulators() {
     },
   });
 
+  // Tres jornadas que suman los totales de arriba, para ver estadísticas en local.
+  [
+    { roundNumber: 1, scores: { 'dev-league-admin': 12, 'dev-user': 8, 'placeholder-rival': 3 } },
+    { roundNumber: 2, scores: { 'dev-league-admin': 6, 'dev-user': 9, 'placeholder-rival': 'NR' } },
+    { roundNumber: 3, scores: { 'dev-league-admin': 12, 'dev-user': 3, 'placeholder-rival': 7 } },
+  ].forEach((roundData) => {
+    batch.set(
+      db.doc('leagues/dev-league-active/seasons/season-1/rounds/' + roundData.roundNumber),
+      roundData,
+    );
+  });
+
   batch.set(db.doc('leagues/dev-league-archived'), {
     name: 'Liga Local Archivada',
     ownerId: 'dev-league-admin',

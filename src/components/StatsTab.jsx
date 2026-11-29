@@ -1,981 +1,592 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { db, auth } from '../config/firebase';
-import { Link } from 'react-router-dom';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ScatterChart, Scatter, Label } from 'recharts';
-import { Award, Star, TrendingUp, Zap, Scale, Filter, ChevronsUpDown, ArrowUp, ArrowDown, ArrowLeft, Shield, Users, Sofa, UserCheck, Activity, ThumbsUp, ThumbsDown, Swords, History, Flame, BarChart2 } from './icons';
+import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+    LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+    ResponsiveContainer, Cell, ScatterChart, Scatter, ZAxis,
+} from 'recharts';
+import {
+    Award, Star, Zap, Scale, Swords, Flame, Activity, UserCheck, Sofa, Shield, Users,
+    TrendingUp, BarChart2, History, LoaderCircle, Target, SoccerBall,
+} from './icons';
 import EmptyState from './EmptyState';
-import LoadingSpinner from './LoadingSpinner';
-import { useTheme } from '../context/ThemeContext';
-import { chartTheme, SERIES_COLORS } from '../utils/chartTheme';
-import { collection, query, getDocs } from 'firebase/firestore';
 import HistoricalStatsTab from './HistoricalStatsTab';
+import SortableTable from './stats/SortableTable';
+import { StatCard, TeamSelect, TeamLink, Empty } from './stats/StatsKit';
+import { fmt, joinNames } from '../utils/format';
+import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../hooks/useAuth';
+import { useSeasonLineups } from '../hooks/useSeasonLineups';
+import { chartTheme, SERIES_COLORS } from '../utils/chartTheme';
+import { computeEvolution, computeSeasonStats, POSITION_NAMES } from '../utils/seasonStats';
 
-const StatHighlightCard = ({ title, value, subValue, colorClass, icon }) => (
-    <div className="card p-4 sm:p-5 h-full flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-            <p className="eyebrow">{title}</p>
-            <span className={`grid place-items-center w-9 h-9 rounded-xl bg-surface-2 ${colorClass && colorClass !== 'text-fg' ? colorClass : 'text-brand-text'}`}>{icon}</span>
-        </div>
-        <p className={`num text-3xl leading-none ${colorClass || 'text-fg'}`}>{value}</p>
-        {subValue && <p className="text-sm text-muted truncate mt-auto" title={subValue}>{subValue}</p>}
-    </div>
-);
+const VIEWS = [
+    { id: 'resumen', label: 'Resumen' },
+    { id: 'cara-a-cara', label: 'Cara a cara' },
+    { id: 'rachas', label: 'Rachas' },
+    { id: 'alineaciones', label: 'Alineaciones' },
+    { id: 'historico', label: 'Histórico' },
+];
 
-const calculateStandardDeviation = (array) => {
-    const n = array.length;
-    if (n < 2) return 0;
-    const mean = array.reduce((a, b) => a + b) / n;
-    return Math.sqrt(array.map(x => Math.pow(x - mean, 2)).reduce((a, b) => a + b) / (n - 1));
-};
+const CHART_HEIGHT = 280;
 
-const formatHolderNames = (names) => {
-    if (!names || names.length === 0) return 'N/A';
-    if (names.length === 1) return names[0];
-    if (names.length === 2) return names.join(' y ');
-    const allButLast = names.slice(0, -1);
-    const last = names[names.length - 1];
-    return `${allButLast.join(', ')}, y ${last}`;
-};
-
-const getNestedValue = (obj, path) => {
-    return path.split('.').reduce((acc, part) => acc && acc[part], obj);
-};
-
-const COLORS = SERIES_COLORS;
-const PODIUM_COLORS = { Oro: '#FFD700', Plata: '#C0C0C0', Bronce: '#CD7F32' };
-
-// FIX 2: Añadido 'seasons' a las props
-export default function StatsTab({ league, season, seasons, roundsData }) {
+function useChart() {
     const { theme } = useTheme();
-    const chart = chartTheme(theme);
-    
-    const userId = auth.currentUser?.uid;
-    const memberCount = season?.members ? Object.keys(season.members).length : 0;
-    const [sortConfig, setSortConfig] = useState({ key: 'totalPoints', direction: 'desc' });
-    const [positionSortConfig, setPositionSortConfig] = useState({ key: 'participations', direction: 'desc' });
-    const [streakSortConfig, setStreakSortConfig] = useState({ key: 'positiveStreakCount', direction: 'desc' });
-    const [roundStreakSortConfig, setRoundStreakSortConfig] = useState({ key: 'maxWinStreak', direction: 'desc' });
-    const [topScoresSortConfig, setTopScoresSortConfig] = useState({ key: 'name', direction: 'asc' });
-    const [playerPerfSortConfig, setPlayerPerfSortConfig] = useState({ key: 'total', direction: 'desc' });
-    const [startRound, setStartRound] = useState(1);
-    const [endRound, setEndRound] = useState(roundsData.length > 0 ? roundsData.length : 1);
-    const memberIds = season?.members ? Object.keys(season.members) : [];
-    const [selectedPlayer, setSelectedPlayer] = useState(userId || memberIds[0] || '');
-    const [player1, setPlayer1] = useState(userId || memberIds[0] || '');
-    const [player2, setPlayer2] = useState(memberIds.find(id => id !== player1) || '');
-    const [rivalryPlayer1, setRivalryPlayer1] = useState('');
-    const [rivalryPlayer2, setRivalryPlayer2] = useState('');
-    const [allLineups, setAllLineups] = useState({});
-    const [loadingLineups, setLoadingLineups] = useState(true);
-    const [pointsByPositionFilter, setPointsByPositionFilter] = useState('general');
-    const [playerPerformanceFilter, setPlayerPerformanceFilter] = useState('general');
-    const [showHistorical, setShowHistorical] = useState(false); // <-- Nuevo estado para mostrar/ocultar
-
-
-    useEffect(() => {
-        if (roundsData && roundsData.length > 0) {
-            setEndRound(roundsData.length);
-        }
-    }, [roundsData]);
-    
-    useEffect(() => {
-        const fetchAllLineups = async () => {
-            if (!league || !season) return;
-            setLoadingLineups(true);
-            const lineupsRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'lineups');
-            const lineupsSnapshot = await getDocs(query(lineupsRef));
-            const lineupsData = {};
-            lineupsSnapshot.forEach(doc => {
-                lineupsData[doc.id] = doc.data();
-            });
-            setAllLineups(lineupsData);
-            setLoadingLineups(false);
+    return useMemo(() => {
+        const chart = chartTheme(theme);
+        const tick = { fill: chart.tick, fontSize: 12 };
+        return {
+            ...chart,
+            grid: <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />,
+            tickStyle: tick,
+            legend: <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }} />,
         };
-        fetchAllLineups();
-    }, [league, season]);
+    }, [theme]);
+}
 
-    const memoizedStats = useMemo(() => {
-        if (!season || !season.members || loadingLineups) {
-            return { 
-                detailedPlayerStats: [], positionStats: [], headToHeadStats: {}, rivalryStats: {},
-                leagueRecords: { bestScore: { value: 0, holders: [] }, mostWins: { value: 0, holders: [] }, mostPodiums: { value: 0, holders: [] }, mostRegular: { value: null, holders: [] } }, 
-                scoreDistribution: [], playerConsistencyData: [], podiumDistributionForPie: [], 
-                lastPlaceFinishes: [], nonScoringRoundsData: [], captainPointsData: [], 
-                benchPointsData: [], pointsByPositionData: {}, teamValueVsPointsData: [], 
-                streakData: [], topWorstScoresData: [], playerPerformanceByUser: {},
-                detailedStreakData: [] 
-            };
-        }
-        
-        const stats = {};
-        const playerPerformanceByUser = {};
-        playerPerformanceByUser['general'] = {};
-        const rivalryStats = {};
+// ---------------------------------------------------------------------------
+// Resumen
+// ---------------------------------------------------------------------------
 
-        Object.entries(season.members).forEach(([uid, data]) => {
-            stats[uid] = { 
-                uid, name: data.teamName, username: data.username, scores: [], totalPoints: 0, 
-                weeksAtNum1: 0, weeksInPodium: 0, weeksInTop5: 0, 
-                roundFinishes: Array(memberCount).fill(0), lastPlaces: 0, participations: 0, 
-                h2h: {}, h2hRecord: { wins: 0, draws: 0, losses: 0 }, 
-                matchupRecord: { wins: 0, draws: 0, losses: 0, score: 0 }, 
-                nonScoringRounds: 0, captainPoints: 0, 
-                wastedBenchPoints: 0, 
-                // Puntos aportados por el banquillo
-                pointsFromBench: 0,
-                pointsByPosition: { 'Portero': 0, 'Defensa': 0, 'Centrocampista': 0, 'Delantero': 0, 'Entrenador': 0 }, 
-                positiveStreakCount: 0, neutralStreakCount: 0, negativeStreakCount: 0, 
-                biggestJump: 0, biggestDrop: 0, lastRank: null,
-                maxWinStreak: 0,
-                currentWinStreak: 0,
-                maxPodiumStreak: 0,
-                currentPodiumStreak: 0,
-                maxTop5Streak: 0,
-                currentTop5Streak: 0,
-                maxTop10Streak: 0,
-                currentTop10Streak: 0,
-                maxScoringStreak: 0,
-                currentScoringStreak: 0
-            };
-            playerPerformanceByUser[uid] = {};
-            rivalryStats[uid] = {};
-            Object.keys(season.members).forEach(opId => { if (opId !== uid) { stats[uid].h2h[opId] = 0; rivalryStats[uid][opId] = { maxPositiveDiff: {value: 0, round: 0}, maxNegativeDiff: {value: 0, round: 0}, totalDifference: 0, matchupCount: 0, maxGeneralDiff: {value: 0, round: 0} }; } });
-        });
-        
-        const cumulativeScores = {};
-        Object.keys(season.members).forEach(uid => cumulativeScores[uid] = 0);
+function RecordTile({ icon, label, value, holders }) {
+    return (
+        <div className="card p-4 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+                <p className="eyebrow">{label}</p>
+                <span className="text-brand-text">{React.createElement(icon, { size: 18 })}</span>
+            </div>
+            <p className="num text-3xl leading-none text-fg">{value}</p>
+            <p className="text-sm text-muted truncate" title={joinNames(holders)}>{holders.length ? joinNames(holders) : 'Sin datos aún'}</p>
+        </div>
+    );
+}
 
-        roundsData.forEach(round => {
-            const roundNumber = round.roundNumber;
-            const scoresForRound = round.scores || {};
-            const participatingUids = Object.keys(scoresForRound).filter(uid => typeof scoresForRound[uid] === 'number' && stats[uid]);
-            
-            participatingUids.forEach(uid => {
-                if(!stats[uid].scores.some(s => s.roundNumber === roundNumber)) {
-                    stats[uid].scores.push({score: scoresForRound[uid], roundNumber});
-                }
-            });
+function RoundRange({ total, from, to, onChange }) {
+    const options = Array.from({ length: total }, (_, i) => i + 1);
+    const select = 'input !w-auto !py-1.5 !pl-3 !pr-8 text-sm';
+    return (
+        <div className="flex items-center gap-2 text-sm text-muted">
+            <select className={select} value={from} onChange={(e) => onChange(Number(e.target.value), Math.max(Number(e.target.value), to))} aria-label="Desde la jornada">
+                {options.map((r) => <option key={r} value={r}>J{r}</option>)}
+            </select>
+            <span>a</span>
+            <select className={select} value={to} onChange={(e) => onChange(from, Number(e.target.value))} aria-label="Hasta la jornada">
+                {options.filter((r) => r >= from).map((r) => <option key={r} value={r}>J{r}</option>)}
+            </select>
+        </div>
+    );
+}
 
+function SummaryView({ stats, members, rounds, colors, chart, defaultTeam }) {
+    const [range, setRange] = useState(null);
+    const [team, setTeam] = useState(defaultTeam);
+    const total = rounds.length;
+    const from = range?.from ?? 1;
+    const to = Math.min(range?.to ?? total, total);
+    const evolution = useMemo(() => computeEvolution({ members, rounds, from, to }), [members, rounds, from, to]);
+    const { records } = stats;
+    const uids = Object.keys(members);
 
-            participatingUids.forEach(uid => {
-                cumulativeScores[uid] += scoresForRound[uid];
-            });
+    const columns = [
+        { key: 'name', label: 'Equipo', render: (r) => <TeamLink row={r} />, firstDir: 'asc' },
+        { key: 'totalPoints', label: 'Puntos', render: (r) => <b className="text-fg">{fmt(r.totalPoints)}</b> },
+        { key: 'average', label: 'Media', render: (r) => fmt(r.average, 1) },
+        { key: 'best', label: 'Mejor', render: (r) => <span className="text-up">{fmt(r.best)}</span> },
+        { key: 'worst', label: 'Peor', render: (r) => <span className="text-down">{fmt(r.worst)}</span> },
+        { key: 'wins', label: 'Victorias', title: 'Jornadas ganadas' },
+        { key: 'podiums', label: 'Podios', title: 'Jornadas entre los tres primeros' },
+        { key: 'averagePosition', label: 'Pos. media', firstDir: 'asc', title: 'Puesto medio en las jornadas que ha puntuado', render: (r) => fmt(r.averagePosition, 2) },
+        { key: 'stdDev', label: 'Regularidad', firstDir: 'asc', title: 'Desviación típica de sus puntos: cuanto más baja, más regular', render: (r) => fmt(r.stdDev, 1) },
+        { key: 'median', label: 'Mediana', render: (r) => fmt(r.median, r.median % 1 ? 1 : 0) },
+        { key: 'modes', label: 'Moda', sortable: false, render: (r) => (r.modes.length ? r.modes.join(', ') : '—') },
+        { key: 'captainEffectiveness', label: 'Capitán', title: 'Puntos extra del capitán sobre el resto de sus puntos', render: (r) => `${fmt(r.captainEffectiveness, 1)} %` },
+    ];
 
-            for (let i = 0; i < participatingUids.length; i++) {
-                const uid1 = participatingUids[i];
-                stats[uid1].participations++;
-                for (let j = i + 1; j < participatingUids.length; j++) {
-                    const uid2 = participatingUids[j];
-                    const score1 = scoresForRound[uid1];
-                    const score2 = scoresForRound[uid2];
-                    const diff = score1 - score2;
-
-                    rivalryStats[uid1][uid2].totalDifference += diff;
-                    rivalryStats[uid1][uid2].matchupCount++;
-                    rivalryStats[uid2][uid1].totalDifference -= diff;
-                    rivalryStats[uid2][uid1].matchupCount++;
-
-                    if (diff > rivalryStats[uid1][uid2].maxPositiveDiff.value) rivalryStats[uid1][uid2].maxPositiveDiff = { value: diff, round: roundNumber };
-                    if (diff < rivalryStats[uid1][uid2].maxNegativeDiff.value) rivalryStats[uid1][uid2].maxNegativeDiff = { value: diff, round: roundNumber };
-                    if (-diff > rivalryStats[uid2][uid1].maxPositiveDiff.value) rivalryStats[uid2][uid1].maxPositiveDiff = { value: -diff, round: roundNumber };
-                    if (-diff < rivalryStats[uid2][uid1].maxNegativeDiff.value) rivalryStats[uid2][uid1].maxNegativeDiff = { value: -diff, round: roundNumber };
-                    
-                    if (score1 > score2) { stats[uid1].h2hRecord.wins++; stats[uid2].h2hRecord.losses++; stats[uid1].h2h[uid2]++; } 
-                    else if (score2 > score1) { stats[uid2].h2hRecord.wins++; stats[uid1].h2hRecord.losses++; stats[uid2].h2h[uid1]++; }
-                    else { stats[uid1].h2hRecord.draws++; stats[uid2].h2hRecord.draws++; }
-                }
-            }
-            
-            Object.keys(season.members).forEach(uid1 => {
-                Object.keys(season.members).forEach(uid2 => {
-                    if (uid1 !== uid2) {
-                        const generalDiff = cumulativeScores[uid1] - cumulativeScores[uid2];
-                        if (generalDiff > rivalryStats[uid1][uid2].maxGeneralDiff.value) {
-                            rivalryStats[uid1][uid2].maxGeneralDiff = { value: generalDiff, round: roundNumber };
-                        }
-                    }
-                });
-            });
-
-            Object.entries(season.members).forEach(([uid]) => {
-                const lineup = allLineups[`${roundNumber}-${uid}`];
-                if (scoresForRound[uid] && typeof scoresForRound[uid] !== 'number') { stats[uid].nonScoringRounds++; }
-                if (lineup) {
-                    const processPlayer = (player, slotId, isBench) => {
-                        if (!player || !player.playerId) return;
-                        const updatePerformance = (perfObject) => { perfObject.fielded = (perfObject.fielded || 0) + 1; const points = player.points || 0; const isCaptain = lineup.captainSlot === slotId; if (isBench) { if (player.active && player.status === 'playing') { perfObject.bench = (perfObject.bench || 0) + points; perfObject.total = (perfObject.total || 0) + points; if(isCaptain) { perfObject.captain = (perfObject.captain || 0) + points; perfObject.total += points; } } else if (points > 0) { perfObject.wasted = (perfObject.wasted || 0) + points; } } else { if (player.status === 'playing') { perfObject.total = (perfObject.total || 0) + points; if(isCaptain) { perfObject.captain = (perfObject.captain || 0) + points; perfObject.total += points; } } } };
-                        playerPerformanceByUser[uid][player.playerId] = playerPerformanceByUser[uid][player.playerId] || { name: player.name }; updatePerformance(playerPerformanceByUser[uid][player.playerId]);
-                        playerPerformanceByUser['general'][player.playerId] = playerPerformanceByUser['general'][player.playerId] || { name: player.name }; updatePerformance(playerPerformanceByUser['general'][player.playerId]);
-                    };
-                    Object.entries(lineup.players || {}).forEach(([slotId, player]) => processPlayer(player, slotId, false));
-                    Object.entries(lineup.bench || {}).forEach(([pos, player]) => processPlayer(player, `bench-${pos}`, true));
-                    processPlayer(lineup.coach, 'coach-COACH', false);
-                    if (lineup.captainSlot) { const [slotType, ...slotRest] = lineup.captainSlot.split('-'); const slotKey = slotRest.join('-'); let captain = null; if (slotType === 'coach') captain = lineup.coach; else if (slotType === 'players') captain = lineup.players?.[lineup.captainSlot]; else if (slotType === 'bench') captain = lineup.bench?.[slotKey]; if (captain?.points > 0) { stats[uid].captainPoints += captain.points; } }
-                    Object.values(lineup.players || {}).forEach(p => { if (p.status === 'playing' && p.points > 0) { stats[uid].pointsByPosition[p.positionAtTheTime] = (stats[uid].pointsByPosition[p.positionAtTheTime] || 0) + p.points; } });
-                    if (lineup.coach?.status === 'playing' && lineup.coach?.points > 0) { stats[uid].pointsByPosition['Entrenador'] = (stats[uid].pointsByPosition['Entrenador'] || 0) + lineup.coach.points; }
-                    
-                    // Lógica para Puntos Ganados y Desperdiciados del Banquillo
-                    // (Se elimina la lógica antigua que solo calculaba wastedBenchPoints)
-                    ['GK', 'DF', 'MF', 'FW'].forEach(pos => {
-                        const benchPlayer = lineup.bench?.[pos];
-                        // Comprobar si el jugador del banquillo jugó y puntuó
-                        if (benchPlayer?.points > 0 && benchPlayer.status === 'playing') {
-                            if (benchPlayer.active) {
-                                // El jugador entró (activo), así que sus puntos SUMARON
-                                stats[uid].pointsFromBench += benchPlayer.points;
-                            } else {
-                                // El jugador NO entró (no activo), así que sus puntos se DESPERDICIARON
-                                stats[uid].wastedBenchPoints += benchPlayer.points;
-                            }
-                        }
-                    });
-                }
-            });
-
-            const rankedRound = participatingUids.map(uid => ({ uid, points: scoresForRound[uid] })).sort((a,b) => b.points - a.points);
-            const playerRanks = {};
-            
-            if (rankedRound.length > 0) { 
-                const lowestScore = rankedRound[rankedRound.length - 1].points; 
-                rankedRound.forEach((p, index) => { 
-                    let rank = index; 
-                    while(rank > 0 && rankedRound[rank - 1].points === p.points) { rank--; } 
-                    stats[p.uid].roundFinishes[rank]++; 
-                    if (p.points === lowestScore) stats[p.uid].lastPlaces++;
-                    playerRanks[p.uid] = rank; // Guardar ranking (0-indexed)
-                }); 
-            }
-
-            Object.keys(stats).forEach(uid => {
-                const playerStats = stats[uid];
-                const rank = playerRanks[uid]; 
-                const score = scoresForRound[uid];
-
-                if (rank === 0) { playerStats.currentWinStreak++; } else { if (playerStats.currentWinStreak > playerStats.maxWinStreak) playerStats.maxWinStreak = playerStats.currentWinStreak; playerStats.currentWinStreak = 0; }
-                if (rank !== undefined && rank <= 2) { playerStats.currentPodiumStreak++; } else { if (playerStats.currentPodiumStreak > playerStats.maxPodiumStreak) playerStats.maxPodiumStreak = playerStats.currentPodiumStreak; playerStats.currentPodiumStreak = 0; }
-                if (rank !== undefined && rank <= 4) { playerStats.currentTop5Streak++; } else { if (playerStats.currentTop5Streak > playerStats.maxTop5Streak) playerStats.maxTop5Streak = playerStats.currentTop5Streak; playerStats.currentTop5Streak = 0; }
-                if (rank !== undefined && rank <= 9) { playerStats.currentTop10Streak++; } else { if (playerStats.currentTop10Streak > playerStats.maxTop10Streak) playerStats.maxTop10Streak = playerStats.currentTop10Streak; playerStats.currentTop10Streak = 0; }
-                if (typeof score === 'number') { playerStats.currentScoringStreak++; } else { if (playerStats.currentScoringStreak > playerStats.maxScoringStreak) playerStats.maxScoringStreak = playerStats.currentScoringStreak; playerStats.currentScoringStreak = 0; }
-            });
-
-            const rankedGeneral = Object.keys(cumulativeScores).map(uid => ({uid, points: cumulativeScores[uid]})).sort((a,b) => b.points - a.points);
-            const roundRanks = {};
-            rankedGeneral.forEach((p, index) => { let rank = index; while(rank > 0 && rankedGeneral[rank - 1].points === p.points) { rank--; } roundRanks[p.uid] = rank + 1; });
-             Object.keys(stats).forEach(uid => {
-                const currentRank = roundRanks[uid];
-                if (stats[uid].lastRank !== null && currentRank) {
-                    const diff = stats[uid].lastRank - currentRank;
-                    if (diff > 0) { stats[uid].positiveStreakCount++; if (diff > stats[uid].biggestJump) stats[uid].biggestJump = diff; } 
-                    else if (diff < 0) { stats[uid].negativeStreakCount++; if (diff < stats[uid].biggestDrop) stats[uid].biggestDrop = diff; }
-                    else { stats[uid].neutralStreakCount++; }
-                }
-                if(currentRank) stats[uid].lastRank = currentRank;
-                if (roundRanks[uid] === 1) stats[uid].weeksAtNum1++; if (roundRanks[uid] <= 3) stats[uid].weeksInPodium++; if (roundRanks[uid] <= 5) stats[uid].weeksInTop5++;
-            });
-        });
-
-        Object.values(stats).forEach(playerStats => {
-            if (playerStats.currentWinStreak > playerStats.maxWinStreak) playerStats.maxWinStreak = playerStats.currentWinStreak;
-            if (playerStats.currentPodiumStreak > playerStats.maxPodiumStreak) playerStats.maxPodiumStreak = playerStats.currentPodiumStreak;
-            if (playerStats.currentTop5Streak > playerStats.maxTop5Streak) playerStats.maxTop5Streak = playerStats.currentTop5Streak;
-            if (playerStats.currentTop10Streak > playerStats.maxTop10Streak) playerStats.maxTop10Streak = playerStats.currentTop10Streak;
-            if (playerStats.currentScoringStreak > playerStats.maxScoringStreak) playerStats.maxScoringStreak = playerStats.currentScoringStreak;
-        });
-
-        Object.keys(stats).forEach(uid1 => {
-            Object.keys(stats).forEach(uid2 => {
-                if (uid1 !== uid2) {
-                    const wins1 = stats[uid1].h2h[uid2] || 0;
-                    const wins2 = stats[uid2].h2h[uid1] || 0;
-                    if (wins1 > wins2) stats[uid1].matchupRecord.wins++;
-                    else if (wins2 > wins1) stats[uid1].matchupRecord.losses++;
-                    else stats[uid1].matchupRecord.draws++;
-                }
-            });
-            stats[uid1].matchupRecord.score = (stats[uid1].matchupRecord.wins * 3) + stats[uid1].matchupRecord.draws;
-        });
-        
-        const finalDetailedStats = Object.values(stats).map(p => {
-            const participations = p.scores.length;
-            p.totalPoints = p.scores.map(s => s.score).reduce((a, b) => a + b, 0);
-            const scoresArray = p.scores.map(s => s.score).sort((a, b) => a - b); 
-            const best = participations > 0 ? scoresArray[scoresArray.length - 1] : 0;
-            const worst = participations > 0 ? scoresArray[0] : 0;
-            const averageNum = participations > 0 ? (p.totalPoints / participations) : 0;
-            const regularityNum = calculateStandardDeviation(scoresArray);
-            const avgPos = p.participations > 0 ? (p.roundFinishes.reduce((sum, count, i) => sum + (count * (i + 1)), 0) / p.participations) : 0;
-
-            const victorias = p.roundFinishes[0] || 0;
-            const podios = (p.roundFinishes[0] || 0) + (p.roundFinishes[1] || 0) + (p.roundFinishes[2] || 0);
-
-            let mediana = 'N/A';
-            if (participations > 0) {
-                const mid = Math.floor(participations / 2);
-                mediana = participations % 2 !== 0 ? scoresArray[mid] : ((scoresArray[mid - 1] + scoresArray[mid]) / 2).toFixed(1);
-            }
-
-            let moda = '-';
-            if (participations > 1) {
-                const counts = {};
-                let maxCount = 0;
-                let modaValue = [];
-                scoresArray.forEach(score => {
-                    counts[score] = (counts[score] || 0) + 1;
-                    if (counts[score] > maxCount) {
-                        maxCount = counts[score];
-                        modaValue = [score];
-                    } else if (counts[score] === maxCount && !modaValue.includes(score)) {
-                        modaValue.push(score);
-                    }
-                });
-                if (maxCount > 1) { 
-                   moda = modaValue.join(', ');
-                }
-            }
-
-            // Cálculo de Efectividad del Capitán
-            const basePoints = p.totalPoints - p.captainPoints;
-            const captainEffectiveness = basePoints > 0 ? ((p.captainPoints / basePoints) * 100) : 0;
-
-            return {
-                ...p,
-                best,
-                worst,
-                average: averageNum.toFixed(1),
-                regularity: regularityNum.toFixed(2),
-                averagePosition: avgPos > 0 ? avgPos.toFixed(2) : 'N/A',
-                victorias,
-                podios,
-                mediana,
-                moda,
-                // Añadir efectividad al objeto
-                captainEffectiveness: captainEffectiveness.toFixed(1)
-            };
-        });
-        const finalPositionStats = Object.values(stats).map(p => ({ name: p.name, username: p.username, positionCounts: p.roundFinishes, podiums: p.roundFinishes.slice(0,3).reduce((a,b) => a + b, 0), top5: p.roundFinishes.slice(0,5).reduce((a,b) => a + b, 0), top10: p.roundFinishes.slice(0,10).reduce((a,b) => a + b, 0), lastPlaces: p.lastPlaces, participations: p.participations, }));
-        const finalH2HStats = {}; Object.values(stats).forEach(p => { finalH2HStats[p.uid] = { name: p.name, username: p.username, wins: p.h2h, h2hRecord: p.h2hRecord, matchupRecord: p.matchupRecord }; });
-        const mostWinsValue = Math.max(0, ...finalPositionStats.map(p => p.positionCounts[0])); const mostWinsHolders = finalPositionStats.filter(p => p.positionCounts[0] === mostWinsValue).map(p => p.name); const mostPodiumsValue = Math.max(0, ...finalPositionStats.map(p => p.podiums)); const mostPodiumsHolders = finalPositionStats.filter(p => p.podiums === mostPodiumsValue).map(p => p.name); const bestScoreRecordValue = Math.max(0, ...finalDetailedStats.map(p => p.best)); const bestScoreHolders = finalDetailedStats.filter(p => p.best === bestScoreRecordValue).map(p => p.name);
-        const regularPlayers = finalDetailedStats.filter(p=>p.participations > 1); const mostRegularValue = regularPlayers.length > 0 ? Math.min(...regularPlayers.map(p => parseFloat(p.regularity))) : null; const mostRegularHolders = mostRegularValue !== null ? finalDetailedStats.filter(p => parseFloat(p.regularity) === mostRegularValue).map(p => p.name) : [];
-        const records = { bestScore: { value: bestScoreRecordValue, holders: bestScoreHolders }, mostWins: { value: mostWinsValue, holders: mostWinsHolders }, mostPodiums: { value: mostPodiumsValue, holders: mostPodiumsHolders }, mostRegular: { value: mostRegularValue, holders: mostRegularHolders } };
-        const scoreBrackets = { '0-20': 0, '21-40': 0, '41-60': 0, '61-80': 0, '81+': 0 }; finalDetailedStats.forEach(p => p.scores.forEach(s => { const score = s.score; if (score <= 20) scoreBrackets['0-20']++; else if (score <= 40) scoreBrackets['21-40']++; else if (score <= 60) scoreBrackets['41-60']++; else if (score <= 80) scoreBrackets['61-80']++; else scoreBrackets['81+']++; }));
-        const finalScoreDistribution = Object.entries(scoreBrackets).map(([name, value]) => ({ name, value }));
-        const consistencyData = finalDetailedStats.map(p => ({ subject: p.name, A: parseFloat(p.average), B: p.best, fullMark: Math.max(...finalDetailedStats.map(stat => stat.best)) }));
-        const totalPodiums = finalPositionStats.reduce((acc, p) => { acc.Oro += p.positionCounts[0] || 0; acc.Plata += p.positionCounts[1] || 0; acc.Bronce += p.positionCounts[2] || 0; return acc; }, { Oro: 0, Plata: 0, Bronce: 0 });
-        const podiumDistributionForPie = Object.entries(totalPodiums).map(([name, value]) => ({ name, value })).filter(item => item.value > 0);
-        const lastPlacesData = finalPositionStats.map(p => ({name: p.name, 'Último Puesto': p.lastPlaces})).filter(p => p['Último Puesto'] > 0).sort((a,b) => b['Último Puesto'] - a['Último Puesto']);
-        const nonScoringData = finalDetailedStats.map(p => ({name: p.name, 'Jornadas sin puntuar': p.nonScoringRounds})).filter(p => p['Jornadas sin puntuar'] > 0).sort((a,b) => b['Jornadas sin puntuar'] - a['Jornadas sin puntuar']);
-        const finalCaptainPoints = finalDetailedStats.map(p => ({ name: p.name, 'Puntos Extra Capitán': p.captainPoints })).sort((a,b) => b['Puntos Extra Capitán'] - a['Puntos Extra Capitán']);
-        
-        // Datos para la gráfica de Gestión del Banquillo
-        const finalBenchPointsData = finalDetailedStats.map(p => ({ 
-            name: p.name, 
-            'Puntos Ganados': p.pointsFromBench || 0,
-            'Puntos Desperdiciados': p.wastedBenchPoints || 0
-        }))
-        .filter(p => p['Puntos Ganados'] > 0 || p['Puntos Desperdiciados'] > 0)
-        // Ordenar por el total de puntos gestionados (ganados + desperdiciados)
-        .sort((a,b) => (b['Puntos Ganados'] + b['Puntos Desperdiciados']) - (a['Puntos Ganados'] + a['Puntos Desperdiciados']));
-
-        const finalPointsByPosData = { general: Object.entries(finalDetailedStats.reduce((acc, p) => { Object.entries(p.pointsByPosition).forEach(([pos, pts]) => { acc[pos] = (acc[pos] || 0) + pts; }); return acc; }, {})).map(([name, value]) => ({ name, value })) };
-        finalDetailedStats.forEach(p => { finalPointsByPosData[p.uid] = Object.entries(p.pointsByPosition).map(([name, value]) => ({ name, value })) });
-        const finalTeamValueVsPoints = finalDetailedStats.map(p => ({ name: p.name, x: (season.members[p.uid].finances?.teamValue || 0), y: p.totalPoints }));
-        const finalStreakData = finalDetailedStats.map(p => ({ name: p.name, username: p.username, positiveStreakCount: p.positiveStreakCount, neutralStreakCount: p.neutralStreakCount, negativeStreakCount: p.negativeStreakCount, biggestJump: p.biggestJump, biggestDrop: p.biggestDrop }));
-        const finalTopWorstScoresData = finalDetailedStats.map(p => { const top5 = [...p.scores.map(s => s.score)].sort((a, b) => b - a).slice(0, 5); const worst5 = [...p.scores.map(s => s.score)].sort((a, b) => a - b).slice(0, 5); return { uid: p.uid, name: p.name, username: p.username, top5Scores: top5, worst5Scores: worst5, avgTop5: top5.length > 0 ? (top5.reduce((a, b) => a + b, 0) / top5.length).toFixed(1) : 'N/A', avgWorst5: worst5.length > 0 ? (worst5.reduce((a, b) => a + b, 0) / worst5.length).toFixed(1) : 'N/A' }; });
-
-        const finalDetailedStreakData = finalDetailedStats.map(p => ({
-            uid: p.uid,
-            name: p.name,
-            username: p.username,
-            maxWinStreak: p.maxWinStreak,
-            maxPodiumStreak: p.maxPodiumStreak,
-            maxTop5Streak: p.maxTop5Streak,
-            maxTop10Streak: p.maxTop10Streak,
-            maxScoringStreak: p.maxScoringStreak,
-            currentWinStreak: p.currentWinStreak,
-            currentPodiumStreak: p.currentPodiumStreak,
-            currentTop5Streak: p.currentTop5Streak,
-            currentTop10Streak: p.currentTop10Streak,
-            currentScoringStreak: p.currentScoringStreak,
-        }));
-
-        return { 
-            detailedPlayerStats: finalDetailedStats, 
-            positionStats: finalPositionStats, 
-            headToHeadStats: finalH2HStats, 
-            rivalryStats, 
-            leagueRecords: records, 
-            scoreDistribution: finalScoreDistribution, 
-            playerConsistencyData: consistencyData, 
-            podiumDistributionForPie, 
-            lastPlaceFinishes: lastPlacesData, 
-            nonScoringRoundsData: nonScoringData, 
-            captainPointsData: finalCaptainPoints, 
-            benchPointsData: finalBenchPointsData, 
-            pointsByPositionData: finalPointsByPosData, 
-            teamValueVsPointsData: finalTeamValueVsPoints, 
-            streakData: finalStreakData, 
-            topWorstScoresData: finalTopWorstScoresData, 
-            playerPerformanceByUser,
-            detailedStreakData: finalDetailedStreakData 
-        };
-    }, [roundsData, season, memberCount, allLineups, loadingLineups]);
-
-    const sortedDetailedPlayerStats = useMemo(() => {
-        let sortableItems = [...memoizedStats.detailedPlayerStats];
-        if (sortConfig.key) {
-            sortableItems.sort((a, b) => {
-                if (sortConfig.key === 'matchupRecord.score') {
-                    if (a.matchupRecord.score !== b.matchupRecord.score) {
-                        return b.matchupRecord.score - a.matchupRecord.score;
-                    }
-                    if (a.matchupRecord.wins !== b.matchupRecord.wins) {
-                        return b.matchupRecord.wins - a.matchupRecord.wins;
-                    }
-                    return a.matchupRecord.losses - b.matchupRecord.losses;
-                }
-                
-                if (sortConfig.key === 'name') {
-                    return sortConfig.direction === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
-                }
-                
-                const valA = getNestedValue(a, sortConfig.key);
-                const valB = getNestedValue(b, sortConfig.key);
-
-                const numA = valA === 'N/A' ? (sortConfig.direction === 'asc' ? Infinity : -Infinity) : parseFloat(valA);
-                const numB = valB === 'N/A' ? (sortConfig.direction === 'asc' ? Infinity : -Infinity) : parseFloat(valB);
-                
-                if (numA < numB) return sortConfig.direction === 'asc' ? -1 : 1;
-                if (numA > numB) return sortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-
-            if (sortConfig.key === 'matchupRecord.score' && sortConfig.direction === 'asc') {
-                sortableItems.reverse();
-            }
-        }
-        return sortableItems;
-    }, [memoizedStats.detailedPlayerStats, sortConfig]);
-
-    const sortedPositionStats = useMemo(() => { let sortableItems = [...memoizedStats.positionStats]; if (positionSortConfig.key !== null) { sortableItems.sort((a, b) => { const valA = positionSortConfig.key === 'name' ? a.name : a[positionSortConfig.key] ?? a.positionCounts[positionSortConfig.key]; const valB = positionSortConfig.key === 'name' ? b.name : b[positionSortConfig.key] ?? b.positionCounts[positionSortConfig.key]; if (typeof valA === 'string') { return positionSortConfig.direction === 'asc' ? valA.localeCompare(b.name) : b.name.localeCompare(valA); } if (valA < valB) return positionSortConfig.direction === 'asc' ? -1 : 1; if (valA > valB) return positionSortConfig.direction === 'asc' ? 1 : -1; return 0; }); } return sortableItems; }, [memoizedStats.positionStats, positionSortConfig]);
-    const sortedStreakStats = useMemo(() => { let sortableItems = [...memoizedStats.streakData]; if (streakSortConfig.key) { sortableItems.sort((a,b) => { const valA = a[streakSortConfig.key]; const valB = b[streakSortConfig.key]; if (valA < valB) return streakSortConfig.direction === 'asc' ? -1 : 1; if (valA > valB) return streakSortConfig.direction === 'asc' ? 1 : -1; return 0; }); } return sortableItems; }, [memoizedStats.streakData, streakSortConfig]);
-    
-    const sortedRoundStreakStats = useMemo(() => {
-        let sortableItems = [...memoizedStats.detailedStreakData];
-        if (roundStreakSortConfig.key) {
-            sortableItems.sort((a, b) => {
-                const valA = a[roundStreakSortConfig.key];
-                const valB = b[roundStreakSortConfig.key];
-                if (typeof valA === 'string') {
-                    return roundStreakSortConfig.direction === 'asc' ? valA.localeCompare(b.name) : b.name.localeCompare(valA);
-                }
-                if (valA < valB) return roundStreakSortConfig.direction === 'asc' ? -1 : 1;
-                if (valA > valB) return roundStreakSortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return sortableItems;
-    }, [memoizedStats.detailedStreakData, roundStreakSortConfig]);
-
-    const sortedTopWorstScores = useMemo(() => { let sortableItems = [...memoizedStats.topWorstScoresData]; if (topScoresSortConfig.key) { sortableItems.sort((a, b) => { if (topScoresSortConfig.key === 'name') { return topScoresSortConfig.direction === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name); } const valA = a[topScoresSortConfig.key] === 'N/A' ? (topScoresSortConfig.direction === 'asc' ? Infinity : -Infinity) : parseFloat(a[topScoresSortConfig.key]); const valB = b[topScoresSortConfig.key] === 'N/A' ? (topScoresSortConfig.direction === 'asc' ? Infinity : -Infinity) : parseFloat(b[topScoresSortConfig.key]); if (valA < valB) return topScoresSortConfig.direction === 'asc' ? -1 : 1; if (valA > valB) return topScoresSortConfig.direction === 'asc' ? 1 : -1; return 0; }); } return sortableItems; }, [memoizedStats.topWorstScoresData, topScoresSortConfig]);
-    const sortedPlayerPerformance = useMemo(() => {
-        const data = Object.values(memoizedStats.playerPerformanceByUser[playerPerformanceFilter] || {});
-        if (playerPerfSortConfig.key) {
-            data.sort((a, b) => {
-                const valA = a[playerPerfSortConfig.key] || 0;
-                const valB = b[playerPerfSortConfig.key] || 0;
-                if (typeof valA === 'string') {
-                    return playerPerfSortConfig.direction === 'asc' ? valA.localeCompare(b.name) : b.name.localeCompare(valA);
-                }
-                if (valA < valB) return playerPerfSortConfig.direction === 'asc' ? -1 : 1;
-                if (valA > valB) return playerPerfSortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return data;
-    }, [memoizedStats.playerPerformanceByUser, playerPerformanceFilter, playerPerfSortConfig]);
-
-    const requestSort = (key) => { let direction = 'desc'; if (sortConfig.key === key && sortConfig.direction === 'desc') { direction = 'asc'; } setSortConfig({ key, direction }); };
-    const requestPositionSort = (key) => { let direction = 'desc'; if (positionSortConfig.key === key && positionSortConfig.direction === 'desc') { direction = 'asc'; } setPositionSortConfig({ key, direction }); };
-    const requestStreakSort = (key) => { let direction = 'desc'; if (streakSortConfig.key === key && streakSortConfig.direction === 'desc') { direction = 'asc'; } setStreakSortConfig({ key, direction }); };
-    const requestRoundStreakSort = (key) => { let direction = 'desc'; if (roundStreakSortConfig.key === key && roundStreakSortConfig.direction === 'desc') { direction = 'asc'; } setRoundStreakSortConfig({ key, direction }); };
-    const requestTopScoresSort = (key) => { let direction = 'asc'; if (topScoresSortConfig.key === key && topScoresSortConfig.direction === 'asc') { direction = 'desc'; } setTopScoresSortConfig({ key, direction }); };
-    const requestPlayerPerfSort = (key) => { let direction = 'desc'; if (playerPerfSortConfig.key === key && playerPerfSortConfig.direction === 'desc') { direction = 'asc'; } setPlayerPerfSortConfig({ key, direction }); };
-    
-    const getSortIndicator = (key, type = 'main') => { 
-        const config = type === 'main' ? sortConfig : 
-                       type === 'pos' ? positionSortConfig : 
-                       type === 'streak' ? streakSortConfig : 
-                       type === 'top_scores' ? topScoresSortConfig : 
-                       type === 'player_perf' ? playerPerfSortConfig :
-                       type === 'round_streak' ? roundStreakSortConfig : 
-                       sortConfig; 
-        
-        if (config.key !== key) return <ChevronsUpDown size={14} className="ml-1 text-subtle" />; 
-        if (config.direction === 'asc') return <ArrowUp size={14} className="ml-1 text-fg" />; 
-        return <ArrowDown size={14} className="ml-1 text-fg" />; 
-    };
-    
-    const { sanitizedPointsEvolution, sanitizedPositionEvolution, sanitizedPlayerPerformance, sanitizedH2hChart } = useMemo(() => {
-        if (!season || !season.members) return { sanitizedPointsEvolution: [], sanitizedPositionEvolution: [], sanitizedPlayerPerformance: [], sanitizedH2hChart: [] };
-        const pointsEvolution = []; const positionEvolution = []; const playerPerformance = []; const h2hEvolution = [];
-        const cumulativeScores = {}; const h2hCumulative = {};
-        Object.keys(season.members).forEach(uid => { cumulativeScores[uid] = 0; if (uid === player1 || uid === player2) h2hCumulative[uid] = 0; });
-        const filteredRounds = roundsData.slice(startRound - 1, endRound);
-        filteredRounds.forEach(round => { const scoresForRound = round.scores || {}; let roundTotal = 0; let roundParticipants = 0; Object.keys(season.members).forEach(uid => { const score = scoresForRound[uid]; if (typeof score === 'number') { cumulativeScores[uid] += score; if (h2hCumulative[uid] !== undefined) h2hCumulative[uid] += score; roundTotal += score; roundParticipants++; } }); const rankedPlayers = Object.keys(cumulativeScores).map(uid => ({ uid, points: cumulativeScores[uid] })).sort((a, b) => b.points - a.points); const roundRanks = {}; rankedPlayers.forEach((player, index) => { let rank = index + 1; if (index > 0 && player.points === rankedPlayers[index - 1].points) { rank = roundRanks[rankedPlayers[index - 1].uid]; } roundRanks[player.uid] = rank; }); const pointsDataPoint = { name: `J${round.roundNumber}` }; const positionDataPoint = { name: `J${round.roundNumber}` }; Object.keys(season.members).forEach(uid => { pointsDataPoint[season.members[uid].teamName] = cumulativeScores[uid]; positionDataPoint[season.members[uid].teamName] = roundRanks[uid]; }); pointsEvolution.push(pointsDataPoint); positionEvolution.push(positionDataPoint); const selectedPlayerScore = scoresForRound[selectedPlayer]; playerPerformance.push({ name: `J${round.roundNumber}`, "Puntos del Jugador": typeof selectedPlayerScore === 'number' ? selectedPlayerScore : null, "Media de la Liga": roundParticipants > 0 ? parseFloat((roundTotal / roundParticipants).toFixed(1)) : null, }); if (player1 && player2 && season.members[player1] && season.members[player2]) { h2hEvolution.push({ name: `J${round.roundNumber}`, [season.members[player1].teamName]: h2hCumulative[player1], [season.members[player2].teamName]: h2hCumulative[player2], }); } });
-        return { sanitizedPointsEvolution: pointsEvolution, sanitizedPositionEvolution: positionEvolution, sanitizedPlayerPerformance: playerPerformance, sanitizedH2hChart: h2hEvolution };
-    }, [roundsData, season.members, selectedPlayer, player1, player2, startRound, endRound]);
-    
-    const memberColors = useMemo(() => { if (!season || !season.members) return {}; const assignedColors = {}; Object.keys(season.members).forEach((uid, index) => { assignedColors[season.members[uid].teamName] = COLORS[index % COLORS.length]; }); return assignedColors; }, [season.members]);
-
-    const currentRivalry = rivalryPlayer1 && rivalryPlayer2 ? memoizedStats.rivalryStats[rivalryPlayer1]?.[rivalryPlayer2] : null;
-
-    if (loadingLineups) {
-        return <LoadingSpinner text="Calculando estadísticas..." />;
-    }
-
-    const hasScores = roundsData.some((round) => Object.values(round.scores || {}).some((value) => typeof value === 'number'));
-    if (!hasScores && !showHistorical) {
-        return (
-            <EmptyState
-                icon={BarChart2}
-                title="Todavía no hay estadísticas"
-                description="Aparecerán en cuanto se registren los puntos de la primera jornada."
-                action={seasons?.length > 1 ? <button type="button" onClick={() => setShowHistorical(true)} className="btn-secondary"><History size={16} /> Histórico de temporadas</button> : null}
-            />
-        );
-    }
+    const teamName = members[team]?.teamName || 'Equipo';
 
     return (
-        <div className="space-y-6">
-           {showHistorical ? (
-               <>
-                   <button type="button" onClick={() => setShowHistorical(false)} className="btn-ghost -ml-2">
-                     <ArrowLeft size={16} /> Temporada actual
-                  </button>
-                   <HistoricalStatsTab league={league} seasons={seasons} />
-               </>
-           ) : (
-            <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                 <StatHighlightCard title="Récord de Puntos" value={`${memoizedStats.leagueRecords.bestScore?.value || 0} pts`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.bestScore?.holders || [])}`} colorClass="text-fg" icon={<Zap/>}/>
-                 <StatHighlightCard title="Más Victorias de Jornada" value={`${memoizedStats.leagueRecords.mostWins?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostWins?.holders || [])}`} colorClass="text-fg" icon={<Award/>}/>
-                 <StatHighlightCard title="Más Podios de Jornada" value={`${memoizedStats.leagueRecords.mostPodiums?.value || 0}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostPodiums?.holders || [])}`} colorClass="text-fg" icon={<Star/>}/>
-                 <StatHighlightCard title="Más Regular (σ)" value={`${memoizedStats.leagueRecords.mostRegular.value !== null ? memoizedStats.leagueRecords.mostRegular.value.toFixed(2) : 'N/A'}`} subValue={`por ${formatHolderNames(memoizedStats.leagueRecords.mostRegular?.holders || [])}`} colorClass="text-fg" icon={<Scale/>}/>
+        <div className="space-y-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <RecordTile icon={Zap} label="Mejor jornada" value={records.bestScore.value === null ? '—' : `${fmt(records.bestScore.value)} pts`} holders={records.bestScore.holders} />
+                <RecordTile icon={Award} label="Más victorias" value={fmt(records.mostWins.value)} holders={records.mostWins.holders} />
+                <RecordTile icon={Star} label="Más podios" value={fmt(records.mostPodiums.value)} holders={records.mostPodiums.holders} />
+                <RecordTile icon={Scale} label="Más regular (σ)" value={fmt(records.mostRegular.value, 1)} holders={records.mostRegular.holders} />
             </div>
 
-            <div className="card">
-                <div className="flex justify-between items-center p-6">
-                    <h3 className="heading text-xl">Estadísticas Detalladas por Jugador</h3>
-                    <button type="button" onClick={() => setShowHistorical(true)} className="btn-secondary text-sm">
-                        <History size={16} /> Histórico de temporadas
-                    </button>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead className="bg-surface-2/60">
-                            <tr className="border-b dark:border-line">
-                                <th className="p-3 text-left font-semibold text-fg">
-                                    <button onClick={() => requestSort('name')} className="flex items-center">Jugador {getSortIndicator('name')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('totalPoints')} className="flex items-center justify-center w-full">Total Pts {getSortIndicator('totalPoints')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('captainEffectiveness')} className="flex items-center justify-center w-full" title="Efectividad del Capitán">% Cap. {getSortIndicator('captainEffectiveness')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('victorias')} className="flex items-center justify-center w-full">Victorias {getSortIndicator('victorias')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('podios')} className="flex items-center justify-center w-full">Podios {getSortIndicator('podios')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('averagePosition')} className="flex items-center justify-center w-full">Pos. Media {getSortIndicator('averagePosition')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('average')} className="flex items-center justify-center w-full">Media Pts {getSortIndicator('average')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('mediana')} className="flex items-center justify-center w-full">Mediana {getSortIndicator('mediana')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestSort('moda')} className="flex items-center justify-center w-full">Moda {getSortIndicator('moda')}</button>
-                                </th>
-                                <th className="p-3 text-center font-semibold text-up">
-                                    <button onClick={() => requestSort('best')} className="flex items-center justify-center w-full">Mejor Jornada {getSortIndicator('best')}</button>
-                                </th>
-                                <th className="p-3 text-center font-semibold text-down">
-                                    <button onClick={() => requestSort('worst')} className="flex items-center justify-center w-full">Peor Jornada {getSortIndicator('worst')}</button>
-                                </th>
-                                <th className="p-3 text-center font-semibold text-[#1e40af] dark:text-[#60a5fa]">
-                                    <button onClick={() => requestSort('regularity')} className="flex items-center justify-center w-full">Regularidad {getSortIndicator('regularity')}</button>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y dark:divide-line">
-                            {sortedDetailedPlayerStats.map(member => (
-                                <tr key={member.uid} className="hover:bg-surface-2">
-                                    <td className="p-3 font-semibold text-fg whitespace-nowrap">
-                                        <Link to={`/profile/${member.username}`} className="hover:text-brand-text hover:underline">{member.name}</Link>
-                                    </td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.totalPoints}</td>
-                                    <td className="p-3 text-center num font-bold text-fg" title={`+${member.captainPoints} Pts Extra`}>
-                                        {member.captainEffectiveness}%
-                                    </td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.victorias}</td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.podios}</td>
-                                    <td className="p-3 text-center num text-fg">{member.averagePosition}</td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.average}</td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.mediana}</td>
-                                    <td className="p-3 text-center num font-bold text-fg">{member.moda}</td>
-                                    <td className="p-3 text-center num font-bold text-up">{member.best}</td>
-                                    <td className="p-3 text-center num font-bold text-down">{member.worst}</td>
-                                    <td className="p-3 text-center num text-[#1e40af] dark:text-[#60a5fa]">{member.regularity}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <StatCard title="Clasificación detallada" icon={BarChart2} flush>
+                <SortableTable columns={columns} rows={stats.players} initialSort={{ key: 'totalPoints', dir: 'desc' }} caption="Estadísticas por equipo" />
+            </StatCard>
 
-            <div className="card p-5 sm:p-6">
-                <h3 className="heading text-xl mb-4 flex items-center gap-2"><Swords />Análisis de Rivalidad</h3>
-                <div className="flex flex-wrap items-center gap-4 mb-6">
-                    <select value={rivalryPlayer1} onChange={e => setRivalryPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
-                        <option value="" disabled>Seleccionar...</option>
-                        {Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}
-                    </select>
-                    <span className="font-bold">vs</span>
-                    <select value={rivalryPlayer2} onChange={e => setRivalryPlayer2(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line" disabled={!rivalryPlayer1}>
-                        <option value="" disabled>Seleccionar...</option>
-                        {Object.entries(season.members).map(([uid, member]) => {
-                            if (uid === rivalryPlayer1) return null;
-                            return <option key={uid} value={uid}>{member.teamName}</option>
-                        })}
-                    </select>
+            <StatCard
+                title="Evolución"
+                icon={TrendingUp}
+                action={total > 1 ? <RoundRange total={total} from={from} to={to} onChange={(f, t) => setRange({ from: f, to: t })} /> : null}
+            >
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div>
+                        <p className="eyebrow mb-2">Puntos acumulados</p>
+                        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                            <LineChart data={evolution.points}>
+                                {chart.grid}
+                                <XAxis dataKey="name" tick={chart.tickStyle} />
+                                <YAxis tick={chart.tickStyle} width={44} domain={['auto', 'auto']} />
+                                <Tooltip {...chart.tooltip} />
+                                {chart.legend}
+                                {uids.map((uid) => <Line key={uid} type="monotone" dataKey={uid} name={members[uid].teamName} stroke={colors[uid]} strokeWidth={2} dot={false} activeDot={{ r: 5 }} />)}
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <div>
+                        <p className="eyebrow mb-2">Posición en la general</p>
+                        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                            <LineChart data={evolution.positions}>
+                                {chart.grid}
+                                <XAxis dataKey="name" tick={chart.tickStyle} />
+                                <YAxis reversed allowDecimals={false} domain={[1, Math.max(uids.length, 1)]} tick={chart.tickStyle} width={32} />
+                                <Tooltip {...chart.tooltip} formatter={(value) => `${value}º`} />
+                                {chart.legend}
+                                {uids.map((uid) => <Line key={uid} type="stepAfter" dataKey={uid} name={members[uid].teamName} stroke={colors[uid]} strokeWidth={2} dot={false} activeDot={{ r: 5 }} />)}
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
                 </div>
-                {currentRivalry && (
-                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="lg:col-span-2 bg-surface-2 p-4 rounded-lg text-center">
-                            <p className="text-sm text-muted">Balance de Jornadas</p>
-                            <p className="text-xl font-bold">
-                                <span className="text-up">{memoizedStats.headToHeadStats[rivalryPlayer1]?.wins[rivalryPlayer2] || 0}</span>
-                                <span className="text-muted mx-2">-</span>
-                                <span className="text-down">{memoizedStats.headToHeadStats[rivalryPlayer2]?.wins[rivalryPlayer1] || 0}</span>
-                            </p>
-                        </div>
-                        <div className="bg-surface-2 p-4 rounded-lg text-center">
-                            <p className="text-sm text-muted">Diferencia Media</p>
-                            <p className={`text-xl font-bold ${currentRivalry.totalDifference > 0 ? 'text-up' : 'text-down'}`}>{currentRivalry.matchupCount > 0 ? (currentRivalry.totalDifference / currentRivalry.matchupCount).toFixed(2) : 0} pts</p>
-                        </div>
-                        <div className="bg-surface-2 p-4 rounded-lg text-center">
-                            <p className="text-sm text-muted">Mayor Victoria (Jornada)</p>
-                            <p className="text-xl font-bold text-up">+{currentRivalry.maxPositiveDiff.value.toFixed(2)} <span className="text-xs">(J{currentRivalry.maxPositiveDiff.round})</span></p>
-                        </div>
-                         <div className="lg:col-span-4 bg-surface-2 p-4 rounded-lg text-center">
-                            <p className="text-sm text-muted">Máxima Diferencia (General)</p>
-                            <p className="text-xl font-bold text-cyan">+{currentRivalry.maxGeneralDiff.value.toFixed(2)} pts <span className="text-xs">(tras J{currentRivalry.maxGeneralDiff.round})</span></p>
-                        </div>
+            </StatCard>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <StatCard title="Frente a la media" icon={Target} action={<TeamSelect members={members} value={team} onChange={setTeam} label="Equipo a comparar con la media" />}>
+                    <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                        <LineChart data={evolution.averages}>
+                            {chart.grid}
+                            <XAxis dataKey="name" tick={chart.tickStyle} />
+                            <YAxis tick={chart.tickStyle} width={36} />
+                            <Tooltip {...chart.tooltip} />
+                            {chart.legend}
+                            <Line connectNulls type="monotone" dataKey={team} name={teamName} stroke={chart.brand} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                            <Line connectNulls type="monotone" dataKey="average" name="Media de la liga" stroke={chart.muted} strokeDasharray="5 4" strokeWidth={2} dot={false} />
+                        </LineChart>
+                    </ResponsiveContainer>
+                </StatCard>
+
+                <StatCard title="Reparto de puntuaciones" icon={BarChart2} description="Cuántas veces se ha puntuado en cada tramo.">
+                    <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                        <BarChart data={stats.scoreDistribution}>
+                            {chart.grid}
+                            <XAxis dataKey="name" tick={chart.tickStyle} />
+                            <YAxis allowDecimals={false} tick={chart.tickStyle} width={32} />
+                            <Tooltip {...chart.tooltip} />
+                            <Bar dataKey="value" name="Jornadas" fill={chart.brand} radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </StatCard>
+            </div>
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Cara a cara
+// ---------------------------------------------------------------------------
+
+function DuelTile({ label, value, note, tone = 'text-fg' }) {
+    return (
+        <div className="sub p-4 text-center">
+            <p className="eyebrow">{label}</p>
+            <p className={`num text-2xl mt-1 ${tone}`}>{value}</p>
+            {note && <p className="text-xs text-muted mt-0.5">{note}</p>}
+        </div>
+    );
+}
+
+function HeadToHeadView({ stats, members, rounds, colors, chart, defaultTeam }) {
+    const uids = Object.keys(members);
+    const [a, setA] = useState(defaultTeam);
+    const [b, setB] = useState(() => uids.find((uid) => uid !== defaultTeam) || '');
+    const byUid = useMemo(() => Object.fromEntries(stats.players.map((p) => [p.uid, p])), [stats.players]);
+    const evolution = useMemo(() => computeEvolution({ members, rounds }), [members, rounds]);
+    const ordered = useMemo(() => [...stats.players].sort((x, y) => y.matchupRecord.score - x.matchupRecord.score
+        || y.matchupRecord.wins - x.matchupRecord.wins
+        || x.matchupRecord.losses - y.matchupRecord.losses), [stats.players]);
+
+    if (uids.length < 2) return <EmptyState icon={Swords} title="Hace falta rival" description="El cara a cara aparece cuando hay al menos dos equipos." />;
+
+    const rivalry = stats.rivalry[a]?.[b];
+    const winsA = byUid[a]?.h2h[b] || 0;
+    const winsB = byUid[b]?.h2h[a] || 0;
+    const reverse = stats.rivalry[b]?.[a];
+    const nameA = members[a]?.teamName;
+    const nameB = members[b]?.teamName;
+    const average = rivalry?.matchups ? rivalry.totalDifference / rivalry.matchups : 0;
+
+    return (
+        <div className="space-y-5">
+            <StatCard
+                title="Duelo"
+                icon={Swords}
+                action={(
+                    <div className="flex items-center gap-2">
+                        <TeamSelect members={members} value={a} onChange={(v) => { setA(v); if (v === b) setB(uids.find((u) => u !== v)); }} label="Primer equipo" />
+                        <span className="font-display font-bold text-muted">VS</span>
+                        <TeamSelect members={members} value={b} onChange={setB} exclude={a} label="Segundo equipo" />
                     </div>
                 )}
-            </div>
-            
-            <div className="card"><div className="p-6"><h3 className="heading text-xl">Resumen de Posiciones por Jornada</h3></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-surface-2/60"><tr className="border-b dark:border-line"><th className="p-3 text-left font-semibold text-muted sticky left-0 bg-surface-2 z-10"><button onClick={() => requestPositionSort('name')} className="flex items-center">Participante {getSortIndicator('name', 'pos')}</button></th>{Array.from({ length: memberCount }, (_, i) => i).map(pos => (<th key={pos} className={`p-3 text-center font-semibold text-muted ${pos < 3 ? 'bg-gold/10' : ''}`}><button onClick={() => requestPositionSort(pos)} className="flex items-center justify-center w-full">{pos+1}º {getSortIndicator(pos, 'pos')}</button></th>))}<th className="p-3 text-center font-semibold text-muted bg-cyan/10"><button onClick={() => requestPositionSort('podiums')} className="flex items-center justify-center w-full">Podios {getSortIndicator('podiums', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-cyan/10"><button onClick={() => requestPositionSort('top5')} className="flex items-center justify-center w-full">Top 5 {getSortIndicator('top5', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-cyan/10"><button onClick={() => requestPositionSort('top10')} className="flex items-center justify-center w-full">Top 10 {getSortIndicator('top10', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-down/10"><button onClick={() => requestPositionSort('lastPlaces')} className="flex items-center justify-center w-full">Último {getSortIndicator('lastPlaces', 'pos')}</button></th><th className="p-3 text-center font-semibold text-muted bg-up/10"><button onClick={() => requestPositionSort('participations')} className="flex items-center justify-center w-full">Participaciones {getSortIndicator('participations', 'pos')}</button></th></tr></thead><tbody className="divide-y dark:divide-line">{sortedPositionStats.map(member => (<tr key={member.name} className="hover:bg-surface-2"><td className="p-3 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10"><Link to={`/profile/${member.username}`} className="hover:text-brand-text hover:underline">{member.name}</Link></td>{member.positionCounts.map((count, index) => (<td key={index} className={`p-3 text-center num ${count > 0 ? 'font-bold text-fg' : 'text-subtle'} ${index < 3 ? 'bg-gold/10' : ''}`}>{count}</td>))}<td className="p-3 text-center num font-bold text-fg bg-cyan/10">{member.podiums}</td><td className="p-3 text-center num font-bold text-fg bg-cyan/10">{member.top5}</td><td className="p-3 text-center num font-bold text-fg bg-cyan/10">{member.top10}</td><td className="p-3 text-center num font-bold text-fg bg-down/10">{member.lastPlaces}</td><td className="p-3 text-center num font-bold text-fg bg-up/10">{member.participations}</td></tr>))}</tbody></table></div></div>
-            <div className="card"><div className="p-6"><h3 className="heading text-xl">Cara a Cara (Victorias por jornada)</h3><p className="text-sm text-muted mb-4">El número indica las victorias del jugador de la fila sobre el de la columna.</p></div><div className="overflow-x-auto px-6 pb-6"><table className="w-full text-sm border-collapse table-fixed"><thead className="bg-surface-2/60"><tr><th className="p-2 border dark:border-line sticky left-0 bg-surface-2 z-20 font-semibold text-muted w-40"><button onClick={() => requestSort('name')} className="flex items-center">Jugador {getSortIndicator('name')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-36"><button onClick={() => requestSort('matchupRecord.score')} className="flex items-center justify-center w-full">Balance Enfrentamientos {getSortIndicator('matchupRecord.score')}</button></th><th className="p-2 border dark:border-line font-semibold text-muted w-28">Balance Jornadas</th>{sortedDetailedPlayerStats.map(m => <th key={m.uid} className="p-1.5 border dark:border-line align-bottom h-24 w-12"><div className="transform -rotate-45 origin-bottom-left whitespace-nowrap font-semibold text-muted text-xs"><span>{m.name}</span></div></th>)}</tr></thead><tbody className="divide-y dark:divide-line">{sortedDetailedPlayerStats.map(player => (<tr key={player.uid} className="hover:bg-surface-2"><td className="p-2 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10 border dark:border-line"><Link to={`/profile/${player.username}`} className="hover:text-brand-text hover:underline">{player.name}</Link></td><td className="p-2 text-center num border dark:border-line"><span className="font-bold text-up">{player.matchupRecord.wins}</span>-<span className="font-bold text-gold">{player.matchupRecord.draws}</span>-<span className="font-bold text-down">{player.matchupRecord.losses}</span></td><td className="p-2 text-center num border dark:border-line text-xs"><span className="text-up">{player.h2hRecord.wins}</span>-<span className="text-gold">{player.h2hRecord.draws}</span>-<span className="text-down">{player.h2hRecord.losses}</span></td>{sortedDetailedPlayerStats.map(opponent => { if (player.uid === opponent.uid) return <td key={opponent.uid} className="p-2 text-center num bg-surface-3 border dark:border-line">X</td>; const wins = memoizedStats.headToHeadStats[player.uid]?.wins[opponent.uid] || 0; const losses = memoizedStats.headToHeadStats[opponent.uid]?.wins[player.uid] || 0; let bgColor = 'bg-surface'; if (wins > losses) bgColor = 'bg-up/15'; else if (losses > wins) bgColor = 'bg-down/15'; else if (wins > 0) bgColor = 'bg-gold/15'; return <td key={opponent.uid} title={`${player.name} ${wins} - ${losses} ${opponent.name}`} className={`p-2 text-center num border dark:border-line ${bgColor} transition-colors`}>{wins}</td> })}</tr>))}</tbody></table></div></div>
-            
-            <div className="card">
-                <div className="p-6"><h3 className="heading text-xl flex items-center gap-2"><Activity size={20}/> Rachas de Posición en la Clasificación</h3></div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
-                            <th className="p-3 text-left eyebrow"><button onClick={() => requestStreakSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'streak')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('positiveStreakCount')} className="flex items-center justify-center w-full">Jornadas en Verde {getSortIndicator('positiveStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('neutralStreakCount')} className="flex items-center justify-center w-full">Jornadas en Neutro {getSortIndicator('neutralStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('negativeStreakCount')} className="flex items-center justify-center w-full">Jornadas en Rojo {getSortIndicator('negativeStreakCount', 'streak')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('biggestJump')} className="flex items-center justify-center w-full">Mejor Subida {getSortIndicator('biggestJump', 'streak')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestStreakSort('biggestDrop')} className="flex items-center justify-center w-full">Peor Caída {getSortIndicator('biggestDrop', 'streak')}</button></th>
-                        </tr></thead>
-                        <tbody className="divide-y dark:divide-line">
-                            {sortedStreakStats.map(player => (
-                                <tr key={player.name} className="hover:bg-surface-2">
-                                    <td className="p-3 font-semibold text-fg whitespace-nowrap"><Link to={`/profile/${player.username}`} className="hover:text-brand-text hover:underline">{player.name}</Link></td>
-                                    <td className="p-3 text-center num text-up">{player.positiveStreakCount}</td>
-                                    <td className="p-3 text-center num text-muted">{player.neutralStreakCount}</td>
-                                    <td className="p-3 text-center num text-down">{player.negativeStreakCount}</td>
-                                    <td className="p-3 text-center num font-bold text-up">+{player.biggestJump}</td>
-                                    <td className="p-3 text-center num font-bold text-down">{player.biggestDrop}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div className="card">
-                <div className="p-6">
-                    <h3 className="heading text-xl flex items-center gap-2">
-                        <Flame size={20} className="text-energetic-orange" /> Rachas de Rendimiento por Jornada
-                    </h3>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead className="bg-surface-2/60">
-                            <tr className="border-b dark:border-line">
-                                <th className="p-3 text-left font-semibold text-muted sticky left-0 bg-surface-2 z-10">
-                                    <button onClick={() => requestRoundStreakSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'round_streak')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestRoundStreakSort('maxWinStreak')} className="flex items-center justify-center w-full">Max Victorias Seguidas {getSortIndicator('maxWinStreak', 'round_streak')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestRoundStreakSort('maxPodiumStreak')} className="flex items-center justify-center w-full">Max Podios Seguidos {getSortIndicator('maxPodiumStreak', 'round_streak')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestRoundStreakSort('maxTop5Streak')} className="flex items-center justify-center w-full">Max Top 5 Seguidos {getSortIndicator('maxTop5Streak', 'round_streak')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestRoundStreakSort('maxTop10Streak')} className="flex items-center justify-center w-full">Max Top 10 Seguidos {getSortIndicator('maxTop10Streak', 'round_streak')}</button>
-                                </th>
-                                <th className="p-3 text-center eyebrow">
-                                    <button onClick={() => requestRoundStreakSort('maxScoringStreak')} className="flex items-center justify-center w-full">Max Jornadas Puntuando {getSortIndicator('maxScoringStreak', 'round_streak')}</button>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y dark:divide-line">
-                            {sortedRoundStreakStats.map(player => (
-                                <tr key={player.uid} className="hover:bg-surface-2">
-                                    <td className="p-3 font-semibold text-fg whitespace-nowrap sticky left-0 bg-surface hover:bg-surface-2 z-10">
-                                        <Link to={`/profile/${player.username}`} className="hover:text-brand-text hover:underline">{player.name}</Link>
-                                    </td>
-                                    <td className="p-3 text-center num">
-                                        <span className={player.maxWinStreak > 0 ? "font-bold text-gold" : "text-subtle"}>
-                                            {player.maxWinStreak}
-                                        </span>
-                                        {player.currentWinStreak > 0 && (
-                                            <span className="ml-2 text-xs font-bold text-energetic-orange" title={`Racha activa de ${player.currentWinStreak}`}>
-                                                ({player.currentWinStreak} <Flame size={12} className="inline"/>)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="p-3 text-center num">
-                                        <span className={player.maxPodiumStreak > 0 ? "font-bold text-brand-text" : "text-subtle"}>
-                                            {player.maxPodiumStreak}
-                                        </span>
-                                        {player.currentPodiumStreak > 0 && player.currentPodiumStreak !== player.currentWinStreak && (
-                                            <span className="ml-2 text-xs font-bold text-energetic-orange" title={`Racha activa de ${player.currentPodiumStreak}`}>
-                                                ({player.currentPodiumStreak} <Flame size={12} className="inline"/>)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="p-3 text-center num">
-                                        <span className={player.maxTop5Streak > 0 ? "font-bold text-cyan" : "text-subtle"}>
-                                            {player.maxTop5Streak}
-                                        </span>
-                                        {player.currentTop5Streak > 0 && player.currentTop5Streak !== player.currentPodiumStreak && (
-                                            <span className="ml-2 text-xs font-bold text-energetic-orange" title={`Racha activa de ${player.currentTop5Streak}`}>
-                                                ({player.currentTop5Streak} <Flame size={12} className="inline"/>)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="p-3 text-center num">
-                                        <span className={player.maxTop10Streak > 0 ? "font-bold text-sky-600 dark:text-sky-400" : "text-subtle"}>
-                                            {player.maxTop10Streak}
-                                        </span>
-                                        {player.currentTop10Streak > 0 && player.currentTop10Streak !== player.currentTop5Streak && (
-                                            <span className="ml-2 text-xs font-bold text-energetic-orange" title={`Racha activa de ${player.currentTop10Streak}`}>
-                                                ({player.currentTop10Streak} <Flame size={12} className="inline"/>)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="p-3 text-center num">
-                                        <span className={player.maxScoringStreak > 0 ? "font-bold text-up" : "text-subtle"}>
-                                            {player.maxScoringStreak}
-                                        </span>
-                                        {player.currentScoringStreak > 0 && (
-                                            <span className="ml-2 text-xs font-bold text-energetic-orange" title={`Racha activa de ${player.currentScoringStreak}`}>
-                                                ({player.currentScoringStreak} <Flame size={12} className="inline"/>)
-                                            </span>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div className="card p-5 sm:p-6">
-                <h3 className="heading text-xl mb-4">Mejores y Peores Puntuaciones por Jugador</h3>
-                <div className="overflow-x-auto">
-                     <table className="w-full text-sm">
-                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
-                            <th className="p-3 text-left font-semibold text-muted w-1/4"><button onClick={() => requestTopScoresSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'top_scores')}</button></th>
-                            <th className="p-3 text-left font-semibold text-muted w-1/4 flex items-center gap-2"><ThumbsUp className="text-up"/> Top 5 Mejores Jornadas</th>
-                             <th className="p-3 text-center eyebrow"><button onClick={() => requestTopScoresSort('avgTop5')} className="flex items-center justify-center w-full">Media Top 5 {getSortIndicator('avgTop5', 'top_scores')}</button></th>
-                            <th className="p-3 text-left font-semibold text-muted w-1/4 flex items-center gap-2"><ThumbsDown className="text-down"/> Top 5 Peores Jornadas</th>
-                             <th className="p-3 text-center eyebrow"><button onClick={() => requestTopScoresSort('avgWorst5')} className="flex items-center justify-center w-full">Media Peor 5 {getSortIndicator('avgWorst5', 'top_scores')}</button></th>
-                        </tr></thead>
-                        <tbody className="divide-y dark:divide-line">
-                            {sortedTopWorstScores.map((player) => (
-                                <tr key={player.uid} className="hover:bg-surface-2">
-                                    <td className="p-3 font-semibold text-fg whitespace-nowrap"><Link to={`/profile/${player.username}`} className="hover:text-brand-text hover:underline">{player.name}</Link></td>
-                                    <td className="p-3 num text-up">{player.top5Scores.join(', ')}</td>
-                                    <td className="p-3 text-center num font-bold text-up">{player.avgTop5}</td>
-                                    <td className="p-3 num text-down">{player.worst5Scores.join(', ')}</td>
-                                    <td className="p-3 text-center num font-bold text-down">{player.avgWorst5}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div className="card p-5 sm:p-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="heading text-xl">Rendimiento por Jugador Alineado</h3>
-                     <select value={playerPerformanceFilter} onChange={e => setPlayerPerformanceFilter(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
-                        <option value="general">Todos</option>
-                        {Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}
-                    </select>
-                </div>
-                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead className="bg-surface-2/60"><tr className="border-b dark:border-line">
-                            <th className="p-3 text-left eyebrow"><button onClick={() => requestPlayerPerfSort('name')} className="flex items-center">Jugador {getSortIndicator('name', 'player_perf')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('fielded')} className="flex items-center justify-center w-full">Alineado {getSortIndicator('fielded', 'player_perf')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('bench')} className="flex items-center justify-center w-full">Banquillo {getSortIndicator('bench', 'player_perf')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('captain')} className="flex items-center justify-center w-full">Capitán Extra {getSortIndicator('captain', 'player_perf')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('wasted')} className="flex items-center justify-center w-full">Banquillo Desperdiciado {getSortIndicator('wasted', 'player_perf')}</button></th>
-                            <th className="p-3 text-center eyebrow"><button onClick={() => requestPlayerPerfSort('total')} className="flex items-center justify-center w-full">Puntos Totales {getSortIndicator('total', 'player_perf')}</button></th>
-                        </tr></thead>
-                        <tbody className="divide-y dark:divide-line">
-                            {sortedPlayerPerformance.map(player => (
-                                <tr key={player.name} className="hover:bg-surface-2">
-                                    <td className="p-3 font-semibold text-fg">{player.name}</td>
-                                    <td className="p-3 text-center num">{player.fielded || 0}</td>
-                                    <td className="p-3 text-center num">{player.bench || 0}</td>
-                                    <td className="p-3 text-center num">{player.captain || 0}</td>
-                                    <td className="p-3 text-center num text-down">{player.wasted || 0}</td>
-                                    <td className="p-3 text-center num font-bold text-up">{player.total || 0}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div className="card p-5 sm:p-6"> <div className="flex items-center gap-2 mb-4"><Filter size={18} className="text-muted" /><h3 className="heading text-xl">Filtros para Gráficos de Evolución</h3></div> <div className="flex flex-wrap items-center gap-4"><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Desde Jornada:</label><select value={startRound} onChange={e => setStartRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).map(r => <option key={r} value={r}>{r}</option>)}</select></div><div className="flex items-center gap-2"><label className="text-sm font-semibold text-muted">Hasta Jornada:</label><select value={endRound} onChange={e => setEndRound(Number(e.target.value))} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Array.from({ length: roundsData.length }, (_, i) => i + 1).filter(r => r >= startRound).map(r => <option key={r} value={r}>{r}</option>)}</select></div></div> </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Puntos Totales</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPointsEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 20', 'dataMax + 20']}/><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Evolución de Posiciones</h3><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPositionEvolution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis reversed={true} domain={[1, 'dataMax + 1']} allowDecimals={false} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><>{Object.keys(memberColors).map(name => (<Line key={name} type="monotone" dataKey={name} stroke={memberColors[name]} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/>))}</></LineChart></ResponsiveContainer></div>
-                <div className="card p-5 sm:p-6"><div className="flex justify-between items-center mb-4"><h3 className="heading text-xl">Rendimiento vs. Media</h3><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}</select></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedPlayerPerformance}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} /><Tooltip {...chart.tooltip} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }} /><Line connectNulls type="monotone" dataKey="Puntos del Jugador" name={season.members[selectedPlayer]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/><Line connectNulls type="monotone" dataKey="Media de la Liga" stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
-                <div className="card p-5 sm:p-6"><div className="mb-4"><h3 className="heading text-xl">Comparativa de Jugadores</h3><div className="flex gap-4 mt-2"><select value={player1} onChange={e => setPlayer1(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player2) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select><select value={player2} onChange={e => setPlayer2(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">{Object.entries(season.members).map(([uid, member]) => { if(uid === player1) return null; return <option key={uid} value={uid}>{member.teamName}</option>})}</select></div></div><ResponsiveContainer width="100%" height={300}><LineChart data={sanitizedH2hChart}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }} /><YAxis tick={{ fill: chart.tick, fontSize: 12 }} domain={['dataMin - 10', 'dataMax + 10']} /><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/> <Line type="monotone" dataKey={season.members[player1]?.teamName} stroke={chart.brand} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/> <Line type="monotone" dataKey={season.members[player2]?.teamName} stroke={chart.cyan} strokeWidth={2} dot={false} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Puntuaciones por Jornada</h3><ResponsiveContainer width="100%" height={300}><BarChart data={memoizedStats.scoreDistribution}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis dataKey="name" tick={{ fill: chart.tick, fontSize: 12 }}/><YAxis tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false} /><Tooltip {...chart.tooltip} /> <Bar dataKey="value" name="Nº de Jornadas">{memoizedStats.scoreDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Bar> </BarChart></ResponsiveContainer></div>
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Consistencia de Jugadores (Media vs. Máx)</h3><ResponsiveContainer width="100%" height={300}><RadarChart cx="50%" cy="50%" outerRadius="80%" data={memoizedStats.playerConsistencyData}><PolarGrid stroke={chart.grid}/><PolarAngleAxis dataKey="subject" tick={{ fill: chart.tick, fontSize: 12 }} /><PolarRadiusAxis angle={30} domain={[0, 'dataMax + 10']} tick={{ fill: chart.tick, fontSize: 12 }}/><Radar name="Media" dataKey="A" stroke={chart.brand} fill={chart.brand} fillOpacity={0.6} /><Radar name="Punt. Máx" dataKey="B" stroke={chart.cyan} fill={chart.cyan} fillOpacity={0.6} /><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/></RadarChart></ResponsiveContainer></div>
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-5 sm:p-6">
-                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><UserCheck size={20}/> Puntos Extra por Capitán</h3>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={memoizedStats.captainPointsData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
-                            <Tooltip {...chart.tooltip} formatter={(value) => `${value} pts`}/>
-                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
-                            <Bar dataKey="Puntos Extra Capitán" fill="#f59e0b" />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-                 {/* Gráfica de Gestión del Banquillo */}
-                 <div className="card p-5 sm:p-6">
-                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><Sofa size={20}/> Gestión del Banquillo</h3>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={memoizedStats.benchPointsData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
-                            <Tooltip {...chart.tooltip} formatter={(value) => `${value} pts`}/>
-                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
-                            <Bar dataKey="Puntos Ganados" fill="#22c55e" name="Puntos Ganados (Banquillo)" />
-                            <Bar dataKey="Puntos Desperdiciados" fill="#7c3aed" name="Puntos Desperdiciados (Banquillo)" />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                 <div className="card p-5 sm:p-6">
-                    <div className="flex justify-between items-center mb-4">
-                        <h3 className="heading text-xl flex items-center gap-2"><Shield size={20}/> Puntos por Posición</h3>
-                        <select value={pointsByPositionFilter} onChange={e => setPointsByPositionFilter(e.target.value)} className="input text-sm !w-auto !py-1 dark:bg-surface-2 dark:border-line">
-                            <option value="general">General de la Liga</option>
-                            {Object.entries(season.members).map(([uid, member]) => <option key={uid} value={uid}>{member.teamName}</option>)}
-                        </select>
+            >
+                {rivalry && (
+                    <div className="space-y-5">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <DuelTile label="Jornadas ganadas" value={<><span className="text-up">{winsA}</span><span className="text-muted mx-1.5">–</span><span className="text-down">{winsB}</span></>} note={`${rivalry.matchups - winsA - winsB} empates`} />
+                            <DuelTile label="Diferencia media" value={`${average > 0 ? '+' : ''}${fmt(average, 1)}`} note="puntos por jornada" tone={average > 0 ? 'text-up' : average < 0 ? 'text-down' : 'text-fg'} />
+                            <DuelTile label={`Mayor paliza de ${nameA}`} value={rivalry.biggestWin.round ? `+${fmt(rivalry.biggestWin.value)}` : '—'} note={rivalry.biggestWin.round ? `Jornada ${rivalry.biggestWin.round}` : null} tone="text-up" />
+                            <DuelTile label={`Mayor paliza de ${nameB}`} value={reverse?.biggestWin.round ? `+${fmt(reverse.biggestWin.value)}` : '—'} note={reverse?.biggestWin.round ? `Jornada ${reverse.biggestWin.round}` : null} tone="text-down" />
+                        </div>
+                        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                            <LineChart data={evolution.points}>
+                                {chart.grid}
+                                <XAxis dataKey="name" tick={chart.tickStyle} />
+                                <YAxis tick={chart.tickStyle} width={44} domain={['auto', 'auto']} />
+                                <Tooltip {...chart.tooltip} />
+                                {chart.legend}
+                                <Line type="monotone" dataKey={a} name={nameA} stroke={colors[a]} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                                <Line type="monotone" dataKey={b} name={nameB} stroke={colors[b]} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                        <p className="text-sm text-muted">
+                            Mayor ventaja en la general: {nameA} {rivalry.biggestLead.round ? <b className="text-fg num">+{fmt(rivalry.biggestLead.value)}</b> : '—'}
+                            {rivalry.biggestLead.round && ` (tras la J${rivalry.biggestLead.round})`} · {nameB} {reverse?.biggestLead.round ? <b className="text-fg num">+{fmt(reverse.biggestLead.value)}</b> : '—'}
+                            {reverse?.biggestLead.round && ` (tras la J${reverse.biggestLead.round})`}
+                        </p>
                     </div>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <PieChart>
-                            <Pie data={memoizedStats.pointsByPositionData[pointsByPositionFilter]} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
-                                {(memoizedStats.pointsByPositionData[pointsByPositionFilter] || []).map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
-                            </Pie>
-                            <Tooltip {...chart.tooltip} formatter={(value) => `${value.toLocaleString()} pts`}/>
-                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
-                        </PieChart>
-                    </ResponsiveContainer>
-                </div>
-                 <div className="card p-5 sm:p-6">
-                    <h3 className="heading text-xl mb-4 flex items-center gap-2"><Users size={20}/> Valor de Equipo vs Puntos Totales</h3>
-                     <ResponsiveContainer width="100%" height={300}>
-                        <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                            <CartesianGrid stroke={chart.grid}/>
-                            <XAxis type="number" dataKey="x" name="Valor de Equipo" unit="€" domain={['dataMin - 10000000', 'dataMax + 10000000']} tickFormatter={(value) => `${value/1000000}M`} tick={{ fill: chart.tick, fontSize: 12 }}>
-                                <Label value="Valor de Equipo" offset={-15} position="insideBottom" fill={chart.tick}/>
-                            </XAxis>
-                            <YAxis type="number" dataKey="y" name="Puntos Totales" unit="pts" domain={['dataMin - 20', 'dataMax + 20']} tick={{ fill: chart.tick, fontSize: 12 }}>
-                                <Label value="Puntos Totales" angle={-90} offset={0} position="insideLeft" style={{ textAnchor: 'middle', fill: chart.tick }}/>
-                            </YAxis>
-                             <Tooltip cursor={{ strokeDasharray: '3 3' }} {...chart.tooltip} formatter={(value, name) => (name === 'Valor de Equipo' ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value) : value)}/>
-                            <Scatter name="Managers" data={memoizedStats.teamValueVsPointsData} fill={chart.brand}>
-                                {memoizedStats.teamValueVsPointsData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={memberColors[entry.name] || chart.brand} />
+                )}
+            </StatCard>
+
+            <StatCard title="Todos contra todos" icon={Users} description="Jornadas que el equipo de la fila le ha ganado al de la columna. Verde: gana el duelo; rojo: lo pierde." flush>
+                <div className="overflow-x-auto">
+                    <table className="text-sm border-separate border-spacing-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left eyebrow border-b">Equipo</th>
+                                <th scope="col" className="px-3 py-2 eyebrow border-b bg-surface-2" title="Duelos ganados, empatados y perdidos (3 puntos por duelo ganado)">Duelos</th>
+                                <th scope="col" className="px-3 py-2 eyebrow border-b bg-surface-2" title="Jornadas ganadas, empatadas y perdidas contra todos">Jornadas</th>
+                                {ordered.map((col) => (
+                                    <th key={col.uid} scope="col" className="px-2 py-2 border-b bg-surface-2 text-[11px] font-bold text-muted max-w-[5rem] truncate" title={col.name}>
+                                        {col.name.length > 9 ? `${col.name.slice(0, 8)}…` : col.name}
+                                    </th>
                                 ))}
-                            </Scatter>
-                        </ScatterChart>
-                    </ResponsiveContainer>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {ordered.map((row) => (
+                                <tr key={row.uid} className="group">
+                                    <th scope="row" className="sticky left-0 z-10 bg-surface group-hover:bg-surface-2 px-3 py-2 text-left whitespace-nowrap border-b font-normal"><TeamLink row={row} /></th>
+                                    <td className="px-3 py-2 text-center num whitespace-nowrap border-b">
+                                        <span className="text-up">{row.matchupRecord.wins}</span>-<span className="text-gold">{row.matchupRecord.draws}</span>-<span className="text-down">{row.matchupRecord.losses}</span>
+                                    </td>
+                                    <td className="px-3 py-2 text-center num whitespace-nowrap border-b text-muted">
+                                        {row.h2hRecord.wins}-{row.h2hRecord.draws}-{row.h2hRecord.losses}
+                                    </td>
+                                    {ordered.map((col) => {
+                                        if (col.uid === row.uid) return <td key={col.uid} className="border-b bg-surface-3" aria-label="Mismo equipo" />;
+                                        const won = row.h2h[col.uid] || 0;
+                                        const lost = col.h2h[row.uid] || 0;
+                                        const tone = won > lost ? 'bg-up/15 text-up' : lost > won ? 'bg-down/15 text-down' : 'text-muted';
+                                        return (
+                                            <td key={col.uid} className={`px-2 py-2 text-center num font-bold border-b ${tone}`} title={`${row.name} ${won} – ${lost} ${col.name}`}>
+                                                {won}
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
+            </StatCard>
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Rachas
+// ---------------------------------------------------------------------------
+
+function StreakCell({ value }) {
+    const { max, current } = value;
+    return (
+        <span className="inline-flex items-center gap-1.5">
+            <b className={max > 0 ? 'text-fg' : 'text-subtle'}>{max}</b>
+            {current > 0 && (
+                <span className="pill !py-0 !px-1.5 bg-brand-soft text-brand-text text-[11px]" title={`Racha activa: ${current}`}>
+                    <Flame size={11} weight="fill" /> {current}
+                </span>
+            )}
+        </span>
+    );
+}
+
+function StreaksView({ stats, memberCount, chart }) {
+    const streakColumns = [
+        { key: 'name', label: 'Equipo', render: (r) => <TeamLink row={r} />, firstDir: 'asc' },
+        { key: 'win', label: 'Victorias', title: 'Más jornadas seguidas ganando', value: (r) => r.streaks.win.max, render: (r) => <StreakCell value={r.streaks.win} /> },
+        { key: 'podium', label: 'Podio', title: 'Más jornadas seguidas entre los tres primeros', value: (r) => r.streaks.podium.max, render: (r) => <StreakCell value={r.streaks.podium} /> },
+        { key: 'top5', label: 'Top 5', value: (r) => r.streaks.top5.max, render: (r) => <StreakCell value={r.streaks.top5} /> },
+        ...(memberCount > 10 ? [{ key: 'top10', label: 'Top 10', value: (r) => r.streaks.top10.max, render: (r) => <StreakCell value={r.streaks.top10} /> }] : []),
+        { key: 'scoring', label: 'Puntuando', title: 'Más jornadas seguidas con puntos', value: (r) => r.streaks.scoring.max, render: (r) => <StreakCell value={r.streaks.scoring} /> },
+    ];
+
+    const moveColumns = [
+        { key: 'name', label: 'Equipo', render: (r) => <TeamLink row={r} />, firstDir: 'asc' },
+        { key: 'up', label: 'Sube', value: (r) => r.rankMoves.up, render: (r) => <span className="text-up">{r.rankMoves.up}</span> },
+        { key: 'same', label: 'Igual', value: (r) => r.rankMoves.same, render: (r) => <span className="text-muted">{r.rankMoves.same}</span> },
+        { key: 'down', label: 'Baja', value: (r) => r.rankMoves.down, render: (r) => <span className="text-down">{r.rankMoves.down}</span> },
+        { key: 'jump', label: 'Mejor subida', value: (r) => r.rankMoves.biggestJump, render: (r) => <b className="text-up">{r.rankMoves.biggestJump ? `+${r.rankMoves.biggestJump}` : '0'}</b> },
+        { key: 'drop', label: 'Peor caída', firstDir: 'asc', value: (r) => r.rankMoves.biggestDrop, render: (r) => <b className="text-down">{r.rankMoves.biggestDrop}</b> },
+    ];
+
+    const positions = Array.from({ length: memberCount }, (_, i) => i);
+    const finishColumns = [
+        { key: 'name', label: 'Equipo', render: (r) => <TeamLink row={r} />, firstDir: 'asc' },
+        ...positions.map((i) => ({
+            key: `p${i}`,
+            label: `${i + 1}º`,
+            value: (r) => r.roundFinishes[i] || 0,
+            render: (r) => <span className={r.roundFinishes[i] ? 'text-fg font-bold' : 'text-subtle'}>{r.roundFinishes[i] || 0}</span>,
+            className: i < 3 ? 'bg-gold/5' : '',
+        })),
+        { key: 'podiums', label: 'Podios' },
+        { key: 'lastPlaces', label: 'Último', render: (r) => <span className={r.lastPlaces ? 'text-down font-bold' : 'text-subtle'}>{r.lastPlaces}</span> },
+        { key: 'participations', label: 'Jugadas' },
+    ];
+
+    const extremesColumns = [
+        { key: 'name', label: 'Equipo', render: (r) => <TeamLink row={r} />, firstDir: 'asc' },
+        { key: 'top5Scores', label: 'Mejores 5', sortable: false, align: 'left', render: (r) => <span className="text-up">{r.top5Scores.join(' · ') || '—'}</span> },
+        { key: 'avgTop5', label: 'Media', render: (r) => <b className="text-up">{fmt(r.avgTop5, 1)}</b> },
+        { key: 'worst5Scores', label: 'Peores 5', sortable: false, align: 'left', render: (r) => <span className="text-down">{r.worst5Scores.join(' · ') || '—'}</span> },
+        { key: 'avgWorst5', label: 'Media', firstDir: 'asc', render: (r) => <b className="text-down">{fmt(r.avgWorst5, 1)}</b> },
+    ];
+
+    const lastPlaces = stats.players.filter((p) => p.lastPlaces > 0).sort((x, y) => y.lastPlaces - x.lastPlaces).map((p) => ({ name: p.name, value: p.lastPlaces }));
+    const nonScoring = stats.players.filter((p) => p.nonScoringRounds > 0).sort((x, y) => y.nonScoringRounds - x.nonScoringRounds).map((p) => ({ name: p.name, value: p.nonScoringRounds }));
+    const barHeight = (n) => Math.max(160, n * 36 + 40);
+
+    return (
+        <div className="space-y-5">
+            <StatCard title="Rachas de jornada" icon={Flame} description="Récord de jornadas seguidas de cada equipo; la llama marca la racha que sigue viva." flush>
+                <SortableTable columns={streakColumns} rows={stats.players} initialSort={{ key: 'win', dir: 'desc' }} caption="Rachas de jornada" />
+            </StatCard>
+            <StatCard title="Subidas y bajadas en la general" icon={Activity} flush>
+                <SortableTable columns={moveColumns} rows={stats.players} initialSort={{ key: 'up', dir: 'desc' }} caption="Movimientos en la clasificación general" />
+            </StatCard>
+            <StatCard title="Puestos por jornada" icon={Award} description="Cuántas veces ha acabado cada equipo en cada puesto de la jornada." flush>
+                <SortableTable columns={finishColumns} rows={stats.players} initialSort={{ key: 'p0', dir: 'desc' }} caption="Puestos por jornada" />
+            </StatCard>
+            <StatCard title="Mejores y peores jornadas" icon={TrendingUp} flush>
+                <SortableTable columns={extremesColumns} rows={stats.players} initialSort={{ key: 'avgTop5', dir: 'desc' }} caption="Mejores y peores puntuaciones" />
+            </StatCard>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <StatCard title="Farolillo rojo" icon={Target} description="Veces que cada equipo ha sido el peor de la jornada.">
+                    {lastPlaces.length ? (
+                        <ResponsiveContainer width="100%" height={barHeight(lastPlaces.length)}>
+                            <BarChart layout="vertical" data={lastPlaces} margin={{ left: 8, right: 16 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                                <XAxis type="number" allowDecimals={false} tick={chart.tickStyle} />
+                                <YAxis dataKey="name" type="category" width={110} tick={chart.tickStyle} />
+                                <Tooltip {...chart.tooltip} />
+                                <Bar dataKey="value" name="Últimos puestos" fill={chart.down} radius={[0, 6, 6, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    ) : <Empty>Nadie ha quedado último todavía.</Empty>}
+                </StatCard>
+                <StatCard title="Jornadas sin puntuar" icon={Shield} description="Jornadas marcadas sin puntos (NR, sin once…).">
+                    {nonScoring.length ? (
+                        <ResponsiveContainer width="100%" height={barHeight(nonScoring.length)}>
+                            <BarChart layout="vertical" data={nonScoring} margin={{ left: 8, right: 16 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                                <XAxis type="number" allowDecimals={false} tick={chart.tickStyle} />
+                                <YAxis dataKey="name" type="category" width={110} tick={chart.tickStyle} />
+                                <Tooltip {...chart.tooltip} />
+                                <Bar dataKey="value" name="Jornadas sin puntuar" fill={chart.muted} radius={[0, 6, 6, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    ) : <Empty>Todos han puntuado siempre.</Empty>}
+                </StatCard>
             </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Distribución de Podios</h3><ResponsiveContainer width="100%" height={300}><PieChart><Pie data={memoizedStats.podiumDistributionForPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>{memoizedStats.podiumDistributionForPie.map((entry) => (<Cell key={`cell-${entry.name}`} fill={PODIUM_COLORS[entry.name]} />))}</Pie><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/></PieChart></ResponsiveContainer></div>
-                <div className="card p-5 sm:p-6"><h3 className="heading text-xl mb-4">Farolillo Rojo (Últimas Posiciones)</h3>{memoizedStats.lastPlaceFinishes.length > 0 ? (<ResponsiveContainer width="100%" height={300}><BarChart layout="vertical" data={memoizedStats.lastPlaceFinishes} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}><CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} /><XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false}/><YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/><Tooltip {...chart.tooltip}/><Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/><Bar dataKey="Último Puesto" fill="#ef4444" /></BarChart></ResponsiveContainer>) : ( <div className="flex items-center justify-center h-full text-muted">Nadie ha quedado último todavía.</div>)}</div>
-            </div>
-            
-            <div className="card p-5 sm:p-6">
-                <h3 className="heading text-xl mb-4">Jornadas sin puntuar (NR / No11)</h3>
-                {memoizedStats.nonScoringRoundsData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart layout="vertical" data={memoizedStats.nonScoringRoundsData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-                            <XAxis type="number" tick={{ fill: chart.tick, fontSize: 12 }} allowDecimals={false} />
-                            <YAxis dataKey="name" type="category" width={100} tick={{ fill: chart.tick, fontSize: 12 }}/>
-                            <Tooltip {...chart.tooltip}/>
-                            <Legend wrapperStyle={{ color: chart.tick, fontSize: 12 }}/>
-                            <Bar dataKey="Jornadas sin puntuar" fill="#a855f7" />
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Alineaciones
+// ---------------------------------------------------------------------------
+
+const POSITION_COLOR_KEYS = { Portero: 'gold', Defensa: 'blue', Centrocampista: 'up', Delantero: 'down', Entrenador: 'muted' };
+
+function LineupsView({ stats, members, colors, chart, loading, hasLineups }) {
+    const [team, setTeam] = useState('general');
+    const [positionsOf, setPositionsOf] = useState('general');
+
+    if (loading) {
+        return <div className="flex items-center justify-center gap-2 p-10 text-muted"><LoaderCircle size={20} className="animate-spin" /> Cargando alineaciones…</div>;
+    }
+    if (!hasLineups) {
+        return <EmptyState icon={SoccerBall} title="Aún no hay alineaciones" description="Cuando los equipos guarden su once en «Mi equipo», aquí verás capitanes, banquillo y qué futbolistas puntúan más." />;
+    }
+
+    const performance = Object.entries(stats.performance[team] || {}).map(([id, p]) => ({ id, ...p }));
+    const perfColumns = [
+        { key: 'name', label: 'Futbolista', render: (r) => <span className="font-semibold text-fg">{r.name}</span>, firstDir: 'asc' },
+        { key: 'fielded', label: 'Alineado', title: 'Veces en el once o el banquillo' },
+        { key: 'total', label: 'Puntos', render: (r) => <b className="text-up">{fmt(r.total)}</b> },
+        { key: 'captain', label: 'Extra capitán' },
+        { key: 'bench', label: 'Desde el banquillo', title: 'Puntos de cuando entró desde el banquillo' },
+        { key: 'wasted', label: 'Perdidos', title: 'Puntos que hizo mientras se quedó en el banquillo', render: (r) => <span className={r.wasted ? 'text-down' : 'text-subtle'}>{fmt(r.wasted)}</span> },
+    ];
+
+    const captain = [...stats.players].sort((x, y) => y.captainPoints - x.captainPoints).map((p) => ({ uid: p.uid, name: p.name, value: p.captainPoints }));
+    const bench = stats.players
+        .filter((p) => p.pointsFromBench || p.wastedBenchPoints)
+        .sort((x, y) => (y.pointsFromBench + y.wastedBenchPoints) - (x.pointsFromBench + x.wastedBenchPoints))
+        .map((p) => ({ name: p.name, gained: p.pointsFromBench, wasted: p.wastedBenchPoints }));
+    const positionTotals = stats.pointsByPosition[positionsOf] || {};
+    const positions = POSITION_NAMES.map((pos) => ({ name: pos, value: positionTotals[pos] || 0 }));
+    const value = stats.players.filter((p) => p.teamValue > 0).map((p) => ({ uid: p.uid, name: p.name, x: p.teamValue, y: p.totalPoints }));
+    const barHeight = (n) => Math.max(160, n * 36 + 40);
+    const positionColor = (pos) => {
+        const key = POSITION_COLOR_KEYS[pos];
+        return key === 'blue' ? '#4EA8FF' : chart[key];
+    };
+
+    return (
+        <div className="space-y-5">
+            <StatCard title="Rendimiento de los futbolistas" icon={UserCheck} action={<TeamSelect members={members} value={team} onChange={setTeam} label="Equipo" includeAll="Todos los equipos" />} flush>
+                {performance.length
+                    ? <SortableTable columns={perfColumns} rows={performance} rowKey={(r) => r.id} initialSort={{ key: 'total', dir: 'desc' }} caption="Rendimiento por futbolista" />
+                    : <Empty>Este equipo no tiene alineaciones guardadas.</Empty>}
+            </StatCard>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <StatCard title="Puntos extra del capitán" icon={Star}>
+                    <ResponsiveContainer width="100%" height={barHeight(captain.length)}>
+                        <BarChart layout="vertical" data={captain} margin={{ left: 8, right: 16 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                            <XAxis type="number" tick={chart.tickStyle} />
+                            <YAxis dataKey="name" type="category" width={110} tick={chart.tickStyle} />
+                            <Tooltip {...chart.tooltip} formatter={(v) => `${v} pts`} />
+                            <Bar dataKey="value" name="Puntos extra" radius={[0, 6, 6, 0]}>
+                                {captain.map((row) => <Cell key={row.uid} fill={colors[row.uid]} />)}
+                            </Bar>
                         </BarChart>
                     </ResponsiveContainer>
-                ) : (
-                    <div className="flex items-center justify-center h-full text-muted">
-                        Nadie se ha quedado sin puntuar todavía.
-                    </div>
-                )}
+                </StatCard>
+
+                <StatCard title="Banquillo" icon={Sofa} description="Puntos que entraron desde el banquillo frente a los que se quedaron fuera.">
+                    {bench.length ? (
+                        <ResponsiveContainer width="100%" height={barHeight(bench.length)}>
+                            <BarChart layout="vertical" data={bench} margin={{ left: 8, right: 16 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                                <XAxis type="number" tick={chart.tickStyle} />
+                                <YAxis dataKey="name" type="category" width={110} tick={chart.tickStyle} />
+                                <Tooltip {...chart.tooltip} formatter={(v) => `${v} pts`} />
+                                {chart.legend}
+                                <Bar dataKey="gained" name="Sumaron" stackId="b" fill={chart.up} />
+                                <Bar dataKey="wasted" name="Se perdieron" stackId="b" fill={chart.down} radius={[0, 6, 6, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    ) : <Empty>El banquillo todavía no ha puntuado.</Empty>}
+                </StatCard>
+
+                <StatCard title="Puntos por posición" icon={Shield} action={<TeamSelect members={members} value={positionsOf} onChange={setPositionsOf} label="Equipo" includeAll="Toda la liga" />}>
+                    <ResponsiveContainer width="100%" height={240}>
+                        <BarChart layout="vertical" data={positions} margin={{ left: 8, right: 16 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                            <XAxis type="number" tick={chart.tickStyle} />
+                            <YAxis dataKey="name" type="category" width={110} tick={chart.tickStyle} />
+                            <Tooltip {...chart.tooltip} formatter={(v) => `${fmt(v)} pts`} />
+                            <Bar dataKey="value" name="Puntos" radius={[0, 6, 6, 0]}>
+                                {positions.map((row) => <Cell key={row.name} fill={positionColor(row.name)} />)}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </StatCard>
+
+                <StatCard title="Valor de equipo y puntos" icon={TrendingUp} description="Cada punto es un equipo: más a la derecha, plantilla más cara; más arriba, más puntos.">
+                    {value.length ? (
+                        <ResponsiveContainer width="100%" height={260}>
+                            <ScatterChart margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                                <XAxis type="number" dataKey="x" name="Valor" tickFormatter={(v) => `${fmt(v / 1_000_000, 0)} M`} tick={chart.tickStyle} domain={['auto', 'auto']} />
+                                <YAxis type="number" dataKey="y" name="Puntos" tick={chart.tickStyle} width={44} domain={['auto', 'auto']} />
+                                <ZAxis range={[90, 90]} />
+                                <Tooltip
+                                    {...chart.tooltip}
+                                    cursor={{ strokeDasharray: '3 3' }}
+                                    formatter={(v, name) => (name === 'Valor' ? `${fmt(v / 1_000_000, 1)} M €` : `${fmt(v)} pts`)}
+                                    labelFormatter={() => ''}
+                                />
+                                <Scatter data={value} name="Equipos">
+                                    {value.map((row) => <Cell key={row.uid} fill={colors[row.uid]} />)}
+                                </Scatter>
+                            </ScatterChart>
+                        </ResponsiveContainer>
+                    ) : <Empty>Nadie ha apuntado aún el valor de su equipo.</Empty>}
+                </StatCard>
             </div>
-            </>         
-           )}
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+
+export default function StatsTab({ league, season, seasons, roundsData }) {
+    const { user } = useAuth();
+    const chart = useChart();
+    const [params, setParams] = useSearchParams();
+    const requested = params.get('vista');
+    const view = VIEWS.some((v) => v.id === requested) ? requested : 'resumen';
+    const members = useMemo(() => season?.members || {}, [season?.members]);
+    const rounds = useMemo(() => roundsData || [], [roundsData]);
+    const { lineups, loading: lineupsLoading } = useSeasonLineups(league?.id, season?.id);
+
+    const stats = useMemo(() => computeSeasonStats({ members, rounds, lineups }), [members, rounds, lineups]);
+    const colors = useMemo(() => Object.fromEntries(Object.keys(members).map((uid, i) => [uid, SERIES_COLORS[i % SERIES_COLORS.length]])), [members]);
+    const defaultTeam = members[user?.uid] ? user.uid : Object.keys(members)[0] || '';
+    const hasScores = stats.players.some((p) => p.participations > 0);
+    const hasLineups = Object.keys(lineups).length > 0;
+
+    const setView = (id) => {
+        const next = new URLSearchParams(params);
+        next.set('vista', id);
+        setParams(next, { replace: true });
+    };
+
+    const shared = { stats, members, rounds, colors, chart, defaultTeam };
+
+    return (
+        <div className="space-y-5">
+            <div className="seg" role="tablist" aria-label="Vista de estadísticas">
+                {VIEWS.map((v) => (
+                    <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`seg-item ${view === v.id ? 'seg-item-active' : ''}`}>
+                        {v.label}
+                    </button>
+                ))}
+            </div>
+
+            {view === 'historico' ? (
+                <HistoricalStatsTab league={league} seasons={seasons} />
+            ) : !hasScores ? (
+                <EmptyState
+                    icon={BarChart2}
+                    title="Todavía no hay estadísticas"
+                    description="Aparecerán en cuanto se registren los puntos de la primera jornada."
+                    action={seasons?.length > 1 ? <button type="button" onClick={() => setView('historico')} className="btn-secondary"><History size={16} /> Ver el histórico</button> : null}
+                />
+            ) : view === 'cara-a-cara' ? (
+                <HeadToHeadView {...shared} />
+            ) : view === 'rachas' ? (
+                <StreaksView stats={stats} memberCount={Object.keys(members).length} chart={chart} />
+            ) : view === 'alineaciones' ? (
+                <LineupsView {...shared} loading={lineupsLoading} hasLineups={hasLineups} />
+            ) : (
+                <SummaryView {...shared} />
+            )}
         </div>
     );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { db, auth } from '../config/firebase';
+import { db } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
 import { doc, setDoc, collection, query, onSnapshot, serverTimestamp, updateDoc, arrayUnion } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -91,7 +92,8 @@ const SortableItem = ({ id, member, index, overlay = false }) => {
 };
 
 export default function PorraTab({ league, season, roundsData, userRole }) {
-    const userId = auth.currentUser?.uid;
+    const { user } = useAuth();
+    const userId = user?.uid;
     const isAdmin = userRole === 'admin';
     const now = useNow();
     const members = useMemo(() => season.members || {}, [season.members]);

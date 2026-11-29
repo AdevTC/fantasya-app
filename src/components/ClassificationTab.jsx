@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { auth } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
 import { fetchUsersByIds } from '../services/users';
 import Avatar from './Avatar';
 import EmptyState from './EmptyState';
@@ -54,7 +54,8 @@ function Kpi({ label, value, detail, tone = '' }) {
 }
 
 export default function ClassificationTab({ season, roundsData }) {
-    const userId = auth.currentUser?.uid;
+    const { user } = useAuth();
+    const userId = user?.uid;
     const [mode, setMode] = useState('general');
     const [selectedRound, setSelectedRound] = useState(null);
     const [profiles, setProfiles] = useState({});

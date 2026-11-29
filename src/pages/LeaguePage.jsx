@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { onSnapshot, collection, query, orderBy, where } from 'firebase/firestore';
-import { db, auth } from '../config/firebase';
+import { db } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
 import { ArrowLeft, Settings, BookOpen, Eye, ChevronDown, Trophy } from '../components/icons';
 import { useLeagueData } from '../hooks/useLeagueData';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -67,7 +68,7 @@ export default function LeaguePage() {
         if (bar) bar.scrollLeft = node.offsetLeft - bar.offsetLeft - (bar.clientWidth - node.offsetWidth) / 2;
     }, []);
 
-    const user = auth.currentUser;
+    const { user } = useAuth();
     const seasonParam = searchParams.get('season');
     const selectedSeason = useMemo(() => {
         if (!league || seasons.length === 0) return null;

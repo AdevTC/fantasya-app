@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { doc, updateDoc } from 'firebase/firestore';
 import toast from 'react-hot-toast';
-import { auth, db } from '../config/firebase';
+import { db } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
 import { useLeagueDirectory } from '../hooks/useLeagueDirectory';
 import { refreshLeague } from '../services/leagueDirectory';
@@ -144,8 +144,8 @@ const VIEWS = [
 
 export default function DashboardPage() {
     usePageTitle('Mis ligas');
-    const { profile } = useAuth();
-    const uid = auth.currentUser?.uid;
+    const { user, profile } = useAuth();
+    const uid = user?.uid;
     const [view, setView] = useState('mine');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);

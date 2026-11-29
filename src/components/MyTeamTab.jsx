@@ -1,7 +1,8 @@
 // src/components/MyTeamTab.jsx
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { db, auth } from '../config/firebase';
+import { db } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
 import { doc, updateDoc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Edit, X, Check, Eye, CheckCircle, AlertTriangle, Save, ArrowLeftRight, TrendingUp, TrendingDown, Minus, Calendar, Users, Trophy } from './icons';
 import toast from 'react-hot-toast';
@@ -14,7 +15,8 @@ import LoadingSpinner from './LoadingSpinner';
 import Modal from './Modal';
 
 export default function MyTeamTab({ league, season, roundsData }) {
-    const userId = auth.currentUser?.uid;
+    const { user } = useAuth();
+    const userId = user?.uid;
     const memberData = (season && season.members && season.members[userId]) ? season.members[userId] : null;
     const userRole = memberData?.role;
 

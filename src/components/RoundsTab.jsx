@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { auth } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
 import EmptyState from './EmptyState';
 import { CalendarDays } from './icons';
 
@@ -9,7 +9,8 @@ const fmt1 = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
 /** Resultados de cada jornada. Usa las jornadas que ya carga la pantalla de liga. */
 export default function RoundsTab({ season, roundsData }) {
-    const userId = auth.currentUser?.uid;
+    const { user } = useAuth();
+    const userId = user?.uid;
     const rounds = useMemo(() => [...(roundsData || [])].sort((a, b) => a.roundNumber - b.roundNumber), [roundsData]);
     const [selected, setSelected] = useState(null);
     const round = rounds.find((r) => r.roundNumber === selected) || rounds[rounds.length - 1];
