@@ -5,7 +5,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, Home, Camera, Trash2 } from 'lucide-react';
+import { Save, Home, Camera, Trash2 } from '../components/icons';
 
 export default function EditProfilePage() {
     const { user, profile } = useAuth();
@@ -105,12 +105,12 @@ export default function EditProfilePage() {
     return (
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
              <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200">Editar Perfil</h1>
+                <h1 className="text-3xl font-bold text-fg">Editar Perfil</h1>
                 {profile?.username && (
                     <Link to={`/profile/${profile.username}`} className="text-deep-blue dark:text-blue-400 hover:underline font-semibold">Volver al Perfil</Link>
                 )}
             </div>
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-8">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-8">
                 <form onSubmit={handleProfileUpdate}>
                     <div className="flex flex-col items-center mb-4">
                         <div className="relative">
@@ -143,15 +143,15 @@ export default function EditProfilePage() {
 
 
                     <div className="mb-6">
-                        <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Biografía</label>
+                        <label className="block text-fg text-sm font-bold mb-2">Biografía</label>
                         <textarea
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
-                            className="input h-32 dark:bg-gray-700 dark:border-gray-600"
+                            className="input h-32 dark:bg-surface-2 dark:border-line"
                             placeholder="Cuéntale al mundo un poco sobre ti..."
                             maxLength="150"
                         />
-                        <p className="text-right text-xs text-gray-500 mt-1">{bio.length}/150</p>
+                        <p className="text-right text-xs text-muted mt-1">{bio.length}/150</p>
                     </div>
                     <button type="submit" disabled={loading} className="w-full btn-primary flex items-center justify-center gap-2">
                         <Save size={18} /> {loading ? 'Guardando...' : 'Guardar Cambios'}

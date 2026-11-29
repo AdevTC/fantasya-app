@@ -52,9 +52,9 @@ export default function PlayerAutocomplete({ onPlayerSelect, initialValue = '' }
         <div ref={wrapperRef} className="relative">
             <input type="text" value={inputValue} onChange={handleChange} placeholder={loading ? "Cargando jugadores..." : "Busca por nombre..."} className="input" disabled={loading} />
             {suggestions.length > 0 && (
-                <ul className="absolute z-10 w-full bg-white border border-gray-300 rounded-lg mt-1 max-h-48 overflow-y-auto shadow-lg">
+                <ul className="absolute z-10 w-full bg-surface border border-line rounded-lg mt-1 max-h-48 overflow-y-auto shadow-lg">
                     {suggestions.map((player) => (
-                        <li key={player.id} onClick={() => handleSelectSuggestion(player)} className="px-4 py-2 hover:bg-emerald-50 cursor-pointer">{player.name}</li>
+                        <li key={player.id} onClick={() => handleSelectSuggestion(player)} className="px-4 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer">{player.name}</li>
                     ))}
                 </ul>
             )}

@@ -59,19 +59,19 @@ export default function HallOfFameTab({ league, seasons }) {
     }, [selectedSeason, league.id]);
 
     if (!selectedSeason) {
-        return <div className="text-center p-8 bg-white dark:bg-gray-800/50 rounded-xl">Selecciona una temporada para ver el Salón de la Fama.</div>;
+        return <div className="text-center p-8 bg-surface rounded-xl">Selecciona una temporada para ver el Salón de la Fama.</div>;
     }
 
     return (
-        <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
+        <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-                <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200">Salón de la Fama</h3>
+                <h3 className="text-xl font-bold text-fg">Salón de la Fama</h3>
                 <div className="flex items-center gap-2">
                     <label className="text-sm font-medium">Temporada:</label>
                     <select 
                         value={selectedSeason.id} 
                         onChange={(e) => setSelectedSeason(seasons.find(s => s.id === e.target.value))}
-                        className="input !w-auto !py-1 text-sm dark:bg-gray-700"
+                        className="input !w-auto !py-1 text-sm dark:bg-surface-2"
                     >
                         {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
@@ -81,17 +81,17 @@ export default function HallOfFameTab({ league, seasons }) {
             {loading ? <LoadingSpinner text="Cargando trofeos..." /> : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {achievements.map(trophy => (
-                        <div key={trophy.trophyId} className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 text-center border dark:border-gray-700">
+                        <div key={trophy.trophyId} className="bg-surface-2 rounded-lg p-4 text-center border dark:border-line">
                             <Trophy achievement={{...trophy, seasonName: selectedSeason.name, leagueName: league.name}} />
                             <div className="mt-4">
                                 {trophy.winners.length > 0 ? (
                                     trophy.winners.map((winner, index) => (
                                         <p key={index} className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                            {winner.username} {winner.isPlaceholder && <span className="text-xs text-gray-500">(Sin reclamar)</span>}
+                                            {winner.username} {winner.isPlaceholder && <span className="text-xs text-muted">(Sin reclamar)</span>}
                                         </p>
                                     ))
                                 ) : (
-                                    <p className="font-semibold text-gray-500">Por Determinar</p>
+                                    <p className="font-semibold text-muted">Por Determinar</p>
                                 )}
                             </div>
                         </div>

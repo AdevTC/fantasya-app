@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { db } from '../config/firebase';
 import { doc, updateDoc, arrayUnion, arrayRemove, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import toast from 'react-hot-toast';
-import { Heart, MessageSquare } from 'lucide-react';
+import { Heart, MessageSquare } from './icons';
 import Reply from './Reply';
 
 export default function Comment({ comment, postId }) {
@@ -86,23 +86,23 @@ export default function Comment({ comment, postId }) {
                 />
             </Link>
             <div className="flex-1">
-                <div className="bg-gray-100 dark:bg-gray-700 rounded-lg px-4 py-2">
+                <div className="bg-surface-2 rounded-lg px-4 py-2">
                     <div className="flex items-baseline gap-2">
-                        <Link to={`/profile/${authorUsername}`} className="font-bold text-sm text-gray-800 dark:text-gray-200 hover:underline">
+                        <Link to={`/profile/${authorUsername}`} className="font-bold text-sm text-fg hover:underline">
                             {authorUsername}
                         </Link>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                        <span className="text-xs text-muted">
                             {createdAt ? formatDistanceToNow(createdAt.toDate(), { addSuffix: true, locale: es }) : ''}
                         </span>
                     </div>
-                    <p className="mt-1 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{content}</p>
+                    <p className="mt-1 text-sm text-fg whitespace-pre-wrap">{content}</p>
                 </div>
                 <div className="flex items-center gap-3 mt-1 px-2">
-                     <button onClick={handleLikeComment} className={`flex items-center gap-1 text-xs transition-colors ${isLiked ? 'text-red-500 font-bold' : 'text-gray-500 hover:text-red-500'}`}>
+                     <button onClick={handleLikeComment} className={`flex items-center gap-1 text-xs transition-colors ${isLiked ? 'text-red-500 font-bold' : 'text-muted hover:text-red-500'}`}>
                         <Heart size={12} fill={isLiked ? 'currentColor' : 'none'} />
                         <span>{likes.length}</span>
                     </button>
-                    <button onClick={() => setShowReplyInput(!showReplyInput)} className="text-xs text-gray-500 hover:text-blue-500 font-semibold">
+                    <button onClick={() => setShowReplyInput(!showReplyInput)} className="text-xs text-muted hover:text-blue-500 font-semibold">
                         Responder
                     </button>
                 </div>
@@ -118,7 +118,7 @@ export default function Comment({ comment, postId }) {
                             type="text"
                             value={replyContent}
                             onChange={e => setReplyContent(e.target.value)}
-                            className="input flex-1 !py-1 !px-2 text-sm dark:bg-gray-600"
+                            className="input flex-1 !py-1 !px-2 text-sm dark:bg-surface-3"
                             placeholder="Escribe una respuesta..."
                             maxLength="1000"
                         />
@@ -126,7 +126,7 @@ export default function Comment({ comment, postId }) {
                 )}
 
                 {replies.length > 0 && (
-                    <div className="mt-3 space-y-3 pl-6 border-l-2 dark:border-gray-700">
+                    <div className="mt-3 space-y-3 pl-6 border-l-2 dark:border-line">
                         {replies.map(reply => <Reply key={reply.id} reply={reply}/>)}
                     </div>
                 )}

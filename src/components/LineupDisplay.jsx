@@ -74,10 +74,10 @@ export default function LineupDisplay({
     };
     
     return (
-        <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-2 sm:p-6">
+        <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-2 sm:p-6">
             <div className="flex flex-col sm:flex-row flex-wrap justify-between items-center mb-6 gap-4">
                 <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-gray-700 dark:text-gray-300">Jornada:</label><select 
+                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-fg">Jornada:</label><select 
     value={selectedRound} 
     onChange={(e) => onRoundChange(Number(e.target.value))} 
     className="input !w-auto !py-1" 
@@ -87,11 +87,11 @@ export default function LineupDisplay({
         <option key={r} value={r}>{r}</option>
     )}
 </select></div>
-                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-gray-700 dark:text-gray-300">Formación:</label><select value={lineupData?.formation || '4-4-2'} onChange={(e) => handleFormationChange(e.target.value)} className="input !w-auto !py-1" disabled={!isEditable}>{formations.map(f => <option key={f} value={f}>{f}</option>)}</select></div>
+                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-fg">Formación:</label><select value={lineupData?.formation || '4-4-2'} onChange={(e) => handleFormationChange(e.target.value)} className="input !w-auto !py-1" disabled={!isEditable}>{formations.map(f => <option key={f} value={f}>{f}</option>)}</select></div>
                 </div>
             </div>
             <div className="mb-4">
-                <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">Entrenador</h4>
+                <h4 className="text-md font-semibold text-fg mb-2 pl-2">Entrenador</h4>
                 <div className="relative h-24 bg-gradient-to-b from-emerald-600 to-emerald-700 rounded-lg flex items-center justify-center p-2">
                     <PlayerSlot 
                         player={lineupData?.coach || null} 
@@ -106,14 +106,14 @@ export default function LineupDisplay({
             </div>
 
             <div className="mt-6">
-                 <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">11 de la Jornada</h4>
+                 <h4 className="text-md font-semibold text-fg mb-2 pl-2">11 de la Jornada</h4>
                  <div className="overflow-x-auto">
                     <FootballPitch formationLayout={formationLayouts[lineupData?.formation || '4-4-2']} lineup={lineupData?.players || {}} onSlotClick={onSlotClick} onSetCaptain={onSetCaptain} captainSlot={captainSlot} isEditable={isEditable}/>
                  </div>
             </div>
 
              <div className="mt-6">
-                <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">Banquillo</h4>
+                <h4 className="text-md font-semibold text-fg mb-2 pl-2">Banquillo</h4>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gradient-to-b from-gray-700 to-gray-800 rounded-lg p-4">
                     <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">POR</span><PlayerSlot player={lineupData?.bench?.GK} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-GK')} onToggleActive={() => onToggleActive('bench-GK')} onSetCaptain={() => onSetCaptain('bench-GK')} isCaptain={captainSlot === 'bench-GK'} /></div>
                     <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">DEF</span><PlayerSlot player={lineupData?.bench?.DF} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-DF')} onToggleActive={() => onToggleActive('bench-DF')} onSetCaptain={() => onSetCaptain('bench-DF')} isCaptain={captainSlot === 'bench-DF'} /></div>

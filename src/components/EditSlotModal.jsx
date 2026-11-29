@@ -68,8 +68,8 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
 
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg">
-                <h3 className="text-2xl font-bold text-gray-800 mb-6">Añadir / Editar Jugador</h3>
+            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg">
+                <h3 className="text-2xl font-bold text-fg mb-6">Añadir / Editar Jugador</h3>
                 <div className="space-y-4">
                     <div><label className="label">1. Buscar Jugador</label><PlayerAutocomplete onPlayerSelect={handlePlayerSelected} initialValue={initialData?.name}/></div>
                     {selectedPlayer && (

@@ -112,12 +112,12 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-md shadow-lg">
-        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-gray-800">Unirse a una Temporada</h3><button onClick={onClose} className="text-gray-500 hover:text-gray-700">&times;</button></div>
+      <div className="bg-surface rounded-2xl p-8 w-full max-w-md shadow-lg">
+        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-fg">Unirse a una Temporada</h3><button onClick={onClose} className="text-muted hover:text-fg">&times;</button></div>
 
         {step === 1 && (
           <form onSubmit={handleFindLeague} className="space-y-4">
-            <div><label className="block text-gray-700 text-sm font-bold mb-2">Código de Invitación de Temporada</label><input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="input uppercase" placeholder="CÓDIGO" /></div>
+            <div><label className="block text-fg text-sm font-bold mb-2">Código de Invitación de Temporada</label><input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="input uppercase" placeholder="CÓDIGO" /></div>
             {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
             <div className="flex justify-end gap-4 pt-2"><button type="button" onClick={onClose} className="btn-secondary">Cancelar</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Buscando...' : 'Siguiente'}</button></div>
           </form>
@@ -125,7 +125,7 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
 
         {step === 2 && leagueToJoin && seasonToJoin && (
           <form onSubmit={handleJoinLeague} className="space-y-4">
-            <h4 className="font-semibold text-lg text-center">Te estás uniendo a: <span className="text-emerald-600">{leagueToJoin.name} - {seasonToJoin.name}</span></h4>
+            <h4 className="font-semibold text-lg text-center">Te estás uniendo a: <span className="text-emerald-600 dark:text-emerald-400">{leagueToJoin.name} - {seasonToJoin.name}</span></h4>
 
             {unclaimedTeams.length > 0 && (
               <div className="space-y-2">

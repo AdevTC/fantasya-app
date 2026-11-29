@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { signOut } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { useTheme } from '../context/ThemeContext';
-import { Moon, Sun, LogOut } from 'lucide-react';
+import { Moon, Sun, LogOut } from './icons';
 
 export default function Layout() {
     const { user } = useAuth();
@@ -23,30 +23,30 @@ export default function Layout() {
     }
 
     return (
-        <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="flex h-screen bg-canvas">
             <SideNavBar />
             
             <div className="flex-1 flex flex-col overflow-hidden relative">
                 
                 {/* --- BARRA SUPERIOR MÓVIL (SIEMPRE FIJA) --- */}
                 <header 
-                    className="md:hidden fixed top-0 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-b dark:border-gray-700 h-16 flex justify-between items-center px-4 z-20"
+                    className="md:hidden fixed top-0 w-full bg-surface/80 backdrop-blur-sm border-b dark:border-line h-16 flex justify-between items-center px-4 z-20"
                 >
                     <Link to="/dashboard" className="flex items-center gap-2">
                         <img src="/logoFantasya_v0.png" alt="Fantasya Logo" className="w-8 h-8" />
-                        <h1 className="text-xl font-bold text-gray-800 dark:text-gray-200">Fantasya</h1>
+                        <h1 className="text-xl font-bold text-fg">Fantasya</h1>
                     </Link>
                     <div className="flex items-center gap-2">
                         <button 
                             onClick={toggleTheme} 
-                            className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="p-2 rounded-full text-muted hover:bg-surface-2"
                             title={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}
                         >
                             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
                         </button>
                         <button 
                             onClick={handleLogout} 
-                            className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="p-2 rounded-full text-muted hover:bg-surface-2"
                             title="Cerrar Sesión"
                         >
                             <LogOut size={20} />

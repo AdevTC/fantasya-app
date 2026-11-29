@@ -4,7 +4,7 @@ import { db } from '../config/firebase';
 import toast from 'react-hot-toast';
 import { v4 as uuidv4 } from 'uuid';
 import LoadingSpinner from './LoadingSpinner';
-import { Calendar, List, Award, UserCheck } from 'lucide-react';
+import { Calendar, List, Award, UserCheck } from './icons';
 import JoinRequestCard from './JoinRequestCard';
 import { reviewJoinRequest } from '../services/league-api';
 import { unlinkUserFromTeam } from '../services/admin-api';
@@ -300,16 +300,16 @@ export default function AdminTab({ league, season }) {
         <div className="space-y-6">
             {/* JOIN REQUESTS SECTION */}
             {joinRequests.length > 0 && (
-                <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-4 sm:p-6">
+                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-4 sm:p-6">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg">
                             <UserCheck className="text-emerald-600 dark:text-emerald-400" size={24} />
                         </div>
                         <div>
-                            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                            <h3 className="text-lg font-semibold text-fg">
                                 Solicitudes Pendientes
                             </h3>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                            <p className="text-sm text-muted">
                                 {joinRequests.length} {joinRequests.length === 1 ? 'usuario quiere' : 'usuarios quieren'} unirse a la temporada
                             </p>
                         </div>
@@ -335,29 +335,29 @@ export default function AdminTab({ league, season }) {
             )}
 
             {/* SCORE MANAGEMENT SECTION */}
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-4 sm:p-6">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-4 sm:p-6">
                 <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Gestión de Puntuaciones</h3>
+                    <h3 className="text-lg font-semibold text-fg">Gestión de Puntuaciones</h3>
                     <div className="flex items-center gap-2">
-                        <button onClick={() => setViewMode('single')} className={`p-2 rounded-md ${viewMode === 'single' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`} title="Vista de Jornada Única"><List size={20} /></button>
-                        <button onClick={() => setViewMode('grid')} className={`p-2 rounded-md ${viewMode === 'grid' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`} title="Vista de Calendario Completo"><Calendar size={20} /></button>
+                        <button onClick={() => setViewMode('single')} className={`p-2 rounded-md ${viewMode === 'single' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400' : 'text-muted hover:bg-surface-2'}`} title="Vista de Jornada Única"><List size={20} /></button>
+                        <button onClick={() => setViewMode('grid')} className={`p-2 rounded-md ${viewMode === 'grid' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400' : 'text-muted hover:bg-surface-2'}`} title="Vista de Calendario Completo"><Calendar size={20} /></button>
                     </div>
                 </div>
 
                 {viewMode === 'single' ? (
                     <div>
-                        <div className="mb-6"><label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Seleccionar Jornada a Editar</label><input type="number" value={round} onChange={(e) => setRound(Number(e.target.value))} className="input dark:bg-gray-700 dark:border-gray-600 !w-32" min="1" /></div>
+                        <div className="mb-6"><label className="block text-sm font-medium text-fg mb-2">Seleccionar Jornada a Editar</label><input type="number" value={round} onChange={(e) => setRound(Number(e.target.value))} className="input dark:bg-surface-2 dark:border-line !w-32" min="1" /></div>
                         <div className="space-y-4">
-                            <h4 className="font-semibold text-gray-800 dark:text-gray-200">Puntuaciones de la Jornada {round}</h4>
+                            <h4 className="font-semibold text-fg">Puntuaciones de la Jornada {round}</h4>
                             {Object.keys(members).map(uid => (
                                 <div key={uid} className="flex items-center justify-between">
-                                    <span className="text-gray-700 dark:text-gray-300">{members[uid].teamName}</span>
+                                    <span className="text-fg">{members[uid].teamName}</span>
                                     <input 
                                         type="text"
                                         placeholder="--"
                                         value={scores[round]?.[uid] ?? ''} 
                                         onChange={(e) => handleScoreChange(round, uid, e.target.value)} 
-                                        className="input dark:bg-gray-700 dark:border-gray-600 !w-24 text-center"
+                                        className="input dark:bg-surface-2 dark:border-line !w-24 text-center"
                                     />
                                 </div>
                             ))}
@@ -365,19 +365,19 @@ export default function AdminTab({ league, season }) {
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        <div><label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nº Total de Jornadas en la Temporada</label><input type="number" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))} className="input dark:bg-gray-700 dark:border-gray-600 !w-32" min="1" max="50"/></div>
-                        <div className="overflow-x-auto border dark:border-gray-700 rounded-lg">
+                        <div><label className="block text-sm font-medium text-fg mb-2">Nº Total de Jornadas en la Temporada</label><input type="number" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))} className="input dark:bg-surface-2 dark:border-line !w-32" min="1" max="50"/></div>
+                        <div className="overflow-x-auto border dark:border-line rounded-lg">
                             <table className="min-w-full text-sm text-center">
-                                <thead className="bg-gray-50 dark:bg-gray-800">
+                                <thead className="bg-surface-2">
                                     <tr>
-                                        <th className="p-2 text-left sticky left-0 bg-gray-50 dark:bg-gray-800 font-semibold text-gray-600 dark:text-gray-300 z-10 w-48">Jugador</th>
-                                        {Array.from({ length: totalRounds }, (_, i) => i + 1).map(r => (<th key={r} className="p-2 font-semibold text-gray-600 dark:text-gray-300 min-w-[5rem]">{r}</th>))}
+                                        <th className="p-2 text-left sticky left-0 bg-surface-2 font-semibold text-muted z-10 w-48">Jugador</th>
+                                        {Array.from({ length: totalRounds }, (_, i) => i + 1).map(r => (<th key={r} className="p-2 font-semibold text-muted min-w-[5rem]">{r}</th>))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                                <tbody className="divide-y divide-line">
                                     {Object.entries(members).map(([uid, member]) => (
-                                        <tr key={uid} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                            <td className="p-2 text-left sticky left-0 bg-white dark:bg-gray-700/80 backdrop-blur-sm font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap z-10">{member.teamName}</td>
+                                        <tr key={uid} className="hover:bg-surface-2">
+                                            <td className="p-2 text-left sticky left-0 bg-surface backdrop-blur-sm font-semibold text-fg whitespace-nowrap z-10">{member.teamName}</td>
                                             {Array.from({ length: totalRounds }, (_, i) => i + 1).map(r => (
                                                 <td key={r} className="p-0">
                                                     <input
@@ -385,7 +385,7 @@ export default function AdminTab({ league, season }) {
                                                         placeholder="-"
                                                         value={scores[r]?.[uid] ?? ''}
                                                         onChange={(e) => handleScoreChange(r, uid, e.target.value)}
-                                                        className="w-full h-full p-1 text-center bg-transparent dark:text-white border-none focus:outline-none focus:bg-emerald-50 dark:focus:bg-emerald-900/50 rounded-sm"
+                                                        className="w-full h-full p-1 text-center bg-transparent dark:text-fg border-none focus:outline-none focus:bg-emerald-50 dark:focus:bg-emerald-900/50 rounded-sm"
                                                     />
                                                 </td>
                                             ))}
@@ -396,25 +396,25 @@ export default function AdminTab({ league, season }) {
                         </div>
                     </div>
                 )}
-                <div className="mt-8 pt-4 border-t dark:border-gray-700 flex justify-end">
+                <div className="mt-8 pt-4 border-t dark:border-line flex justify-end">
                     <button onClick={handleSaveScores} disabled={loading} className="btn-primary disabled:opacity-50">
                         {loading ? 'Guardando...' : 'Guardar y Recalcular Puntos'}
                     </button>
                 </div>
             </div>
             
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Añadir Participantes (sin registro)</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Añade equipos a la temporada. Podrán reclamarlos al unirse con el código de invitación.</p>
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                <h3 className="text-lg font-semibold text-fg mb-4">Añadir Participantes (sin registro)</h3>
+                <p className="text-sm text-muted mb-4">Añade equipos a la temporada. Podrán reclamarlos al unirse con el código de invitación.</p>
                 <div className="flex flex-col sm:flex-row gap-4">
-                    <input type="text" value={newTeamName} onChange={(e) => setNewTeamName(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 flex-grow" placeholder="Nombre del nuevo equipo"/>
+                    <input type="text" value={newTeamName} onChange={(e) => setNewTeamName(e.target.value)} className="input dark:bg-surface-2 dark:border-line flex-grow" placeholder="Nombre del nuevo equipo"/>
                     <button onClick={handleAddGhostTeam} disabled={loading} className="btn-primary whitespace-nowrap">{loading ? 'Añadiendo...' : 'Añadir Equipo'}</button>
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Gestión de Miembros</h3>
-                <div className="space-y-3">{Object.entries(members).map(([uid, member]) => (<div key={uid} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg gap-2"><div><p className="font-semibold text-gray-800 dark:text-gray-200">{member.teamName} {member.isPlaceholder && <span className="text-xs font-bold text-gray-500 dark:text-gray-400">(Sin reclamar)</span>}</p><p className={`text-sm font-bold ${member.role === 'admin' ? 'text-emerald-600' : 'text-gray-500 dark:text-gray-400'}`}>{uid === league.ownerId ? 'Propietario' : member.role === 'admin' ? 'Admin' : 'Miembro'}</p></div>
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                <h3 className="text-lg font-semibold text-fg mb-4">Gestión de Miembros</h3>
+                <div className="space-y-3">{Object.entries(members).map(([uid, member]) => (<div key={uid} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 bg-surface-2 rounded-lg gap-2"><div><p className="font-semibold text-fg">{member.teamName} {member.isPlaceholder && <span className="text-xs font-bold text-muted">(Sin reclamar)</span>}</p><p className={`text-sm font-bold ${member.role === 'admin' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted'}`}>{uid === league.ownerId ? 'Propietario' : member.role === 'admin' ? 'Admin' : 'Miembro'}</p></div>
                     <div className="flex gap-2 self-end sm:self-center">
                         {uid !== league.ownerId && ( <>
                             {member.isPlaceholder ? ( 
@@ -434,9 +434,9 @@ export default function AdminTab({ league, season }) {
                 </div>))}</div>
             </div>
             
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2 flex items-center gap-2"><Award /> Fin de Temporada</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                <h3 className="text-lg font-semibold text-fg mb-2 flex items-center gap-2"><Award /> Fin de Temporada</h3>
+                <p className="text-sm text-muted mb-4">
                     Para otorgar los trofeos, ve a los <span className="font-bold">Ajustes de la Liga</span> y cambia el estado de la temporada a <span className="font-bold">"Finalizada"</span>. Los trofeos se calcularán y asignarán automáticamente.
                 </p>
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-blue-800 dark:text-blue-300">

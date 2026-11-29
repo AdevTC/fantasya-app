@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, BookOpen, Trophy, Info, Calendar, Shield } from 'lucide-react';
+import { X, BookOpen, Trophy, Info, Calendar, Shield } from './icons';
 
 export default function LeagueSummaryModal({ isOpen, onClose, league, season }) {
     if (!isOpen || !league || !season) return null;
@@ -27,20 +27,20 @@ export default function LeagueSummaryModal({ isOpen, onClose, league, season }) 
                 <div className="p-8 overflow-y-auto custom-scrollbar">
                     <div className="flex justify-between items-start mb-6">
                         <div>
-                            <h3 className="text-3xl font-bold text-gray-800 dark:text-gray-200">{league.name}</h3>
+                            <h3 className="text-3xl font-bold text-fg">{league.name}</h3>
                             <p className="text-lg font-semibold text-emerald-500">{season.seasonName}</p>
                         </div>
-                        <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+                        <button onClick={onClose} className="text-muted hover:text-fg transition-colors">
                             <X size={24} />
                         </button>
                     </div>
 
-                    <div className="flex flex-wrap gap-4 mb-6 text-sm text-gray-600 dark:text-gray-400">
-                        <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full">
+                    <div className="flex flex-wrap gap-4 mb-6 text-sm text-muted">
+                        <div className="flex items-center gap-2 bg-surface-2 px-3 py-1.5 rounded-full">
                             <Calendar size={16} />
                             <span>Creada el {formattedDate}</span>
                         </div>
-                        <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full">
+                        <div className="flex items-center gap-2 bg-surface-2 px-3 py-1.5 rounded-full">
                             <Shield size={16} className="text-emerald-500" />
                             <span>Admin: <span className="font-bold">{ownerMember.username}</span></span>
                         </div>
@@ -48,27 +48,27 @@ export default function LeagueSummaryModal({ isOpen, onClose, league, season }) 
 
                     <div className="space-y-6">
                         <div>
-                            <h4 className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2 mb-2"><Info size={20} /> Descripción</h4>
-                            <p className="text-gray-600 dark:text-gray-400 whitespace-pre-wrap pl-8">
+                            <h4 className="font-bold text-fg flex items-center gap-2 mb-2"><Info size={20} /> Descripción</h4>
+                            <p className="text-muted whitespace-pre-wrap pl-8">
                                 {season.description || "El administrador aún no ha añadido una descripción para esta temporada."}
                             </p>
                         </div>
                         <div>
-                            <h4 className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2 mb-2"><Trophy size={20} /> Premios</h4>
-                            <p className="text-gray-600 dark:text-gray-400 whitespace-pre-wrap pl-8">
+                            <h4 className="font-bold text-fg flex items-center gap-2 mb-2"><Trophy size={20} /> Premios</h4>
+                            <p className="text-muted whitespace-pre-wrap pl-8">
                                 {season.prizes || "El administrador todavía no ha especificado los premios de esta temporada."}
                             </p>
                         </div>
                         <div>
-                            <h4 className="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2 mb-2"><BookOpen size={20} /> Reglas de la Liga</h4>
-                            <p className="text-gray-600 dark:text-gray-400 whitespace-pre-wrap pl-8">
+                            <h4 className="font-bold text-fg flex items-center gap-2 mb-2"><BookOpen size={20} /> Reglas de la Liga</h4>
+                            <p className="text-muted whitespace-pre-wrap pl-8">
                                 {league.rules || "El administrador todavía no ha establecido las reglas para esta liga."}
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex-shrink-0 flex justify-end p-6 border-t dark:border-gray-700">
+                <div className="flex-shrink-0 flex justify-end p-6 border-t dark:border-line">
                     <button onClick={onClose} className="btn-primary">
                         Cerrar
                     </button>

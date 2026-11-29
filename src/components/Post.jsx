@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Heart, MessageCircle, Trash2, Bookmark } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Bookmark } from './icons';
 import { useAuth } from '../hooks/useAuth';
 import { db, storage } from '../config/firebase';
 import { doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, onSnapshot, query } from 'firebase/firestore';
@@ -83,15 +83,15 @@ export default function Post({ post }) {
                 <div className="flex-1">
                     <div className="flex justify-between items-start">
                         <div>
-                            <Link to={`/profile/${authorUsername}`} className="font-bold text-gray-800 dark:text-gray-200 hover:underline">
+                            <Link to={`/profile/${authorUsername}`} className="font-bold text-fg hover:underline">
                                 {authorUsername}
                             </Link>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                            <p className="text-xs text-muted">
                                 {createdAt ? formatDistanceToNow(createdAt.toDate(), { addSuffix: true, locale: es }) : 'hace un momento'}
                             </p>
                         </div>
                         {canDelete && (
-                            <button onClick={handleDelete} className="text-gray-400 hover:text-red-500 p-1">
+                            <button onClick={handleDelete} className="text-subtle hover:text-red-500 p-1">
                                 <Trash2 size={16} />
                             </button>
                         )}
@@ -101,10 +101,10 @@ export default function Post({ post }) {
 
             {/* -- CUERPO DEL POST -- */}
             <div className="pl-16 flex flex-col gap-4">
-                {content && <p className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{content}</p>}
+                {content && <p className="text-fg whitespace-pre-wrap">{content}</p>}
                 
                 {imageURL && (
-                    <img src={imageURL} alt="Contenido de la publicación" className="rounded-lg max-h-[500px] w-full object-cover border dark:border-gray-700/50" />
+                    <img src={imageURL} alt="Contenido de la publicación" className="rounded-lg max-h-[500px] w-full object-cover border dark:border-line/50" />
                 )}
 
                 {tags && tags.length > 0 && (
@@ -119,18 +119,18 @@ export default function Post({ post }) {
             </div>
 
             {/* -- ACCIONES DEL POST -- */}
-            <div className="pl-16 flex items-center justify-between mt-2 pt-4 border-t border-gray-200 dark:border-gray-700/50">
+            <div className="pl-16 flex items-center justify-between mt-2 pt-4 border-t border-line">
                 <div className="flex items-center gap-2">
-                    <button onClick={handleLike} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isLiked ? 'text-red-500 bg-red-100 dark:bg-red-900/30' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
+                    <button onClick={handleLike} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isLiked ? 'text-red-500 bg-red-100 dark:bg-red-900/30' : 'text-muted hover:bg-surface-2'}`}>
                         <Heart size={20} fill={isLiked ? 'currentColor' : 'none'} />
                         <span className="text-sm font-semibold">{likes.length}</span>
                     </button>
-                    <button onClick={() => setShowComments(!showComments)} className="flex items-center gap-1.5 p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                    <button onClick={() => setShowComments(!showComments)} className="flex items-center gap-1.5 p-2 rounded-lg text-muted hover:bg-surface-2 transition-colors">
                         <MessageCircle size={20} />
                         <span className="text-sm font-semibold">{commentCount}</span>
                     </button>
                 </div>
-                <button onClick={handleSave} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isSaved ? 'text-yellow-500 bg-yellow-100 dark:bg-yellow-900/30' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
+                <button onClick={handleSave} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isSaved ? 'text-yellow-500 bg-yellow-100 dark:bg-yellow-900/30' : 'text-muted hover:bg-surface-2'}`}>
                     <Bookmark size={20} fill={isSaved ? 'currentColor' : 'none'}/>
                 </button>
             </div>

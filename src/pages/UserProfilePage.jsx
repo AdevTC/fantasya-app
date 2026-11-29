@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, orderBy, doc, updateDoc, runTransaction, arrayUnion, arrayRemove, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { Mail, Trophy, Star, Edit, Pin, BarChart2, Calendar, Award as PodiumIcon, UserPlus, UserCheck, MessageSquare, Shield, HelpCircle, Flame } from 'lucide-react';
+import { Mail, Trophy, Star, Edit, Pin, BarChart2, Calendar, Award as PodiumIcon, UserPlus, UserCheck, MessageSquare, Shield, HelpCircle, Flame } from '../components/icons';
 import LoadingSpinner from '../components/LoadingSpinner';
 import TrophyComponent from '../components/Trophy';
 import FeatBadge from '../components/FeatBadge';
@@ -15,37 +15,37 @@ import FollowListModal from '../components/FollowListModal';
 import { createOrGetChat } from '../services/admin-api';
 
 const CareerStatCard = ({ icon, value, label }) => (
-    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg text-center">
+    <div className="bg-surface-2 p-4 rounded-lg text-center">
         <div className="text-emerald-500 mx-auto w-fit">{icon}</div>
-        <p className="text-2xl font-bold text-gray-800 dark:text-gray-200 mt-1">{value}</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
+        <p className="text-2xl font-bold text-fg mt-1">{value}</p>
+        <p className="text-xs text-muted">{label}</p>
     </div>
 );
 
 const SeasonSummaryCard = ({ season }) => {
     return (
-        <Link to={`/league/${season.leagueId}?season=${season.seasonId}`} className="block bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-emerald-500 transition-all">
+        <Link to={`/league/${season.leagueId}?season=${season.seasonId}`} className="block bg-surface rounded-xl shadow-sm border border-line p-6 hover:shadow-md hover:border-emerald-500 transition-all">
             <div className="flex justify-between items-start">
                 <div>
-                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200">{season.leagueName}</h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Temporada: <span className="font-semibold text-gray-600 dark:text-gray-300">{season.seasonName}</span></p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Tu nombre de equipo: <span className="font-semibold text-vibrant-purple">{season.userTeamName}</span></p>
+                    <h3 className="text-xl font-bold text-fg">{season.leagueName}</h3>
+                    <p className="text-sm text-muted">Temporada: <span className="font-semibold text-muted">{season.seasonName}</span></p>
+                    <p className="text-sm text-muted">Tu nombre de equipo: <span className="font-semibold text-vibrant-purple">{season.userTeamName}</span></p>
                 </div>
-                <span className="bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-sm font-semibold">{Object.keys(season.members).length} Participantes</span>
+                <span className="bg-surface-2 px-3 py-1 rounded-full text-sm font-semibold">{Object.keys(season.members).length} Participantes</span>
             </div>
-            <div className="grid grid-cols-2 gap-4 mt-4 border-t dark:border-gray-600 pt-4">
+            <div className="grid grid-cols-2 gap-4 mt-4 border-t dark:border-line pt-4">
                 <div className="flex items-center gap-2">
                     <Trophy size={18} className="text-yellow-500" />
                     <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Posición</p>
-                        <p className="font-bold text-gray-800 dark:text-gray-200">{season.userRank}º</p>
+                        <p className="text-xs text-muted">Posición</p>
+                        <p className="font-bold text-fg">{season.userRank}º</p>
                     </div>
                 </div>
                  <div className="flex items-center gap-2">
                     <Star size={18} className="text-blue-500" />
                     <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Puntos Totales</p>
-                        <p className="font-bold text-gray-800 dark:text-gray-200">{season.userTotalPoints}</p>
+                        <p className="text-xs text-muted">Puntos Totales</p>
+                        <p className="font-bold text-fg">{season.userTotalPoints}</p>
                     </div>
                 </div>
             </div>
@@ -305,7 +305,7 @@ export default function UserProfilePage() {
     };
 
     if (loading || !profile) return <LoadingSpinner fullScreen text="Cargando perfil..." />;
-    if (error) return <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center text-red-500">{error}</div>;
+    if (error) return <div className="min-h-screen bg-canvas flex items-center justify-center text-red-500">{error}</div>;
 
     const currentLevel = Math.floor((profile.xp || 0) / 1000);
     const xpForNextLevel = (profile.xp || 0) % 1000;
@@ -333,31 +333,31 @@ export default function UserProfilePage() {
                                     alt="Foto de perfil"
                                     className="w-24 h-24 rounded-full object-cover border-4 border-emerald-400"
                                 />
-                                <div className="absolute -bottom-2 -right-2 bg-gray-800 text-white text-xs font-bold rounded-full h-8 w-8 flex items-center justify-center border-2 border-white dark:border-gray-800" title={`Nivel ${currentLevel}`}>
+                                <div className="absolute -bottom-2 -right-2 bg-gray-800 text-white text-xs font-bold rounded-full h-8 w-8 flex items-center justify-center border-2 border-white" title={`Nivel ${currentLevel}`}>
                                     {currentLevel}
                                 </div>
                             </div>
                             <div className="flex-1 text-center sm:text-left">
-                                <h1 className="text-4xl font-bold text-gray-800 dark:text-gray-200">{profile.username}</h1>
-                                {profile.bio && <p className="mt-2 text-gray-600 dark:text-gray-300">{profile.bio}</p>}
+                                <h1 className="text-4xl font-bold text-fg">{profile.username}</h1>
+                                {profile.bio && <p className="mt-2 text-muted">{profile.bio}</p>}
                                 <div className="flex items-center gap-6 mt-4 justify-center sm:justify-start">
-                                    <button onClick={openFollowersModal} className="text-center hover:bg-gray-100 dark:hover:bg-gray-700/50 p-2 rounded-lg">
+                                    <button onClick={openFollowersModal} className="text-center hover:bg-surface-2 p-2 rounded-lg">
                                         <p className="font-bold text-lg">{followersCount}</p>
-                                        <p className="text-sm text-gray-500">Seguidores</p>
+                                        <p className="text-sm text-muted">Seguidores</p>
                                     </button>
-                                    <button onClick={openFollowingModal} className="text-center hover:bg-gray-100 dark:hover:bg-gray-700/50 p-2 rounded-lg">
+                                    <button onClick={openFollowingModal} className="text-center hover:bg-surface-2 p-2 rounded-lg">
                                         <p className="font-bold text-lg">{followingCount}</p>
-                                        <p className="text-sm text-gray-500">Siguiendo</p>
+                                        <p className="text-sm text-muted">Siguiendo</p>
                                     </button>
                                 </div>
                                 <div className="mt-4">
-                                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 relative">
+                                    <div className="w-full bg-surface-3 rounded-full h-2.5 relative">
                                         <div className="bg-emerald-500 h-2.5 rounded-full" style={{ width: `${xpPercentage}%` }}></div>
                                         <button onClick={() => setIsXPModalOpen(true)} className="absolute -top-1 -right-1" title="¿Cómo gano XP?">
-                                            <HelpCircle size={16} className="text-gray-400 hover:text-emerald-500" />
+                                            <HelpCircle size={16} className="text-subtle hover:text-emerald-500" />
                                         </button>
                                     </div>
-                                    <p className="text-xs text-right text-gray-500 mt-1">{xpForNextLevel} / 1000 XP para el siguiente nivel</p>
+                                    <p className="text-xs text-right text-muted mt-1">{xpForNextLevel} / 1000 XP para el siguiente nivel</p>
                                 </div>
                             </div>
                             <div className="flex flex-col items-center sm:items-end gap-2 w-full sm:w-auto">
@@ -382,7 +382,7 @@ export default function UserProfilePage() {
                     
                     {careerStats && (
                         <div className="bento-card p-8 mb-8">
-                            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Estadísticas de Carrera</h2>
+                            <h2 className="text-2xl font-bold text-fg mb-6">Estadísticas de Carrera</h2>
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                                 <CareerStatCard icon={<Trophy size={24}/>} value={careerStats.seasonsPlayed} label="Temporadas Jugadas"/>
                                 <CareerStatCard icon={<Calendar size={24}/>} value={careerStats.roundsPlayed} label="Jornadas Jugadas"/>
@@ -395,12 +395,12 @@ export default function UserProfilePage() {
 
                     {profile.pinnedTrophies && profile.pinnedTrophies.length > 0 && (
                         <div className="bento-card border-2 border-yellow-400 dark:border-yellow-500 p-8 mb-8">
-                            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4 text-center">Logros Destacados</h2>
+                            <h2 className="text-xl font-bold text-fg mb-4 text-center">Logros Destacados</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                                 {profile.pinnedTrophies.map((trophy, index) => (
                                     <div key={index} className="flex flex-col items-center gap-2">
                                         <TrophyComponent achievement={trophy} count={1} onInfoClick={() => handleTrophyInfoClick({ ...trophy, wins: [trophy] })} />
-                                        <p className="text-center text-xs italic text-gray-500">{trophy.leagueName} - {trophy.seasonName}</p>
+                                        <p className="text-center text-xs italic text-muted">{trophy.leagueName} - {trophy.seasonName}</p>
                                     </div>
                                 ))}
                             </div>
@@ -409,7 +409,7 @@ export default function UserProfilePage() {
 
                     {achievements.length > 0 && (
                         <div className="bento-card p-8 mb-8">
-                            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Palmarés</h2>
+                            <h2 className="text-2xl font-bold text-fg mb-6">Palmarés</h2>
                             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-6">
                                 {achievements.map((ach, index) => (
                                     <div key={index} className="relative">
@@ -422,7 +422,7 @@ export default function UserProfilePage() {
                                             <button 
                                                 onClick={() => handlePinTrophy(ach.wins[0])}
                                                 title="Fijar logro"
-                                                className={`absolute -top-2 -left-2 p-1.5 rounded-full transition-colors ${(profile.pinnedTrophies || []).some(p => `${p.trophyId}_${p.seasonName}` === `${ach.wins[0].trophyId}_${ach.wins[0].seasonName}`) ? 'bg-yellow-400 text-white' : 'bg-gray-200 dark:bg-gray-700 hover:bg-yellow-400 dark:hover:bg-yellow-600'}`}
+                                                className={`absolute -top-2 -left-2 p-1.5 rounded-full transition-colors ${(profile.pinnedTrophies || []).some(p => `${p.trophyId}_${p.seasonName}` === `${ach.wins[0].trophyId}_${ach.wins[0].seasonName}`) ? 'bg-yellow-400 text-white' : 'bg-surface-3 hover:bg-yellow-400 dark:hover:bg-yellow-600'}`}
                                             >
                                                 <Pin size={12} />
                                             </button>
@@ -434,7 +434,7 @@ export default function UserProfilePage() {
                     )}
                     
                     <div className="bento-card p-8 mb-8">
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Retos de Jornada Conseguidos</h2>
+                        <h2 className="text-2xl font-bold text-fg mb-6">Retos de Jornada Conseguidos</h2>
                         {feats.length > 0 ? (
                             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-6">
                                 {feats.map(feat => (
@@ -442,7 +442,7 @@ export default function UserProfilePage() {
                                 ))}
                             </div>
                         ) : (
-                            <div className="text-center text-gray-500 dark:text-gray-400">
+                            <div className="text-center text-muted">
                                 <Flame size={48} className="mx-auto mb-4" />
                                 <p>Este mánager todavía no ha completado ningún reto de jornada.</p>
                             </div>
@@ -450,12 +450,12 @@ export default function UserProfilePage() {
                     </div>
 
                     <div className="space-y-4">
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200">Temporadas en las que participa</h2>
+                        <h2 className="text-2xl font-bold text-fg">Temporadas en las que participa</h2>
                         {seasons.length > 0 ? (
                             seasons.map(season => <SeasonSummaryCard key={season.seasonId} season={season} />)
                         ) : (
                             <div className="bento-card p-8 text-center">
-                                <p className="text-gray-600 dark:text-gray-400">Este usuario no participa en ninguna temporada todavía.</p>
+                                <p className="text-muted">Este usuario no participa en ninguna temporada todavía.</p>
                             </div>
                         )}
                     </div>

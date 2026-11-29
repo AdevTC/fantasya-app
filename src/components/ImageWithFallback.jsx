@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ImageOff } from 'lucide-react';
+import { ImageOff } from './icons';
 
 export default function ImageWithFallback({ src, alt, className, fallbackIconSize = 24 }) {
     const [status, setStatus] = useState('loading'); // loading, loaded, error
@@ -13,9 +13,9 @@ export default function ImageWithFallback({ src, alt, className, fallbackIconSiz
     };
 
     return (
-        <div className={`relative overflow-hidden ${className} bg-gray-200 dark:bg-gray-700`}>
+        <div className={`relative overflow-hidden ${className} bg-surface-3`}>
             {status === 'error' ? (
-                <div className="flex items-center justify-center w-full h-full text-gray-400">
+                <div className="flex items-center justify-center w-full h-full text-subtle">
                     <ImageOff size={fallbackIconSize} />
                 </div>
             ) : (

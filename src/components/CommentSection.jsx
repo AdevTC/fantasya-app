@@ -45,7 +45,7 @@ export default function CommentSection({ postId }) {
     };
 
     return (
-        <div className="mt-4 pt-4 border-t dark:border-gray-700">
+        <div className="mt-4 pt-4 border-t dark:border-line">
             {loading && <LoadingSpinner text="Cargando comentarios..." />}
             
             <div className="space-y-4 mb-4">
@@ -61,7 +61,7 @@ export default function CommentSection({ postId }) {
                 <textarea
                     value={newComment}
                     onChange={e => setNewComment(e.target.value)}
-                    className="input flex-1 !py-2 text-sm dark:bg-gray-700 dark:border-gray-600"
+                    className="input flex-1 !py-2 text-sm dark:bg-surface-2 dark:border-line"
                     placeholder="Escribe un comentario..."
                     rows="1"
                     maxLength="1000"

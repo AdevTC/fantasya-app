@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '../config/firebase';
 import { collection, query, onSnapshot, orderBy, doc } from 'firebase/firestore';
 import LoadingSpinner from './LoadingSpinner';
-import { Eye, CalendarCheck, Clock, CheckCircle } from 'lucide-react'; // CheckCircle ya estaba
+import { Eye, CalendarCheck, Clock, CheckCircle } from './icons'; // CheckCircle ya estaba
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -106,15 +106,15 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
 
     return (
         <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-4">
-                <label htmlFor="round-selector-submissions" className="flex items-center gap-2 text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-4">
+                <label htmlFor="round-selector-submissions" className="flex items-center gap-2 text-lg font-semibold text-fg mb-2">
                     <CalendarCheck size={20} /> Viendo Porras Enviadas de la Jornada:
                 </label>
                 <select
                     id="round-selector-submissions"
                     value={selectedRoundNumber || ''}
                     onChange={(e) => setSelectedRoundNumber(Number(e.target.value))}
-                    className="input w-full dark:bg-gray-700 dark:border-gray-600"
+                    className="input w-full dark:bg-surface-2 dark:border-line"
                     disabled={allRoundsForSelector.length === 0}
                 >
                     {allRoundsForSelector.map(r => (
@@ -128,8 +128,8 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
             {loading ? (
                 <LoadingSpinner text={`Cargando porras enviadas J${selectedRoundNumber}...`} />
             ) : (
-                <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
-                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2">
+                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
+                    <h3 className="text-xl font-bold text-fg mb-4 flex items-center gap-2">
                         <Eye size={20} /> Porras Enviadas - Jornada {selectedRoundNumber}
                     </h3>
 
@@ -153,21 +153,21 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
                                         .map(([uid, sub]) => {
                                             const displayName = sub.username || season.members[uid]?.teamName || 'Usuario Desconocido';
                                             return (
-                                                <li key={uid} className="flex justify-between items-center text-sm p-2 bg-white dark:bg-gray-700/50 rounded shadow-sm">
-                                                    <span className="font-medium text-gray-800 dark:text-gray-200">{displayName}</span>
+                                                <li key={uid} className="flex justify-between items-center text-sm p-2 bg-surface rounded shadow-sm">
+                                                    <span className="font-medium text-fg">{displayName}</span>
                                                     {sub.submittedAt ? (
-                                                        <span className="text-gray-500 dark:text-gray-400 text-xs">
+                                                        <span className="text-muted text-xs">
                                                             {format(sub.submittedAt.toDate(), 'dd/MM HH:mm:ss', { locale: es })}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-gray-500 dark:text-gray-400 text-xs">Sin fecha</span>
+                                                        <span className="text-muted text-xs">Sin fecha</span>
                                                     )}
                                                 </li>
                                             );
                                         })}
                                 </ul>
                             ) : (
-                                <p className="text-sm text-gray-500 dark:text-gray-400 text-center">Aún nadie ha enviado la porra.</p>
+                                <p className="text-sm text-muted text-center">Aún nadie ha enviado la porra.</p>
                             )}
                             <p className="mt-3 text-xs text-center text-blue-600 dark:text-blue-400">
                                 Las predicciones completas se mostrarán al cerrar el plazo el {format(porraStatus.deadline.toDate(), 'dd/MM \'a las\' HH:mm', { locale: es })}.
@@ -177,13 +177,13 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
                     {/* --- FIN DE LA MODIFICACIÓN --- */}
                     
                     {!porraStatus.deadline && (
-                         <p className="mb-4 text-center text-gray-500 dark:text-gray-400">La porra para esta jornada no ha sido abierta.</p>
+                         <p className="mb-4 text-center text-muted">La porra para esta jornada no ha sido abierta.</p>
                     )}
 
                     {/* Mostrar la lista detallada si el plazo ha pasado O si la porra se cerró manualmente */}
                     {(isDeadlinePassed || (!porraStatus.isOpen && porraStatus.deadline)) && (
                         <>
-                            <h4 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-4">Predicciones Finales</h4>
+                            <h4 className="text-lg font-semibold text-fg mb-4">Predicciones Finales</h4>
                             {Object.keys(submissions).length > 0 ? (
                                 <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
                                     {Object.entries(submissions)
@@ -192,7 +192,7 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
                                             // --- CORRECCIÓN NOMBRE FANTASMA ---
                                             const displayName = prediction.username || season.members[uid]?.teamName || 'Usuario Desconocido';
                                             return (
-                                                <div key={uid} className="p-3 border dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800/40">
+                                                <div key={uid} className="p-3 border dark:border-line rounded-lg bg-surface-2">
                                                     <p className="font-semibold text-deep-blue dark:text-blue-300 mb-2">{displayName}</p>
                                                     <ol className="list-decimal list-inside text-sm space-y-1 pl-2">
                                                         {(prediction.ranking || []).map((teamUid, index) => {
@@ -201,23 +201,23 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
                                                             const isCorrect = actualRankingMap && actualPosition === predictedPosition;
 
                                                             return (
-                                                                <li key={`${uid}-${index}`} className={`text-gray-700 dark:text-gray-300 ${isCorrect ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}`}>
+                                                                <li key={`${uid}-${index}`} className={`text-fg ${isCorrect ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}`}>
                                                                     {isCorrect && <CheckCircle size={14} className="inline mr-1 mb-px" />}
                                                                     <span className="font-medium">{season.members[teamUid]?.teamName || 'Equipo Desconocido'}</span>
                                                                     {season.members[teamUid]?.isPlaceholder && <span className="text-xs text-red-500 dark:text-red-400"> (F)</span>}
                                                                     {/* Opcional: Mostrar posición real si falló */}
                                                                     {actualRankingMap && !isCorrect && actualPosition && (
-                                                                        <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">({actualPosition}º)</span>
+                                                                        <span className="text-xs text-muted ml-1">({actualPosition}º)</span>
                                                                     )}
                                                                     {actualRankingMap && !actualPosition && (
-                                                                        <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(Sin pos.)</span>
+                                                                        <span className="text-xs text-muted ml-1">(Sin pos.)</span>
                                                                     )}
                                                                 </li>
                                                             );
                                                         })}
                                                     </ol>
                                                     {prediction.submittedAt && (
-                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-right">
+                                                        <p className="text-xs text-muted mt-2 text-right">
                                                             Enviado: {format(prediction.submittedAt.toDate(), 'dd/MM HH:mm:ss', { locale: es })}
                                                         </p>
                                                     )}
@@ -226,7 +226,7 @@ export default function PorraSubmissionsTab({ league, season, roundsData }) {
                                         })}
                                 </div>
                             ) : (
-                                <p className="text-gray-500 dark:text-gray-400 text-center py-4">Nadie envió la porra para esta jornada.</p>
+                                <p className="text-muted text-center py-4">Nadie envió la porra para esta jornada.</p>
                             )}
                         </>
                     )}

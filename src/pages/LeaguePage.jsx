@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { onSnapshot, collection, query, orderBy, getDocs, where } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
-import { User, ArrowLeft, Settings, Trophy, CalendarDays, Repeat, BarChart2, ShieldCheck, Medal, Star, ArrowUp, Flame, Crown, ChevronDown, TrendingUp, TrendingDown, Minus, ChevronsUpDown, Swords, BookOpen, Menu, Sun, Moon, Eye, PieChart, History } from 'lucide-react';
+import { User, ArrowLeft, Settings, Trophy, CalendarDays, Repeat, BarChart2, ShieldCheck, Medal, Star, ArrowUp, Flame, Crown, ChevronDown, TrendingUp, TrendingDown, Minus, ChevronsUpDown, Swords, BookOpen, Menu, Sun, Moon, Eye, PieChart, History } from '../components/icons';
 
 import { useLeagueData } from '../hooks/useLeagueData';
 import AdminTab from '../components/AdminTab';
@@ -23,10 +23,10 @@ import PorraHistoryTab from '../components/PorraHistoryTab';
 import PorraSubmissionsTab from '../components/PorraSubmissionsTab'; // Importar el nuevo componente
 
 const StatCard = ({ icon, title, value, colorClass }) => (
-    <div className="bg-white dark:bg-gray-800/50 rounded-xl p-4 shadow-sm border dark:border-gray-700">
+    <div className="bg-surface rounded-xl p-4 shadow-sm border dark:border-line">
         <div className="flex items-center justify-between">
             <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
+                <p className="text-sm text-muted">{title}</p>
                 <p className={`text-2xl font-bold ${colorClass}`}>{value}</p>
             </div>
             <div className={`text-xl ${colorClass}`}>{icon}</div>
@@ -39,15 +39,15 @@ const ClassificationRow = ({ player, isUser, profile, className = '' }) => {
 
     const getRowClass = (rank) => {
         if (rank === 1) return 'bg-podium-gold dark:bg-yellow-900/20';
-        if (rank === 2) return 'bg-podium-silver dark:bg-gray-700/20';
+        if (rank === 2) return 'bg-podium-silver dark:bg-surface-2/20';
         if (rank === 3) return 'bg-podium-bronze dark:bg-orange-900/20';
         if (isUser) return "bg-emerald-50 dark:bg-emerald-900/20";
-        return "hover:bg-gray-50 dark:hover:bg-gray-800/60";
+        return "hover:bg-surface-2";
     };
 
     return (
         <tr className={`${getRowClass(rank)} ${className}`}>
-            <td className="px-4 sm:px-6 py-4 whitespace-nowrap"><div className="flex items-center font-bold text-gray-700 dark:text-gray-300">{rank === 1 && <Crown className="text-yellow-500 mr-2" size={20} />}{rank === 2 && <Medal className="text-gray-400 mr-2" size={20} />}{rank === 3 && <Medal className="text-orange-400 mr-2" size={20} />}{rank || 'N/A'}º</div></td>
+            <td className="px-4 sm:px-6 py-4 whitespace-nowrap"><div className="flex items-center font-bold text-fg">{rank === 1 && <Crown className="text-yellow-500 mr-2" size={20} />}{rank === 2 && <Medal className="text-subtle mr-2" size={20} />}{rank === 3 && <Medal className="text-orange-400 mr-2" size={20} />}{rank || 'N/A'}º</div></td>
             <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center">
                     <img
@@ -56,16 +56,16 @@ const ClassificationRow = ({ player, isUser, profile, className = '' }) => {
                         className="w-8 h-8 rounded-full object-cover mr-3"
                     />
                     {username ? (
-                        <Link to={`/profile/${username}`} className="font-semibold text-gray-800 dark:text-gray-200 hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{teamName || 'Nombre no disponible'}{isUser ? ' (Tú)' : ''}</Link>
+                        <Link to={`/profile/${username}`} className="font-semibold text-fg hover:text-deep-blue dark:hover:text-blue-400 hover:underline">{teamName || 'Nombre no disponible'}{isUser ? ' (Tú)' : ''}</Link>
                     ) : (
-                        <span className="font-semibold text-gray-800 dark:text-gray-200">{teamName || 'Nombre no disponible'}{isUser ? ' (Tú)' : ''}</span>
+                        <span className="font-semibold text-fg">{teamName || 'Nombre no disponible'}{isUser ? ' (Tú)' : ''}</span>
                     )}
                 </div>
             </td>
-            <td className="px-4 sm:px-6 py-4 whitespace-nowrap font-bold text-gray-900 dark:text-white">{totalPoints?.toLocaleString() || 0}</td>
+            <td className="px-4 sm:px-6 py-4 whitespace-nowrap font-bold text-fg">{totalPoints?.toLocaleString() || 0}</td>
             <td className={`px-4 sm:px-6 py-4 whitespace-nowrap font-semibold text-red-600 dark:text-red-500`}>{diff === 0 ? '—' : diff}</td>
             <td className={`px-4 sm:px-6 py-4 whitespace-nowrap font-semibold text-orange-600 dark:text-orange-500`}>{diffAhead === 0 ? '—' : diffAhead}</td>
-            <td className="px-4 sm:px-6 py-4 whitespace-nowrap">{streak > 0 && <span className="flex items-center text-emerald-600 dark:text-emerald-400 font-semibold"><TrendingUp size={16} className="mr-1" /> +{streak}</span>}{streak < 0 && <span className="flex items-center text-red-600 dark:text-red-500 font-semibold"><TrendingDown size={16} className="mr-1" /> {streak}</span>}{streak === 0 && <span className="flex items-center text-gray-500 dark:text-gray-400 font-semibold"><Minus size={16} className="mr-1" /></span>}</td>
+            <td className="px-4 sm:px-6 py-4 whitespace-nowrap">{streak > 0 && <span className="flex items-center text-emerald-600 dark:text-emerald-400 font-semibold"><TrendingUp size={16} className="mr-1" /> +{streak}</span>}{streak < 0 && <span className="flex items-center text-red-600 dark:text-red-500 font-semibold"><TrendingDown size={16} className="mr-1" /> {streak}</span>}{streak === 0 && <span className="flex items-center text-muted font-semibold"><Minus size={16} className="mr-1" /></span>}</td>
         </tr>
     );
 };
@@ -164,18 +164,18 @@ const ClassificationTab = ({ season, roundsData }) => {
                 <StatCard icon={<Medal />} title="Tu Posición" value={currentUserData?.rank ? `${currentUserData.rank}º` : 'N/A'} colorClass="text-emerald-500" />
                 <StatCard icon={<Star />} title="Puntos" value={currentUserData?.totalPoints?.toLocaleString() || 0} colorClass="text-deep-blue" />
                 <StatCard icon={<ArrowUp />} title="Diferencia Líder" value={currentUserData?.diff || 0} colorClass="text-energetic-orange" />
-                <StatCard icon={<Flame />} title="Racha" value={currentUserData?.streak ? `${currentUserData.streak > 0 ? '+' : ''}${currentUserData.streak}` : 'N/A'} colorClass={currentUserData?.streak > 0 ? 'text-emerald-500' : currentUserData?.streak < 0 ? 'text-red-500' : 'text-gray-500'} />
+                <StatCard icon={<Flame />} title="Racha" value={currentUserData?.streak ? `${currentUserData.streak > 0 ? '+' : ''}${currentUserData.streak}` : 'N/A'} colorClass={currentUserData?.streak > 0 ? 'text-emerald-500' : currentUserData?.streak < 0 ? 'text-red-500' : 'text-muted'} />
             </div>
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 overflow-hidden">
-                <div className="px-4 sm:px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800/20 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Clasificación General</h3>
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line overflow-hidden">
+                <div className="px-4 sm:px-6 py-4 border-b dark:border-line bg-surface-2 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <h3 className="text-lg font-semibold text-fg">Clasificación General</h3>
                     <div className="flex items-center gap-2">
-                        <label htmlFor="round-filter" className="text-sm font-medium text-gray-600 dark:text-gray-400">Ver Jornada:</label>
+                        <label htmlFor="round-filter" className="text-sm font-medium text-muted">Ver Jornada:</label>
                         <select
                             id="round-filter"
                             value={selectedRound}
                             onChange={(e) => setSelectedRound(Number(e.target.value))}
-                            className="input !w-auto !py-1 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                            className="input !w-auto !py-1 text-sm dark:bg-surface-2 dark:border-line dark:text-fg"
                             disabled={roundsData.length === 0}
                         >
                             {roundsData.map(r => <option key={r.roundNumber} value={r.roundNumber}>{r.roundNumber}</option>)}
@@ -184,24 +184,24 @@ const ClassificationTab = ({ season, roundsData }) => {
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full">
-                        <thead className="bg-gray-50 dark:bg-gray-800/20">
+                        <thead className="bg-surface-2">
                             <tr>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pos</th>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Jugador</th>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Puntos</th>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dif. Líder</th>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dif. Delante</th>
-                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Racha</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Pos</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Jugador</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Puntos</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Dif. Líder</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Dif. Delante</th>
+                                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Racha</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-gray-800/40 divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody className="bg-surface divide-y divide-line">
                             {classification.map((player) => (<ClassificationRow key={`${player.uid}-mobile`} player={player} isUser={player.uid === userId} profile={memberProfiles[player.uid]} className="md:hidden" />))}
                             {playersToShow.map((player) => (<ClassificationRow key={`${player.uid}-desktop`} player={player} isUser={player.uid === userId} profile={memberProfiles[player.uid]} className="hidden md:table-row" />))}
                         </tbody>
                     </table>
                 </div>
                 {classification.length > 5 && (
-                    <div className="px-6 py-3 bg-gray-50 dark:bg-gray-800/20 text-center hidden md:block">
+                    <div className="px-6 py-3 bg-surface-2 text-center hidden md:block">
                         <button onClick={() => setIsExpanded(!isExpanded)} className="text-deep-blue dark:text-blue-400 hover:text-deep-blue/80 font-semibold text-sm flex items-center justify-center w-full">
                             <ChevronDown className={`inline mr-2 transition-transform ${isExpanded ? 'rotate-180' : ''}`} size={16} />
                             {isExpanded ? 'Mostrar menos' : 'Ver clasificación completa'}
@@ -298,7 +298,7 @@ export default function LeaguePage() {
         return (
             <button
                 onClick={() => setActiveTab(tabName)}
-                className={`flex items-center py-4 px-2 border-b-2 font-semibold whitespace-nowrap transition-all duration-200 ${isActive ? 'border-emerald-500 text-emerald-500' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
+                className={`flex items-center py-4 px-2 border-b-2 font-semibold whitespace-nowrap transition-all duration-200 ${isActive ? 'border-brand text-brand-text' : 'border-transparent text-muted hover:text-fg'}`}
             >
                 {icon}
                 <span className="ml-2">{text}</span>
@@ -312,7 +312,7 @@ export default function LeaguePage() {
     };
 
     if (loading || !league || !selectedSeason) return <LoadingSpinner fullScreen text="Cargando liga..." />;
-    if (error) return <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center text-red-500">{error}</div>;
+    if (error) return <div className="min-h-screen bg-canvas flex items-center justify-center text-red-500">{error}</div>;
 
     const user = auth.currentUser;
     const isMemberOfSelectedSeason = user && selectedSeason.members && selectedSeason.members[user.uid];
@@ -321,7 +321,7 @@ export default function LeaguePage() {
     const renderTabContent = () => {
         if (!selectedSeason) return <LoadingSpinner />;
         if (!isMemberOfSelectedSeason && !['clasificacion', 'estadisticas', 'jornadas', 'salon-de-la-fama', 'retos'].includes(activeTab)) {
-             return <div className="text-center p-8 bg-white dark:bg-gray-800 rounded-xl border dark:border-gray-700"><p className="text-gray-600 dark:text-gray-400">No eres miembro de esta temporada. Solo puedes ver la información pública.</p></div>;
+             return <div className="text-center p-8 bg-surface rounded-xl border dark:border-line"><p className="text-muted">No eres miembro de esta temporada. Solo puedes ver la información pública.</p></div>;
         }
         const props = { league, season: selectedSeason, roundsData, userRole, seasons };
 
@@ -331,17 +331,17 @@ export default function LeaguePage() {
             case 'jornadas':
                 return (
                     <div className="space-y-6">
-                        <div className="flex border-b dark:border-gray-700 overflow-x-auto pb-px">
-                            <button onClick={() => setActiveJornadasSubTab('resultados')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'resultados' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>
+                        <div className="flex border-b dark:border-line overflow-x-auto pb-px">
+                            <button onClick={() => setActiveJornadasSubTab('resultados')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'resultados' ? 'border-b-2 border-brand text-brand-text' : 'text-muted hover:text-fg'}`}>
                                 <CalendarDays size={18}/> Resultados
                             </button>
-                            <button onClick={() => setActiveJornadasSubTab('porra')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>
+                            <button onClick={() => setActiveJornadasSubTab('porra')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra' ? 'border-b-2 border-brand text-brand-text' : 'text-muted hover:text-fg'}`}>
                                 <PieChart size={18}/> Hacer Porra
                             </button>
-                             <button onClick={() => setActiveJornadasSubTab('porra-submissions')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra-submissions' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>
+                             <button onClick={() => setActiveJornadasSubTab('porra-submissions')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra-submissions' ? 'border-b-2 border-brand text-brand-text' : 'text-muted hover:text-fg'}`}>
                                 <Eye size={18}/> Ver Porras
                             </button>
-                            <button onClick={() => setActiveJornadasSubTab('porra-historial')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra-historial' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>
+                            <button onClick={() => setActiveJornadasSubTab('porra-historial')} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 font-semibold ${activeJornadasSubTab === 'porra-historial' ? 'border-b-2 border-brand text-brand-text' : 'text-muted hover:text-fg'}`}>
                                 <History size={18}/> Historial Ganadores
                             </button>
                         </div>
@@ -367,62 +367,62 @@ export default function LeaguePage() {
             <LeagueSummaryModal isOpen={isSummaryModalOpen} onClose={() => setIsSummaryModalOpen(false)} league={league} season={selectedSeason} />
 
             <div>
-                <header className="bg-white dark:bg-gray-800/50 shadow-sm border-b dark:border-gray-700 sticky top-0 z-30">
+                <header className="bg-surface shadow-sm border-b dark:border-line sticky top-0 z-30">
                      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="flex justify-between items-center h-16">
                             <div className="flex items-center space-x-3">
-                                <button onClick={() => navigate('/dashboard')} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"><ArrowLeft size={22} /></button>
+                                <button onClick={() => navigate('/dashboard')} className="text-muted hover:text-fg"><ArrowLeft size={22} /></button>
                                 {selectedSeason.seasonPhotoURL && (
                                     <img src={selectedSeason.seasonPhotoURL} alt="Logo de la temporada" className="w-10 h-10 rounded-lg object-cover" />
                                 )}
                                 <div>
-                                    <h1 className="text-lg font-bold text-gray-800 dark:text-gray-200">{league.name}</h1>
+                                    <h1 className="text-lg font-bold text-fg">{league.name}</h1>
                                     {seasons.length > 0 && (
                                         <div className="relative">
-                                            <select value={selectedSeason.id} onChange={(e) => setSelectedSeason(seasons.find(s => s.id === e.target.value))} className="text-xs text-gray-500 dark:text-gray-400 font-semibold bg-transparent -ml-1 pr-6 appearance-none focus:outline-none cursor-pointer dark:focus:bg-gray-800">
+                                            <select value={selectedSeason.id} onChange={(e) => setSelectedSeason(seasons.find(s => s.id === e.target.value))} className="text-xs text-muted font-semibold bg-transparent -ml-1 pr-6 appearance-none focus:outline-none cursor-pointer dark:focus:bg-surface">
                                                 {seasons.map(s => (
-                                                    <option key={s.id} value={s.id} className="bg-white dark:bg-gray-800">
+                                                    <option key={s.id} value={s.id} className="bg-surface">
                                                         {s.id === league.activeSeason ? '★ ' : ''}{s.name} • {Object.keys(s.members).length} participantes
                                                     </option>
                                                 ))}
                                             </select>
-                                            <ChevronsUpDown size={12} className="absolute top-1/2 right-0 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                            <ChevronsUpDown size={12} className="absolute top-1/2 right-0 -translate-y-1/2 text-subtle pointer-events-none" />
                                         </div>
                                     )}
                                 </div>
                             </div>
 
                             <div className="hidden md:flex items-center space-x-2">
-                                {userRole === 'admin' && <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 px-3 py-1 rounded-full text-sm font-semibold">Admin</span>}
-                                <button onClick={() => setIsSummaryModalOpen(true)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" title="Ver Resumen">
+                                {userRole === 'admin' && <span className="bg-brand-soft text-brand-text px-3 py-1 rounded-full text-sm font-semibold">Admin</span>}
+                                <button onClick={() => setIsSummaryModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2" title="Ver Resumen">
                                     <Eye size={20} />
                                 </button>
-                                <button onClick={() => setIsRulesModalOpen(true)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" title="Ver Reglas">
+                                <button onClick={() => setIsRulesModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2" title="Ver Reglas">
                                     <BookOpen size={20} />
                                 </button>
                                 <ThemeToggleButton />
-                                {league.ownerId === user?.uid && (<button onClick={() => setIsSettingsModalOpen(true)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" title="Ajustes de Liga"><Settings size={20} /></button>)}
+                                {league.ownerId === user?.uid && (<button onClick={() => setIsSettingsModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2" title="Ajustes de Liga"><Settings size={20} /></button>)}
                             </div>
 
                             <div ref={menuRef} className="md:hidden relative">
-                                <button onClick={() => setIsMenuOpen(prev => !prev)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <button onClick={() => setIsMenuOpen(prev => !prev)} className="p-2 rounded-full text-muted hover:bg-surface-2">
                                     <Menu size={24} />
                                 </button>
                                 {isMenuOpen && (
-                                    <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50">
+                                    <div className="absolute top-full right-0 mt-2 w-56 bg-surface rounded-lg shadow-xl border dark:border-line z-50">
                                         <div className="p-2 space-y-1">
-                                            <button onClick={() => { setIsSummaryModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+                                            <button onClick={() => { setIsSummaryModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-surface-2 rounded-md">
                                                 <Eye size={16} /> Ver Resumen
                                             </button>
-                                            <button onClick={() => { setIsRulesModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+                                            <button onClick={() => { setIsRulesModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-surface-2 rounded-md">
                                                 <BookOpen size={16} /> Ver Reglas
                                             </button>
-                                            <button onClick={() => { toggleTheme(); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+                                            <button onClick={() => { toggleTheme(); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-surface-2 rounded-md">
                                                 {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
                                                 {theme === 'light' ? 'Modo Oscuro' : 'Modo Claro'}
                                             </button>
                                             {league.ownerId === user?.uid && (
-                                                 <button onClick={() => { setIsSettingsModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+                                                 <button onClick={() => { setIsSettingsModalOpen(true); setIsMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-surface-2 rounded-md">
                                                     <Settings size={16} /> Ajustes de la Liga
                                                 </button>
                                             )}
@@ -434,7 +434,7 @@ export default function LeaguePage() {
                     </div>
                 </header>
 
-                <div className="bg-white dark:bg-gray-800/50 border-b dark:border-gray-700 sticky top-16 z-20">
+                <div className="bg-surface border-b dark:border-line sticky top-16 z-20">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="flex space-x-4 sm:space-x-8 -mb-px overflow-x-auto">
                             <TabButton icon={<Trophy size={18} />} text="Clasificación" tabName="clasificacion" />

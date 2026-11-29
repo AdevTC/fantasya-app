@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from './icons';
 
 export default function ThemeToggleButton({ isCollapsed }) {
     const { theme, toggleTheme } = useTheme();
@@ -8,7 +8,7 @@ export default function ThemeToggleButton({ isCollapsed }) {
     return (
         <button
             onClick={toggleTheme}
-            className={`flex items-center p-3 rounded-lg w-full text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 ${isCollapsed ? 'justify-center' : ''}`}
+            className={`flex items-center p-3 rounded-lg w-full text-muted hover:bg-surface-2 ${isCollapsed ? 'justify-center' : ''}`}
             title={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}
         >
             {theme === 'light' ? <Moon className="w-6 h-6 flex-shrink-0" /> : <Sun className="w-6 h-6 flex-shrink-0" />}

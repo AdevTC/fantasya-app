@@ -1,10 +1,8 @@
 import React from 'react';
 import { Toaster } from 'react-hot-toast';
-import { useTheme } from '../context/ThemeContext';
 
+// Los colores salen de los tokens CSS, así que siguen al tema sin re-renderizar.
 export default function ThemedToaster() {
-    const { theme } = useTheme();
-
     return (
         <Toaster
             position="top-center"
@@ -13,21 +11,23 @@ export default function ThemedToaster() {
                 success: {
                     duration: 3000,
                     iconTheme: {
-                        primary: '#10B981', // emerald-500
-                        secondary: theme === 'dark' ? '#1F2937' : 'white',
+                        primary: 'rgb(var(--c-up))',
+                        secondary: 'rgb(var(--c-surface))',
                     },
                 },
                 error: {
                     duration: 5000,
                     iconTheme: {
-                        primary: '#EF4444', // red-500
-                        secondary: theme === 'dark' ? '#1F2937' : 'white',
+                        primary: 'rgb(var(--c-down))',
+                        secondary: 'rgb(var(--c-surface))',
                     },
                 },
                 style: {
-                    background: theme === 'dark' ? '#1F2937' : '#FFFFFF', // gray-800 or white
-                    color: theme === 'dark' ? '#F3F4F6' : '#1F2937', // gray-100 or gray-800
-                    border: theme === 'dark' ? '1px solid #374151' : '1px solid #E5E7EB', // gray-700 or gray-200
+                    background: 'rgb(var(--c-surface))',
+                    color: 'rgb(var(--c-fg))',
+                    border: '1px solid rgb(var(--c-line))',
+                    borderRadius: '14px',
+                    fontWeight: 600,
                 },
             }}
         />

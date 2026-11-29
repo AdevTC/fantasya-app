@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, Home } from 'lucide-react';
+import { Search, Home } from '../components/icons';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Post from '../components/Post';
 import toast from 'react-hot-toast';
@@ -60,7 +60,7 @@ export default function SearchPage() {
     return (
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200">Buscar</h1>
+                <h1 className="text-3xl font-bold text-fg">Buscar</h1>
                 <Link to="/dashboard" className="text-deep-blue dark:text-blue-400 hover:underline font-semibold flex items-center gap-2">
                     <Home size={18} /> Volver al Dashboard
                 </Link>
@@ -71,7 +71,7 @@ export default function SearchPage() {
                     type="text" 
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
-                    className="input flex-grow dark:bg-gray-700 dark:border-gray-600"
+                    className="input flex-grow dark:bg-surface-2 dark:border-line"
                     placeholder="Buscar usuarios o #hashtags..."
                 />
                 <button type="submit" className="btn-primary flex items-center gap-2" disabled={loading}>
@@ -82,14 +82,14 @@ export default function SearchPage() {
             {loading && <LoadingSpinner />}
             
             {!loading && results.length === 0 && searchTerm && (
-                <p className="text-center text-gray-500">No se encontraron resultados para "{searchTerm}".</p>
+                <p className="text-center text-muted">No se encontraron resultados para "{searchTerm}".</p>
             )}
 
             {!loading && results.length > 0 && (
                 <div className="space-y-4">
                     {searchType === 'users' ? (
                         results.map(user => (
-                            <Link to={`/profile/${user.username}`} key={user.id} className="block bg-white dark:bg-gray-800/50 p-4 rounded-xl shadow-sm border dark:border-gray-700 hover:border-emerald-500 transition-colors">
+                            <Link to={`/profile/${user.username}`} key={user.id} className="block bg-surface p-4 rounded-xl shadow-sm border dark:border-line hover:border-emerald-500 transition-colors">
                                 <div className="flex items-center gap-4">
                                     <img 
                                         src={user.photoURL || `https://ui-avatars.com/api/?name=${user.username}&background=random`}
@@ -97,8 +97,8 @@ export default function SearchPage() {
                                         className="w-12 h-12 rounded-full object-cover"
                                     />
                                     <div>
-                                        <p className="font-bold text-gray-800 dark:text-gray-200">{user.username}</p>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
+                                        <p className="font-bold text-fg">{user.username}</p>
+                                        <p className="text-sm text-muted">{user.email}</p>
                                     </div>
                                 </div>
                             </Link>

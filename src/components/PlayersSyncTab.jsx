@@ -11,7 +11,7 @@ import {
     syncLaLigaPlayers,
 } from '../services/admin-api';
 import toast from 'react-hot-toast';
-import { RefreshCw, CheckCircle, XCircle, Users, Database, AlertCircle, Filter, X, Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { RefreshCw, CheckCircle, XCircle, Users, Database, AlertCircle, Filter, X, Search, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from './icons';
 
 const POSITION_MAP_DISPLAY = {
     'POR': 'Portero',
@@ -118,7 +118,7 @@ export default function PlayersSyncTab() {
 
     // Helper to render sort icon
     const SortIcon = ({ columnKey }) => {
-        if (sortConfig.key !== columnKey) return <ArrowUpDown className="w-4 h-4 text-gray-400 opacity-50" />;
+        if (sortConfig.key !== columnKey) return <ArrowUpDown className="w-4 h-4 text-subtle opacity-50" />;
         return sortConfig.direction === 'asc'
             ? <ArrowUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             : <ArrowDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
@@ -346,21 +346,21 @@ export default function PlayersSyncTab() {
                 );
             case 'never_synced':
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-surface-2 text-fg">
                         <AlertCircle className="w-4 h-4" />
                         No sincronizado
                     </span>
                 );
             case 'disabled':
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-surface-2 text-fg">
                         <Database className="w-4 h-4" />
                         Solo lectura
                     </span>
                 );
             default:
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-surface-2 text-fg">
                         Desconocido
                     </span>
                 );
@@ -391,13 +391,13 @@ export default function PlayersSyncTab() {
     return (
         <div className="space-y-6">
             {/* Header Section */}
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                     <div>
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-2">
+                        <h2 className="text-2xl font-bold text-fg mb-2">
                             Sincronización de Jugadores La Liga
                         </h2>
-                        <p className="text-gray-600 dark:text-gray-400 text-sm">
+                        <p className="text-muted text-sm">
                             {playerSyncEnabled
                                 ? 'Carga el fixture local de jugadores para desarrollo.'
                                 : 'Consulta el catálogo de jugadores guardado.'}
@@ -468,14 +468,14 @@ export default function PlayersSyncTab() {
             {/* Stats Cards */}
             <div className="grid sm:grid-cols-2 gap-4">
                 {statsCards.map((stat, index) => (
-                    <div key={index} className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
+                    <div key={index} className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
                         <div className="flex items-center gap-4">
                             <div className={`p-3 rounded-lg bg-${stat.color}-100 dark:bg-${stat.color}-900/50`}>
                                 <stat.icon className={`w-6 h-6 text-${stat.color}-600 dark:text-${stat.color}-400`} />
                             </div>
                             <div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">{stat.label}</p>
-                                <p className="text-xl font-bold text-gray-800 dark:text-gray-200">{stat.value}</p>
+                                <p className="text-sm text-muted">{stat.label}</p>
+                                <p className="text-xl font-bold text-fg">{stat.value}</p>
                             </div>
                         </div>
                     </div>
@@ -483,10 +483,10 @@ export default function PlayersSyncTab() {
             </div>
 
             {/* Synced Players Table */}
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700">
-                <div className="p-6 border-b dark:border-gray-700">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line">
+                <div className="p-6 border-b dark:border-line">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                        <h3 className="text-lg font-semibold text-fg flex items-center gap-2">
                             <Database className="w-5 h-5" />
                             Jugadores Sincronizados ({filteredPlayers.length}{hasActiveFilters ? ` de ${syncedPlayers.length}` : ''})
                         </h3>
@@ -494,14 +494,14 @@ export default function PlayersSyncTab() {
                         {/* Filters */}
                         <div className="flex flex-col gap-4 w-full sm:w-auto">
                             <div className="flex flex-wrap items-center gap-3">
-                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <div className="flex items-center gap-2 text-sm text-muted">
                                     <Filter className="w-4 h-4" />
                                     <span>Filtros:</span>
                                 </div>
 
                                 {/* Search by name */}
                                 <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle" />
                                     <input
                                         type="text"
                                         placeholder="Buscar por nombre..."
@@ -510,7 +510,7 @@ export default function PlayersSyncTab() {
                                             setSearchName(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        className="pl-9 pr-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-emerald-500 focus:border-transparent w-full sm:w-48"
+                                        className="pl-9 pr-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent w-full sm:w-48"
                                     />
                                 </div>
 
@@ -521,7 +521,7 @@ export default function PlayersSyncTab() {
                                         setTeamFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                                 >
                                     <option value="">Todos los equipos</option>
                                     {uniqueTeams.map(team => (
@@ -536,7 +536,7 @@ export default function PlayersSyncTab() {
                                         setPositionFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                                 >
                                     <option value="">Todas las posiciones</option>
                                     {uniquePositions.map(position => (
@@ -553,7 +553,7 @@ export default function PlayersSyncTab() {
                                         setNationalityFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                                 >
                                     <option value="">Todas las nacionalidades</option>
                                     {uniqueNationalities.map(nat => (
@@ -565,7 +565,7 @@ export default function PlayersSyncTab() {
                                 {hasActiveFilters && (
                                     <button
                                         onClick={clearFilters}
-                                        className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                        className="flex items-center gap-1 px-3 py-1.5 text-sm text-muted hover:text-fg hover:bg-surface-2 rounded-lg transition-colors"
                                     >
                                         <X className="w-4 h-4" />
                                         Limpiar
@@ -597,10 +597,10 @@ export default function PlayersSyncTab() {
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-50 dark:bg-gray-800">
+                        <thead className="bg-surface-2">
                             <tr>
                                 <th
-                                    className="p-4 text-left font-semibold text-gray-600 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                    className="p-4 text-left font-semibold text-muted cursor-pointer hover:bg-surface-2 transition-colors"
                                     onClick={() => handleSort('name')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -608,7 +608,7 @@ export default function PlayersSyncTab() {
                                     </div>
                                 </th>
                                 <th
-                                    className="p-4 text-left font-semibold text-gray-600 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                    className="p-4 text-left font-semibold text-muted cursor-pointer hover:bg-surface-2 transition-colors"
                                     onClick={() => handleSort('position')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -616,7 +616,7 @@ export default function PlayersSyncTab() {
                                     </div>
                                 </th>
                                 <th
-                                    className="p-4 text-left font-semibold text-gray-600 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                    className="p-4 text-left font-semibold text-muted cursor-pointer hover:bg-surface-2 transition-colors"
                                     onClick={() => handleSort('team')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -624,7 +624,7 @@ export default function PlayersSyncTab() {
                                     </div>
                                 </th>
                                 <th
-                                    className="p-4 text-left font-semibold text-gray-600 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                    className="p-4 text-left font-semibold text-muted cursor-pointer hover:bg-surface-2 transition-colors"
                                     onClick={() => handleSort('nationality')}
                                 >
                                     <div className="flex items-center gap-2">
@@ -633,7 +633,7 @@ export default function PlayersSyncTab() {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody className="divide-y divide-line">
                             {catalogueViewState === 'error' && syncedPlayers.length === 0 ? (
                                 <tr>
                                     <td colSpan="4" className="p-8 text-center">
@@ -654,13 +654,13 @@ export default function PlayersSyncTab() {
                                 </tr>
                             ) : catalogueViewState === 'loading' && syncedPlayers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
+                                    <td colSpan="4" className="p-8 text-center text-muted">
                                         Cargando catálogo de jugadores...
                                     </td>
                                 </tr>
                             ) : catalogueViewState === 'empty' ? (
                                 <tr>
-                                    <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
+                                    <td colSpan="4" className="p-8 text-center text-muted">
                                         {playerSyncEnabled
                                             ? 'No hay jugadores en el fixture local. Ejecuta la sincronización para cargarlos.'
                                             : 'No hay jugadores guardados actualmente.'}
@@ -668,23 +668,23 @@ export default function PlayersSyncTab() {
                                 </tr>
                             ) : filteredPlayers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
+                                    <td colSpan="4" className="p-8 text-center text-muted">
                                         No hay jugadores que coincidan con los filtros seleccionados.
                                     </td>
                                 </tr>
                             ) : (
                                 paginatedPlayers.map(player => (
-                                    <tr key={player.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                        <td className="p-4 font-medium text-gray-800 dark:text-gray-200">
+                                    <tr key={player.id} className="hover:bg-surface-2">
+                                        <td className="p-4 font-medium text-fg">
                                             {player.name}
                                         </td>
-                                        <td className="p-4 text-gray-600 dark:text-gray-400">
+                                        <td className="p-4 text-muted">
                                             {POSITION_MAP_DISPLAY[player.position] || player.position}
                                         </td>
-                                        <td className="p-4 text-gray-600 dark:text-gray-400">
+                                        <td className="p-4 text-muted">
                                             {player.team}
                                         </td>
-                                        <td className="p-4 text-gray-600 dark:text-gray-400">
+                                        <td className="p-4 text-muted">
                                             {player.nationality || '-'}
                                         </td>
                                     </tr>
@@ -696,25 +696,25 @@ export default function PlayersSyncTab() {
 
                 {/* Pagination Controls */}
                 {filteredPlayers.length > 0 && (
-                    <div className="flex items-center justify-between p-4 border-t dark:border-gray-700">
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center justify-between p-4 border-t dark:border-line">
+                        <div className="text-sm text-muted">
                             Mostrando {((currentPage - 1) * ITEMS_PER_PAGE) + 1} a {Math.min(currentPage * ITEMS_PER_PAGE, filteredPlayers.length)} de {filteredPlayers.length} jugadores
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                 disabled={currentPage === 1}
-                                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-gray-600 dark:text-gray-400"
+                                className="p-2 rounded-lg hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed text-muted"
                             >
                                 <ChevronLeft className="w-5 h-5" />
                             </button>
-                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <span className="text-sm font-medium text-fg">
                                 Página {currentPage} de {totalPages}
                             </span>
                             <button
                                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                 disabled={currentPage === totalPages}
-                                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-gray-600 dark:text-gray-400"
+                                className="p-2 rounded-lg hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed text-muted"
                             >
                                 <ChevronRight className="w-5 h-5" />
                             </button>

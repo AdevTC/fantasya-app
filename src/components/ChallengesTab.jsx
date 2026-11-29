@@ -3,7 +3,7 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import ChallengeModal from './ChallengeModal';
 import MarkWinnerModal from './MarkWinnerModal';
-import { Plus, Edit, Trash2, Award } from 'lucide-react';
+import { Plus, Edit, Trash2, Award } from './icons';
 import LoadingSpinner from './LoadingSpinner';
 import toast from 'react-hot-toast';
 import {
@@ -13,28 +13,28 @@ import {
 
 const ChallengeCard = ({ challenge, onMarkWinner, onEdit, onDelete, userRole }) => {
     return (
-        <div className={`p-4 rounded-lg border ${challenge.status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200' : 'bg-white dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'}`}>
+        <div className={`p-4 rounded-lg border ${challenge.status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800/60' : 'bg-surface border-line'}`}>
             <div className="flex justify-between items-start">
                 <div>
-                    <h4 className="font-bold text-gray-800 dark:text-gray-200">{challenge.title}</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{challenge.description}</p>
+                    <h4 className="font-bold text-fg">{challenge.title}</h4>
+                    <p className="text-sm text-muted mt-1">{challenge.description}</p>
                 </div>
                 {userRole === 'admin' && (
                     <div className="flex items-center gap-2 flex-shrink-0">
                         <button onClick={() => onMarkWinner(challenge)} className="btn-secondary !py-1 !px-3 text-sm">
                             {challenge.status === 'completed' ? 'Editar Ganadores' : 'Marcar Ganador'}
                         </button>
-                        <button onClick={() => onEdit(challenge)} className="p-2 text-gray-500 hover:text-blue-600"><Edit size={16}/></button>
-                        <button onClick={() => onDelete(challenge)} className="p-2 text-gray-500 hover:text-red-600"><Trash2 size={16}/></button>
+                        <button onClick={() => onEdit(challenge)} className="p-2 text-muted hover:text-blue-600 dark:hover:text-blue-400"><Edit size={16}/></button>
+                        <button onClick={() => onDelete(challenge)} className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><Trash2 size={16}/></button>
                     </div>
                 )}
             </div>
             {challenge.status === 'completed' && (
-                <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-600">
+                <div className="mt-4 pt-3 border-t border-line">
                     <h5 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Ganador(es):</h5>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
                         {challenge.winners.map(winner => (
-                            <span key={winner.uid} className="font-bold text-gray-700 dark:text-gray-200">{winner.teamName}</span>
+                            <span key={winner.uid} className="font-bold text-fg">{winner.teamName}</span>
                         ))}
                     </div>
                 </div>
@@ -135,9 +135,9 @@ export default function ChallengesTab({ league, season, userRole }) {
                 onConfirm={handleMarkAsWinner}
             />
 
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6">
+            <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
                 <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
-                    <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Retos de la Temporada</h3>
+                    <h3 className="text-lg font-semibold text-fg">Retos de la Temporada</h3>
                     {userRole === 'admin' && (
                         <button onClick={handleOpenCreateModal} className="btn-primary flex items-center gap-2">
                             <Plus size={18}/> Crear Nuevo Reto
@@ -160,8 +160,8 @@ export default function ChallengesTab({ league, season, userRole }) {
                     </div>
                 ) : (
                      <div className="text-center py-12">
-                        <h4 className="text-xl font-semibold text-gray-700 dark:text-gray-300">No hay retos todavía</h4>
-                        <p className="text-gray-500 dark:text-gray-400 mt-2">El administrador aún no ha añadido ningún reto para esta temporada.</p>
+                        <h4 className="text-xl font-semibold text-fg">No hay retos todavía</h4>
+                        <p className="text-muted mt-2">El administrador aún no ha añadido ningún reto para esta temporada.</p>
                     </div>
                 )}
             </div>

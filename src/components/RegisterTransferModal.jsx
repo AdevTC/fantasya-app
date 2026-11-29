@@ -182,37 +182,37 @@ export default function RegisterTransferModal({ isOpen, onClose, league, season,
 
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-lg shadow-lg border dark:border-gray-700">
-                <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">{existingTransfer ? 'Editar Fichaje' : 'Registrar Nuevo Fichaje'}</h3>
+            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg border dark:border-line">
+                <h3 className="text-2xl font-bold text-fg mb-6">{existingTransfer ? 'Editar Fichaje' : 'Registrar Nuevo Fichaje'}</h3>
                 {season ? (
                     <form onSubmit={handleSubmit}>
                         <fieldset disabled={loading} className="space-y-4 min-w-0 border-0 p-0 m-0 disabled:pointer-events-none">
-                        <div><label className="label dark:text-gray-300">Jugador</label><PlayerAutocomplete onPlayerSelect={setPlayer} initialValue={player?.name}/></div>
+                        <div><label className="label dark:text-fg">Jugador</label><PlayerAutocomplete onPlayerSelect={setPlayer} initialValue={player?.name}/></div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label className="label dark:text-gray-300">Fecha del Fichaje</label><input type="date" value={date} onChange={e => setDate(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 dark:text-white" /></div>
-                            <div><label className="label dark:text-gray-300">Hora del Fichaje</label><input type="time" value={time} onChange={e => setTime(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 dark:text-white" /></div>
+                            <div><label className="label dark:text-fg">Fecha del Fichaje</label><input type="date" value={date} onChange={e => setDate(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" /></div>
+                            <div><label className="label dark:text-fg">Hora del Fichaje</label><input type="time" value={time} onChange={e => setTime(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" /></div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="label dark:text-gray-300">Comprador</label>
-                                <select value={buyerId} onChange={e => setBuyerId(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <label className="label dark:text-fg">Comprador</label>
+                                <select value={buyerId} onChange={e => setBuyerId(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg">
                                     <option value="market">Mercado</option>
                                     {Object.entries(season.members).map(([uid, member]) => (<option key={uid} value={uid}>{member.teamName}</option>))}
                                 </select>
                             </div>
                             <div>
-                                <label className="label dark:text-gray-300">Vendedor</label>
-                                <select value={sellerId} onChange={e => setSellerId(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 dark:text-white" disabled={transferType === 'puja'}>
+                                <label className="label dark:text-fg">Vendedor</label>
+                                <select value={sellerId} onChange={e => setSellerId(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" disabled={transferType === 'puja'}>
                                     <option value="market">Mercado</option>
                                     {Object.entries(season.members).map(([uid, member]) => (<option key={uid} value={uid}>{member.teamName}</option>))}
                                 </select>
                             </div>
                         </div>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label className="label dark:text-gray-300">Precio (€)</label><input type="text" value={price} onChange={e => setPrice(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Ej: 12.500.000" /></div>
+                            <div><label className="label dark:text-fg">Precio (€)</label><input type="text" value={price} onChange={e => setPrice(e.target.value)} className="input dark:bg-surface-2 dark:border-line dark:text-fg" placeholder="Ej: 12.500.000" /></div>
                             <div>
-                                <label className="label dark:text-gray-300">Tipo de Movimiento</label>
-                                <select value={transferType} onChange={e => setTransferType(e.target.value)} className="input capitalize dark:bg-gray-700 dark:border-gray-600 dark:text-white" disabled={buyerId === 'market'}>
+                                <label className="label dark:text-fg">Tipo de Movimiento</label>
+                                <select value={transferType} onChange={e => setTransferType(e.target.value)} className="input capitalize dark:bg-surface-2 dark:border-line dark:text-fg" disabled={buyerId === 'market'}>
                                     <option value="puja">Puja</option>
                                     <option value="clausulazo">Clausulazo</option>
                                     <option value="acuerdo">Acuerdo</option>
@@ -223,7 +223,7 @@ export default function RegisterTransferModal({ isOpen, onClose, league, season,
                         </fieldset>
                     </form>
                 ) : (
-                    <p className="text-gray-500 dark:text-gray-400">Cargando datos de la temporada...</p>
+                    <p className="text-muted">Cargando datos de la temporada...</p>
                 )}
             </div>
         </div>

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaFutbol, FaTrophy, FaUsers, FaChartLine } from 'react-icons/fa';
-import { Info, MessageSquare, Star, Flame, User } from 'lucide-react';
+import { SoccerBallIcon, TrophyIcon, UsersIcon, ChartLineUpIcon } from '@phosphor-icons/react';
+import { Info, MessageSquare, Star, Flame, User } from '../components/icons';
 import InfoModal from '../components/InfoModal';
 
 const FeatureCard = ({ icon, title, description }) => (
-    <div className="bg-white dark:bg-gray-800/50 p-6 rounded-xl shadow-md border dark:border-gray-700 text-center h-full flex flex-col items-center">
+    <div className="bg-surface p-6 rounded-xl shadow-md border dark:border-line text-center h-full flex flex-col items-center">
         <div className="text-emerald-500 text-4xl mx-auto mb-4">{icon}</div>
-        <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-2">{title}</h3>
-        <p className="text-gray-600 dark:text-gray-400">{description}</p>
+        <h3 className="text-xl font-bold text-fg mb-2">{title}</h3>
+        <p className="text-muted">{description}</p>
     </div>
 );
 
@@ -18,9 +18,9 @@ export default function LandingPage() {
     return (
         <>
             <InfoModal isOpen={isInfoModalOpen} onClose={() => setIsInfoModalOpen(false)} />
-            <div className="bg-gray-50 dark:bg-gray-900 min-h-screen text-gray-800 dark:text-gray-200">
+            <div className="bg-canvas min-h-screen text-fg">
                 {/* Header */}
-                <header className="fixed top-0 left-0 right-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm z-50 border-b dark:border-gray-700">
+                <header className="fixed top-0 left-0 right-0 bg-surface/80 backdrop-blur-sm z-50 border-b dark:border-line">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="flex justify-between items-center h-16">
                             <div className="flex items-center space-x-3">
@@ -29,7 +29,7 @@ export default function LandingPage() {
                                 <h1 className="text-2xl font-bold">Fantasya</h1>
                             </div>
                             <div className="flex items-center gap-4">
-                                <button onClick={() => setIsInfoModalOpen(true)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Información de la App">
+                                <button onClick={() => setIsInfoModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2 transition-colors" title="Información de la App">
                                     <Info size={20} />
                                 </button>
                                 <Link to="/login" className="text-sm font-semibold hover:text-emerald-500 transition-colors">Iniciar Sesión</Link>
@@ -45,7 +45,7 @@ export default function LandingPage() {
                         <h2 className="text-4xl md:text-6xl font-extrabold tracking-tight">
                             La Liga Fantasy Definitiva para Jugar con Amigos
                         </h2>
-                        <p className="mt-6 text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                        <p className="mt-6 text-lg text-muted max-w-2xl mx-auto">
                             Crea tu liga, gestiona tu equipo, ficha a las estrellas y compite jornada a jornada. Con estadísticas avanzadas, retos, perfiles de mánager y una comunidad activa, Fantasya es el lugar donde demuestras quién sabe más de fútbol.
                         </p>
                         <div className="mt-8">
@@ -57,25 +57,25 @@ export default function LandingPage() {
                 </main>
 
                 {/* Features Section */}
-                <section className="py-20 bg-white dark:bg-gray-800/50 animate-fade-in">
+                <section className="py-20 bg-surface animate-fade-in">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center mb-12">
                             <h3 className="text-3xl font-bold">Todo lo que necesitas para tu Liga Fantasy</h3>
-                            <p className="mt-4 text-gray-600 dark:text-gray-400">Desde la gestión de equipos hasta un feed social y chat integrados.</p>
+                            <p className="mt-4 text-muted">Desde la gestión de equipos hasta un feed social y chat integrados.</p>
                         </div>
                         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
                             <FeatureCard 
-                                icon={<FaUsers />}
+                                icon={<UsersIcon size="1em" weight="duotone" />}
                                 title="Ligas y Temporadas"
                                 description="Crea ligas privadas con múltiples temporadas. Invita a tus amigos y guarda un historial completo de campeones."
                             />
                             <FeatureCard 
-                                icon={<FaTrophy />}
+                                icon={<TrophyIcon size="1em" weight="duotone" />}
                                 title="Salón de la Fama"
                                 description="Gana trofeos al final de cada temporada (Campeón, Pichichi, Rey del Mercado) y construye tu legado."
                             />
                              <FeatureCard 
-                                icon={<FaChartLine />}
+                                icon={<ChartLineUpIcon size="1em" weight="duotone" />}
                                 title="Estadísticas Avanzadas"
                                 description="Analiza cada detalle con gráficos de rendimiento, comparativas y análisis de rivalidad para demostrar tu dominio."
                             />
@@ -90,7 +90,7 @@ export default function LandingPage() {
                                 description="Gana experiencia con cada acción en el juego. Sube de nivel para desbloquear insignias y mostrar tu estatus."
                             />
                              <FeatureCard 
-                                icon={<FaFutbol />}
+                                icon={<SoccerBallIcon size="1em" weight="duotone" />}
                                 title="Comunidad Social"
                                 description="Comparte tus victorias y derrotas en el feed, usa #hashtags y comenta las jugadas de otros mánagers."
                             />
@@ -110,7 +110,7 @@ export default function LandingPage() {
                 
                 {/* Footer */}
                 <footer className="py-8">
-                    <div className="max-w-7xl mx-auto px-4 text-center text-gray-500">
+                    <div className="max-w-7xl mx-auto px-4 text-center text-muted">
                         <p>&copy; {new Date().getFullYear()} Fantasya. Creado para auténticos fans del fútbol.</p>
                     </div>
                 </footer>

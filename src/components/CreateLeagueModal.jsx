@@ -84,11 +84,11 @@ export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) 
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-8 w-full max-w-md shadow-lg">
-        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-gray-800">Crear Nueva Liga</h3><button onClick={onClose} className="text-gray-500 hover:text-gray-700">&times;</button></div>
+      <div className="bg-surface rounded-2xl p-8 w-full max-w-md shadow-lg">
+        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-fg">Crear Nueva Liga</h3><button onClick={onClose} className="text-muted hover:text-fg">&times;</button></div>
         <form onSubmit={handleCreateLeague} className="space-y-4">
-          <div><label className="block text-gray-700 text-sm font-bold mb-2">Nombre de la Liga</label><input type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" placeholder="Ej: Liga de los Lunes" /></div>
-          <div><label className="block text-gray-700 text-sm font-bold mb-2">Nombre de tu Equipo (Temporada 1)</label><input type="text" value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input" placeholder="Ej: Los Máquinas FC" /></div>
+          <div><label className="block text-fg text-sm font-bold mb-2">Nombre de la Liga</label><input type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" placeholder="Ej: Liga de los Lunes" /></div>
+          <div><label className="block text-fg text-sm font-bold mb-2">Nombre de tu Equipo (Temporada 1)</label><input type="text" value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input" placeholder="Ej: Los Máquinas FC" /></div>
           <div className="flex justify-end gap-4 pt-2"><button type="button" onClick={onClose} className="btn-secondary">Cancelar</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Creando...' : 'Crear Liga'}</button></div>
         </form>
       </div>

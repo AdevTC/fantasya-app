@@ -37,12 +37,12 @@ const ChatListItem = ({ chat }) => {
                 />
                 <div className="flex-1">
                     <div className="flex justify-between items-start">
-                        <h3 className="font-bold text-gray-800 dark:text-gray-200">{partner.username}</h3>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <h3 className="font-bold text-fg">{partner.username}</h3>
+                        <p className="text-xs text-muted">
                             {chat.lastMessageTimestamp ? formatDistanceToNow(chat.lastMessageTimestamp.toDate(), { addSuffix: true, locale: es }) : ''}
                         </p>
                     </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 truncate mt-1">
+                    <p className="text-sm text-muted truncate mt-1">
                         {chat.lastMessage || 'Inicia la conversación...'}
                     </p>
                 </div>
@@ -78,7 +78,7 @@ export default function ChatListPage() {
 
     return (
         <div className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto">
-            <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200 mb-8">Mis Chats</h1>
+            <h1 className="text-3xl font-bold text-fg mb-8">Mis Chats</h1>
             {loading ? (
                 <LoadingSpinner text="Cargando conversaciones..." />
             ) : chats.length > 0 ? (
@@ -87,8 +87,8 @@ export default function ChatListPage() {
                 </div>
             ) : (
                 <div className="bento-card text-center p-12">
-                     <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">No tienes conversaciones</h3>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">Busca a otros mánagers en la app para iniciar un chat.</p>
+                     <h3 className="text-xl font-semibold text-fg">No tienes conversaciones</h3>
+                    <p className="text-muted mt-2">Busca a otros mánagers en la app para iniciar un chat.</p>
                 </div>
             )}
         </div>

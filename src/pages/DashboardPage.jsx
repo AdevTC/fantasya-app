@@ -13,7 +13,7 @@ import RequestJoinModal from '../components/RequestJoinModal';
 import LeagueSummaryModal from '../components/LeagueSummaryModal';
 import MembersModal from '../components/MembersModal'; // NEW IMPORT
 import AdBanner from '../components/AdBanner';
-import { Plus, Users, ShieldCheck, Info, BookOpen, Copy, CheckCircle, Flag, Send, Eye, Trophy } from 'lucide-react';
+import { Plus, Users, ShieldCheck, Info, BookOpen, Copy, CheckCircle, Flag, Send, Eye, Trophy } from '../components/icons';
 import toast from 'react-hot-toast';
 
 const LeagueCard = ({ league, onShowRules, onShowSummary, onShowRequest, onShowMembers, onArchive, onUnarchive, isMember, isOwner }) => {
@@ -46,19 +46,19 @@ const LeagueCard = ({ league, onShowRules, onShowSummary, onShowRequest, onShowM
                     </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{league.name}</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">{league.seasonName}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 flex-grow">{league.description}</p>
+                <h3 className="text-xl font-bold text-fg group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{league.name}</h3>
+                <p className="text-sm text-muted">{league.seasonName}</p>
+                <p className="text-sm text-muted mt-2 flex-grow">{league.description}</p>
             </div>
 
             <div className="mt-auto pt-4 space-y-3">
                 {isMember ? (
                     <div
                         onClick={(e) => handleCopyCode(e, league.inviteCode)}
-                        className="flex items-center justify-between text-sm p-2 bg-gray-100 dark:bg-gray-900/50 rounded-lg cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors active:scale-95"
+                        className="flex items-center justify-between text-sm p-2 bg-surface-2 rounded-lg cursor-pointer hover:bg-surface-3 transition-colors active:scale-95"
                     >
-                        <span className="text-gray-600 dark:text-gray-400">Código: <span className="font-bold text-gray-800 dark:text-gray-200">{league.inviteCode}</span></span>
-                        <Copy size={16} className="text-gray-500" />
+                        <span className="text-muted">Código: <span className="font-bold text-fg">{league.inviteCode}</span></span>
+                        <Copy size={16} className="text-muted" />
                     </div>
                 ) : (
                     <button onClick={() => onShowRequest(league)} className="w-full btn-secondary flex items-center justify-center gap-2">
@@ -67,7 +67,7 @@ const LeagueCard = ({ league, onShowRules, onShowSummary, onShowRequest, onShowM
                 )}
                 <div className="flex items-center justify-between text-sm">
                     <div
-                        className="flex items-center text-gray-600 dark:text-gray-300 cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                        className="flex items-center text-muted cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                         onClick={() => onShowMembers(league.members)}
                         title="Ver participantes"
                     >
@@ -77,19 +77,19 @@ const LeagueCard = ({ league, onShowRules, onShowSummary, onShowRequest, onShowM
                     <div className="flex items-center gap-2">
                         {isOwner && (
                             league.archived ? (
-                                <button onClick={(e) => { e.stopPropagation(); onUnarchive && onUnarchive(league); }} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-emerald-500 dark:text-emerald-400 hover:text-emerald-600 transition-colors" title="Desarchivar Liga">
+                                <button onClick={(e) => { e.stopPropagation(); onUnarchive && onUnarchive(league); }} className="p-2 rounded-full hover:bg-surface-2 text-emerald-500 dark:text-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title="Desarchivar Liga">
                                     <CheckCircle size={16} />
                                 </button>
                             ) : (
-                                <button onClick={(e) => { e.stopPropagation(); onArchive && onArchive(league); }} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-red-500 dark:text-red-400 hover:text-red-600 transition-colors" title="Archivar Liga">
+                                <button onClick={(e) => { e.stopPropagation(); onArchive && onArchive(league); }} className="p-2 rounded-full hover:bg-surface-2 text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Archivar Liga">
                                     <Flag size={16} />
                                 </button>
                             )
                         )}
-                        <button onClick={(e) => { e.stopPropagation(); onShowSummary(league); }} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-emerald-500 transition-colors" title="Ver Resumen">
+                        <button onClick={(e) => { e.stopPropagation(); onShowSummary(league); }} className="p-2 rounded-full hover:bg-surface-2 text-muted hover:text-emerald-500 transition-colors" title="Ver Resumen">
                             <Eye size={16} />
                         </button>
-                        <button onClick={(e) => { e.stopPropagation(); onShowRules(league.name, league.rules); }} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 hover:text-emerald-500 transition-colors" title="Ver Reglas">
+                        <button onClick={(e) => { e.stopPropagation(); onShowRules(league.name, league.rules); }} className="p-2 rounded-full hover:bg-surface-2 text-muted hover:text-emerald-500 transition-colors" title="Ver Reglas">
                             <BookOpen size={16} />
                         </button>
                     </div>
@@ -103,8 +103,8 @@ const LeagueCard = ({ league, onShowRules, onShowSummary, onShowRequest, onShowM
 const EmptyState = ({ title, message, buttonText, onButtonClick, icon }) => (
     <div className="bento-card text-center p-8 sm:p-12 flex flex-col items-center justify-center">
         <div className="text-emerald-500 mb-4">{icon}</div>
-        <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">{title}</h3>
-        <p className="text-gray-500 dark:text-gray-400 mt-2 mb-6 max-w-sm">{message}</p>
+        <h3 className="text-xl font-semibold text-fg">{title}</h3>
+        <p className="text-muted mt-2 mb-6 max-w-sm">{message}</p>
         <button onClick={onButtonClick} className="btn-primary flex items-center justify-center gap-2">
             <Plus size={20} />
             {buttonText}
@@ -322,8 +322,8 @@ export default function DashboardPage() {
             <div className="p-4 sm:p-6 md:p-8">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div className="flex items-center gap-3">
-                        <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-200">Dashboard</h2>
-                        <button onClick={() => setIsInfoModalOpen(true)} className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Información de la App">
+                        <h2 className="text-2xl sm:text-3xl font-bold text-fg">Dashboard</h2>
+                        <button onClick={() => setIsInfoModalOpen(true)} className="p-2 rounded-full text-muted hover:bg-surface-2 transition-colors" title="Información de la App">
                             <Info size={20} />
                         </button>
                     </div>
@@ -336,25 +336,25 @@ export default function DashboardPage() {
                 </div>
 
                 {/* ANIMATED TABS */}
-                <div className="relative flex border-b dark:border-gray-700 mb-8">
+                <div className="relative flex border-b dark:border-line mb-8">
                     <button
                         ref={el => tabRefs.current[0] = el}
                         onClick={() => setActiveView('myLeagues')}
-                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'myLeagues' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'}`}
+                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'myLeagues' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted hover:text-fg'}`}
                     >
                         Mis Ligas ({myLeagues.length})
                     </button>
                     <button
                         ref={el => tabRefs.current[1] = el}
                         onClick={() => setActiveView('otherLeagues')}
-                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'otherLeagues' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'}`}
+                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'otherLeagues' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted hover:text-fg'}`}
                     >
                         Otras Ligas
                     </button>
                     <button
                         ref={el => tabRefs.current[2] = el}
                         onClick={() => setActiveView('archived')}
-                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'archived' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'}`}
+                        className={`relative z-10 px-6 py-3 font-semibold transition-colors duration-300 ${activeView === 'archived' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted hover:text-fg'}`}
                     >
                         Archivadas ({archivedLeagues.length})
                     </button>
@@ -422,8 +422,8 @@ export default function DashboardPage() {
                                 </div>
                             ) : (
                                 <div className="bento-card text-center p-12">
-                                    <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">No hay otras ligas disponibles</h3>
-                                    <p className="text-gray-500 dark:text-gray-400 mt-2">¡Parece que eres de los primeros! Anímate y crea la tuya.</p>
+                                    <h3 className="text-xl font-semibold text-fg">No hay otras ligas disponibles</h3>
+                                    <p className="text-muted mt-2">¡Parece que eres de los primeros! Anímate y crea la tuya.</p>
                                 </div>
                             )
                         )}
@@ -447,8 +447,8 @@ export default function DashboardPage() {
                                     </div>
                                 ) : (
                                     <div className="bento-card text-center p-12">
-                                        <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">No tienes ligas archivadas</h3>
-                                        <p className="text-gray-500 dark:text-gray-400 mt-2">Aquí aparecerán las ligas que hayas archivado.</p>
+                                        <h3 className="text-xl font-semibold text-fg">No tienes ligas archivadas</h3>
+                                        <p className="text-muted mt-2">Aquí aparecerán las ligas que hayas archivado.</p>
                                     </div>
                                 )
                             )}

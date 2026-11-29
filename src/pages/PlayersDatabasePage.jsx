@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { collection, addDoc, getDocs, orderBy, query, deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import toast from 'react-hot-toast';
-import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw, Database } from 'lucide-react';
+import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw, Database } from '../components/icons';
 import { Link } from 'react-router-dom';
 import EditPlayerModal from '../components/EditPlayerModal'; // <-- Importamos el nuevo modal
 import PlayersSyncTab from '../components/PlayersSyncTab'; // <-- Importamos la nueva pestaña de sincronización
@@ -101,21 +101,21 @@ export default function PlayersDatabasePage() {
             <EditPlayerModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} player={playerToEdit} onPlayerUpdated={fetchPlayers} />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-                    <h1 className="text-3xl font-bold text-gray-800">Base de Datos de Jugadores</h1>
+                    <h1 className="text-3xl font-bold text-fg">Base de Datos de Jugadores</h1>
                     <div className="flex items-center gap-4">
                         <Link to="/dashboard" className="text-deep-blue hover:underline font-semibold">Volver al Dashboard</Link>
                     </div>
                 </div>
 
                 {/* Tab Navigation */}
-                <div className="mb-6 border-b border-gray-200 dark:border-gray-700">
+                <div className="mb-6 border-b border-line">
                     <nav className="flex gap-8">
                         <button
                             onClick={() => setActiveTab('manual')}
                             className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                                 activeTab === 'manual'
                                     ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                                    : 'border-transparent text-muted hover:text-fg hover:border-line'
                             }`}
                         >
                             <UserPlus size={18} />
@@ -126,7 +126,7 @@ export default function PlayersDatabasePage() {
                             className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                                 activeTab === 'sync'
                                     ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                                    : 'border-transparent text-muted hover:text-fg hover:border-line'
                             }`}
                         >
                             <RefreshCw size={18} />
@@ -141,8 +141,8 @@ export default function PlayersDatabasePage() {
                 ) : (
                 <div className="grid lg:grid-cols-3 gap-8">
                     <div className="lg:col-span-1">
-                        <form onSubmit={handleAddPlayer} className="bg-white p-6 rounded-xl shadow-sm border space-y-4 sticky top-8">
-                            <h2 className="text-lg font-semibold text-gray-700 flex items-center gap-2"><UserPlus size={20}/>Añadir Nuevo Jugador</h2>
+                        <form onSubmit={handleAddPlayer} className="bg-surface p-6 rounded-xl shadow-sm border space-y-4 sticky top-8">
+                            <h2 className="text-lg font-semibold text-fg flex items-center gap-2"><UserPlus size={20}/>Añadir Nuevo Jugador</h2>
                             <div><label className="label">Nombre Completo</label><input type="text" value={name} onChange={e => setName(e.target.value)} className="input" placeholder="Ej: Lionel Messi"/></div>
                             <div><label className="label">Posición Inicial</label><select value={position} onChange={e => setPosition(e.target.value)} className="input">{positions.map(p => <option key={p} value={p}>{p}</option>)}</select></div>
                             <div><label className="label">Equipo Inicial</label><select value={team} onChange={e => setTeam(e.target.value)} className="input">{teams.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
@@ -150,23 +150,23 @@ export default function PlayersDatabasePage() {
                         </form>
                     </div>
                     <div className="lg:col-span-2">
-                         <div className="bg-white rounded-xl shadow-sm border">
+                         <div className="bg-surface rounded-xl shadow-sm border">
                              <div className="p-4 overflow-x-auto">
                                 <table className="w-full text-sm">
-                                    <thead className="bg-gray-50"><tr><th className="p-3 text-left font-semibold text-gray-600">Nombre</th><th className="p-3 text-left font-semibold text-gray-600">Posición Actual</th><th className="p-3 text-left font-semibold text-gray-600">Equipo Actual</th><th className="p-3 text-left font-semibold text-gray-600">Acciones</th></tr></thead>
+                                    <thead className="bg-surface-2"><tr><th className="p-3 text-left font-semibold text-muted">Nombre</th><th className="p-3 text-left font-semibold text-muted">Posición Actual</th><th className="p-3 text-left font-semibold text-muted">Equipo Actual</th><th className="p-3 text-left font-semibold text-muted">Acciones</th></tr></thead>
                                     <tbody>
                                         {loading ? (
                                             <tr><td colSpan="4" className="p-4 text-center">Cargando jugadores...</td></tr>
                                         ) : (
                                             players.map(player => (
-                                                <tr key={player.id} className="border-b last:border-b-0 hover:bg-gray-50">
-                                                    <td className="p-3 font-semibold text-gray-800">{player.name}</td>
-                                                    <td className="p-3 text-gray-600">{getCurrentInfo(player.positionHistory, 'position')}</td>
-                                                    <td className="p-3 text-gray-600">{getCurrentInfo(player.teamHistory, 'teamName')}</td>
-                                                    <td className="p-3 text-gray-600">
+                                                <tr key={player.id} className="border-b last:border-b-0 hover:bg-surface-2">
+                                                    <td className="p-3 font-semibold text-fg">{player.name}</td>
+                                                    <td className="p-3 text-muted">{getCurrentInfo(player.positionHistory, 'position')}</td>
+                                                    <td className="p-3 text-muted">{getCurrentInfo(player.teamHistory, 'teamName')}</td>
+                                                    <td className="p-3 text-muted">
                                                         <div className="flex gap-4">
-                                                            <button onClick={() => handleOpenEditModal(player)} className="text-blue-600 hover:underline text-xs flex items-center gap-1"><Edit size={12}/> Editar</button>
-                                                            <button onClick={() => handleDeletePlayer(player.id, player.name)} className="text-red-600 hover:underline text-xs flex items-center gap-1"><Trash2 size={12}/> Eliminar</button>
+                                                            <button onClick={() => handleOpenEditModal(player)} className="text-blue-600 dark:text-blue-400 hover:underline text-xs flex items-center gap-1"><Edit size={12}/> Editar</button>
+                                                            <button onClick={() => handleDeletePlayer(player.id, player.name)} className="text-red-600 dark:text-red-400 hover:underline text-xs flex items-center gap-1"><Trash2 size={12}/> Eliminar</button>
                                                         </div>
                                                     </td>
                                                 </tr>

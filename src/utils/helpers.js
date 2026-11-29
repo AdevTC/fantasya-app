@@ -33,7 +33,7 @@ export const calculateStandardDeviation = (array) => {
 export const getPlayerScoreTextColor = (points) => {
   // Si no es un número, devolvemos un color por defecto.
   if (typeof points !== 'number') {
-    return 'text-gray-800';
+    return 'text-fg';
   }
 
   // Asignamos colores de TEXTO según los rangos.
@@ -41,22 +41,22 @@ export const getPlayerScoreTextColor = (points) => {
     return 'text-red-500'; // Rojo
   }
   if (points >= 0 && points <= 5) {
-    return 'text-yellow-600'; // Amarillo
+    return 'text-yellow-600 dark:text-yellow-400'; // Amarillo
   }
   if (points >= 6 && points <= 9) {
-    return 'text-green-600'; // Verde
+    return 'text-green-600 dark:text-green-400'; // Verde
   }
   if (points >= 10 && points <= 15) {
-    return 'text-blue-600'; // Azul
+    return 'text-blue-600 dark:text-blue-400'; // Azul
   }
   if (points >= 16 && points <= 19) {
-    return 'text-purple-600'; // Morado
+    return 'text-purple-600 dark:text-purple-400'; // Morado
   }
   if (points >= 20) {
     return 'text-fuchsia-500'; // Rosa Fucsia
   }
 
   // Color por defecto si ninguna condición se cumple.
-  return 'text-gray-800';
+  return 'text-fg';
 };
 

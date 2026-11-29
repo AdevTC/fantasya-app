@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { db, auth } from '../config/firebase';
 import { doc, updateDoc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { Edit, X, Check, Eye, CheckCircle, AlertTriangle, Save, ArrowLeftRight, TrendingUp, TrendingDown, Minus, Calendar, Users, Trophy } from 'lucide-react';
+import { Edit, X, Check, Eye, CheckCircle, AlertTriangle, Save, ArrowLeftRight, TrendingUp, TrendingDown, Minus, Calendar, Users, Trophy } from './icons';
 import toast from 'react-hot-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -334,7 +334,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
     const handleSubTabChange = (tab) => { setActiveSubTab(tab); if (tab === 'myTeam') { setViewedUserId(userId); } else { const firstOtherUser = Object.keys(season.members).find(uid => uid !== userId); setViewedUserId(firstOtherUser || null); } };
 
     if (!memberData && activeSubTab === 'myTeam') {
-        return <div className="text-center p-8 bg-white rounded-xl border">No eres miembro de esta temporada, por lo que no tienes una pestaña de "Mi Equipo".</div>;
+        return <div className="text-center p-8 bg-surface rounded-xl border">No eres miembro de esta temporada, por lo que no tienes una pestaña de "Mi Equipo".</div>;
     }
 
     const isScoreValidated = lineupPoints && lineupPoints.officialScore !== undefined && Math.abs(lineupPoints.totalScore - lineupPoints.officialScore) < 0.01;
@@ -356,29 +356,29 @@ export default function MyTeamTab({ league, season, roundsData }) {
     return (
         <div className="space-y-6">
             <EditSlotModal isOpen={isSlotModalOpen} onClose={() => setIsSlotModalOpen(false)} onSave={handleSaveSlot} initialData={editingSlot?.startsWith('coach') ? lineup.coach : editingSlot?.startsWith('bench') ? lineup.bench?.[editingSlot.split('-')[1]] : lineup.players?.[editingSlot]} />
-            <div className="flex border-b"><button onClick={() => handleSubTabChange('myTeam')} className={`px-4 py-2 font-semibold ${activeSubTab === 'myTeam' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500'}`}>Mi Equipo y Finanzas</button><button onClick={() => handleSubTabChange('viewOther')} className={`px-4 py-2 font-semibold ${activeSubTab === 'viewOther' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-gray-500'}`}>Ver Otro Equipo</button></div>
+            <div className="flex border-b"><button onClick={() => handleSubTabChange('myTeam')} className={`px-4 py-2 font-semibold ${activeSubTab === 'myTeam' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-muted'}`}>Mi Equipo y Finanzas</button><button onClick={() => handleSubTabChange('viewOther')} className={`px-4 py-2 font-semibold ${activeSubTab === 'viewOther' ? 'border-b-2 border-emerald-500 text-emerald-500' : 'text-muted'}`}>Ver Otro Equipo</button></div>
 
             {activeSubTab === 'myTeam' && (
                 <div className="space-y-6">
-                    <div className="bg-white rounded-xl shadow-sm border p-6">
+                    <div className="bg-surface rounded-xl shadow-sm border p-6">
                         <div className="flex justify-between items-center mb-4">
                             <div>
-                                <h3 className="text-lg font-semibold text-gray-800">Mis Finanzas (Bloc de Notas)</h3>
-                                {!isEditingTeamName ? (<div className="flex items-center gap-2"> <p className="text-2xl font-bold text-deep-blue">{teamName}</p> <button onClick={() => setIsEditingTeamName(true)} className="text-gray-500 hover:text-blue-600"><Edit size={16} /></button> </div>) : (<div className="flex items-center gap-2 mt-2"> <input type="text" value={teamName} onChange={e => setTeamName(e.target.value)} className="input !w-auto !py-1" /> <button onClick={() => setIsEditingTeamName(false)} className="text-gray-500 hover:text-red-600"><X size={20} /></button> <button onClick={handleSaveTeamName} className="text-gray-500 hover:text-emerald-600"><Save size={20} /></button> </div>)}
-                                {lastUpdated && lastUpdated.toDate && <p className="text-xs text-gray-500 mt-1">Última actualización: {formatDistanceToNow(lastUpdated.toDate(), { addSuffix: true, locale: es })}</p>}
+                                <h3 className="text-lg font-semibold text-fg">Mis Finanzas (Bloc de Notas)</h3>
+                                {!isEditingTeamName ? (<div className="flex items-center gap-2"> <p className="text-2xl font-bold text-deep-blue">{teamName}</p> <button onClick={() => setIsEditingTeamName(true)} className="text-muted hover:text-blue-600 dark:hover:text-blue-400"><Edit size={16} /></button> </div>) : (<div className="flex items-center gap-2 mt-2"> <input type="text" value={teamName} onChange={e => setTeamName(e.target.value)} className="input !w-auto !py-1" /> <button onClick={() => setIsEditingTeamName(false)} className="text-muted hover:text-red-600 dark:hover:text-red-400"><X size={20} /></button> <button onClick={handleSaveTeamName} className="text-muted hover:text-emerald-600 dark:hover:text-emerald-400"><Save size={20} /></button> </div>)}
+                                {lastUpdated && lastUpdated.toDate && <p className="text-xs text-muted mt-1">Última actualización: {formatDistanceToNow(lastUpdated.toDate(), { addSuffix: true, locale: es })}</p>}
                             </div>
                             {!isEditingFinances && <button onClick={() => setIsEditingFinances(true)} className="btn-secondary flex items-center gap-2"><Edit size={16} /> Editar Finanzas</button>}
                         </div>
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Presupuesto</label>{isEditingFinances ? <input type="text" value={finances.budget} onChange={e => setFinances({ ...finances, budget: e.target.value })} className="input" placeholder="Ej: 50000000,50" /> : <p className="text-2xl font-bold text-emerald-600">{formatCurrency(finances.budget)}</p>}</div>
-                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Valor de Equipo</label>{isEditingFinances ? <input type="text" value={finances.teamValue} onChange={e => setFinances({ ...finances, teamValue: e.target.value })} className="input" placeholder="Ej: 250000000" /> : <p className="text-2xl font-bold text-vibrant-purple">{formatCurrency(finances.teamValue)}</p>}</div>
-                            <div className="md:col-span-2 lg:col-span-1"><label className="block text-sm font-medium text-gray-700 mb-1">Patrimonio Total</label><p className="text-2xl font-bold text-deep-blue">{formatCurrency(budgetNum + teamValueNum)}</p></div>
+                            <div><label className="block text-sm font-medium text-fg mb-1">Presupuesto</label>{isEditingFinances ? <input type="text" value={finances.budget} onChange={e => setFinances({ ...finances, budget: e.target.value })} className="input" placeholder="Ej: 50000000,50" /> : <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(finances.budget)}</p>}</div>
+                            <div><label className="block text-sm font-medium text-fg mb-1">Valor de Equipo</label>{isEditingFinances ? <input type="text" value={finances.teamValue} onChange={e => setFinances({ ...finances, teamValue: e.target.value })} className="input" placeholder="Ej: 250000000" /> : <p className="text-2xl font-bold text-vibrant-purple">{formatCurrency(finances.teamValue)}</p>}</div>
+                            <div className="md:col-span-2 lg:col-span-1"><label className="block text-sm font-medium text-fg mb-1">Patrimonio Total</label><p className="text-2xl font-bold text-deep-blue">{formatCurrency(budgetNum + teamValueNum)}</p></div>
                         </div>
                         {isEditingFinances && (<div className="flex justify-end gap-4 mt-6"><button onClick={handleCancelFinances} className="btn-secondary flex items-center gap-2"><X size={18} /> Cancelar</button><button onClick={handleSaveFinances} className="btn-primary flex items-center gap-2"><Check size={18} /> Guardar Cambios</button></div>)}
                     </div>
 
-                    <div className={`p-4 rounded-lg border ${isScoreValidated ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
-                        {isScoreValidated && lineupPoints.officialScore !== undefined ? (<div className="flex items-center gap-3"><CheckCircle size={24} className="text-emerald-600" /><div><p className="font-semibold text-emerald-800">Puntos validados</p><p className="text-2xl font-bold text-emerald-700">{lineupPoints.totalScore} pts</p></div></div>) : (<div className="space-y-2 text-sm"> <div className="flex items-center gap-2 font-semibold text-red-800"><AlertTriangle size={20} /> <p>La puntuación no coincide</p></div> <div className="flex justify-between pl-1"><span>Puntos Titulares (Cap. x2):</span><span className="font-bold">{lineupPoints.startersScore}</span></div> <div className="flex justify-between pl-1"><span>Puntos Banquillo (Activos):</span><span className="font-bold">{lineupPoints.benchScore}</span></div> <div className="flex justify-between pl-1"><span>Puntos Entrenador:</span><span className="font-bold">{lineupPoints.coachScore}</span></div> <div className="flex justify-between font-bold border-t pt-2 mt-2"><span>TOTAL ALINEACIÓN:</span><span>{lineupPoints.totalScore}</span></div> <div className="flex justify-between font-bold text-red-700"><span>TOTAL OFICIAL (Admin):</span><span>{lineupPoints.officialScore ?? 'N/A'}</span></div> </div>)}
+                    <div className={`p-4 rounded-lg border ${isScoreValidated ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60' : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/60'}`}>
+                        {isScoreValidated && lineupPoints.officialScore !== undefined ? (<div className="flex items-center gap-3"><CheckCircle size={24} className="text-emerald-600 dark:text-emerald-400" /><div><p className="font-semibold text-emerald-800 dark:text-emerald-300">Puntos validados</p><p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{lineupPoints.totalScore} pts</p></div></div>) : (<div className="space-y-2 text-sm"> <div className="flex items-center gap-2 font-semibold text-red-800 dark:text-red-300"><AlertTriangle size={20} /> <p>La puntuación no coincide</p></div> <div className="flex justify-between pl-1"><span>Puntos Titulares (Cap. x2):</span><span className="font-bold">{lineupPoints.startersScore}</span></div> <div className="flex justify-between pl-1"><span>Puntos Banquillo (Activos):</span><span className="font-bold">{lineupPoints.benchScore}</span></div> <div className="flex justify-between pl-1"><span>Puntos Entrenador:</span><span className="font-bold">{lineupPoints.coachScore}</span></div> <div className="flex justify-between font-bold border-t pt-2 mt-2"><span>TOTAL ALINEACIÓN:</span><span>{lineupPoints.totalScore}</span></div> <div className="flex justify-between font-bold text-red-700 dark:text-red-300"><span>TOTAL OFICIAL (Admin):</span><span>{lineupPoints.officialScore ?? 'N/A'}</span></div> </div>)}
                     </div>
 
                     <div className="flex justify-end">
@@ -389,10 +389,10 @@ export default function MyTeamTab({ league, season, roundsData }) {
                             <button onClick={() => handleOpenComparison('rival')} className="btn-secondary text-xs py-1 px-3 flex items-center gap-1" title="Comparar con rival en esta jornada">
                                 <Users size={14} /> Rival
                             </button>
-                            <button onClick={() => handleOpenComparison('best')} className="bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu mejor jornada">
+                            <button onClick={() => handleOpenComparison('best')} className="bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/40 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu mejor jornada">
                                 <Trophy size={14} /> Mejor J.
                             </button>
-                            <button onClick={() => handleOpenComparison('worst')} className="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu peor jornada">
+                            <button onClick={() => handleOpenComparison('worst')} className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/40 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu peor jornada">
                                 <TrendingDown size={14} /> Peor J.
                             </button>
                         </div>
@@ -403,11 +403,11 @@ export default function MyTeamTab({ league, season, roundsData }) {
                     {/* --- VISUALIZACIÓN DE COMPARACIÓN --- */}
                     {isComparing && (
                         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-                            <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-7xl h-[90vh] overflow-y-auto flex flex-col">
+                            <div className="bg-surface rounded-xl w-full max-w-7xl h-[90vh] overflow-y-auto flex flex-col">
                                 {/* Header del Modal */}
-                                <div className="p-4 border-b dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800 sticky top-0 z-10 flex-wrap gap-4">
+                                <div className="p-4 border-b dark:border-line flex justify-between items-center bg-surface sticky top-0 z-10 flex-wrap gap-4">
                                     <div className="flex items-center gap-4">
-                                        <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                                        <h3 className="text-xl font-bold text-fg flex items-center gap-2">
                                             <ArrowLeftRight className="text-emerald-500" />
                                             Comparar:
                                         </h3>
@@ -421,7 +421,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                         </select>
 
                                         {comparisonMode === 'round' && (
-                                            <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-2">
+                                            <div className="flex items-center gap-2 bg-surface-2 rounded px-2">
                                                 <span className="text-sm font-medium">Jornada:</span>
                                                 <select
                                                     value={compareRound || ''}
@@ -450,18 +450,18 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                         )}
                                     </div>
 
-                                    <button onClick={handleCloseComparison} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
-                                        <X size={24} className="text-gray-600 dark:text-gray-300" />
+                                    <button onClick={handleCloseComparison} className="p-2 hover:bg-surface-2 rounded-full">
+                                        <X size={24} className="text-muted" />
                                     </button>
                                 </div>
 
                                 {/* Contenido de Comparación */}
                                 <div className="flex-grow p-4 grid lg:grid-cols-2 gap-4">
                                     {/* IZQUIERDA: Jornada Anterior */}
-                                    <div className="border-r dark:border-gray-700 pr-4 flex flex-col gap-4">
-                                        <div className="flex justify-between items-center bg-gray-100 dark:bg-gray-700/50 p-3 rounded-lg">
-                                            <span className="font-semibold text-gray-600 dark:text-gray-300">Jornada {compareRound} (Anterior)</span>
-                                            <span className="text-xl font-bold text-gray-800 dark:text-gray-200">
+                                    <div className="border-r dark:border-line pr-4 flex flex-col gap-4">
+                                        <div className="flex justify-between items-center bg-surface-2 p-3 rounded-lg">
+                                            <span className="font-semibold text-muted">Jornada {compareRound} (Anterior)</span>
+                                            <span className="text-xl font-bold text-fg">
                                                 {comparisonPoints?.totalScore || 0} pts
                                             </span>
                                         </div>
@@ -488,7 +488,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                         <div className="flex justify-between items-center bg-emerald-50 dark:bg-emerald-900/30 p-3 rounded-lg border border-emerald-100 dark:border-emerald-800">
                                             <span className="font-semibold text-emerald-800 dark:text-emerald-300">Jornada {selectedRound} (Actual)</span>
                                             <div className="flex items-center gap-3">
-                                                <span className={`flex items-center text-sm font-bold ${pointDiff >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                <span className={`flex items-center text-sm font-bold ${pointDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
                                                     {pointDiff > 0 ? <TrendingUp size={16} className="mr-1" /> : pointDiff < 0 ? <TrendingDown size={16} className="mr-1" /> : <Minus size={16} className="mr-1" />}
                                                     {pointDiff > 0 ? '+' : ''}{pointDiff} pts
                                                 </span>
@@ -525,30 +525,30 @@ export default function MyTeamTab({ league, season, roundsData }) {
                 <div className="space-y-6">
                     {/* --- SECCIÓN DE FINANZAS DE OTRO USUARIO MODIFICADA --- */}
                     {viewedMemberData && userRole === 'admin' && (
-                        <div className="bg-white rounded-xl shadow-sm border p-6">
+                        <div className="bg-surface rounded-xl shadow-sm border p-6">
                             <div className="flex justify-between items-center mb-4">
                                 <div>
-                                    <h3 className="text-lg font-semibold text-gray-800">Finanzas de: <span className="text-deep-blue">{viewedMemberData.teamName}</span></h3>
-                                    <p className="text-xs text-gray-500 mt-1">Como administrador, solo puedes editar el valor del equipo.</p>
+                                    <h3 className="text-lg font-semibold text-fg">Finanzas de: <span className="text-deep-blue">{viewedMemberData.teamName}</span></h3>
+                                    <p className="text-xs text-muted mt-1">Como administrador, solo puedes editar el valor del equipo.</p>
                                 </div>
                                 {!isEditingOtherTeamValue && <button onClick={() => setIsEditingOtherTeamValue(true)} className="btn-secondary flex items-center gap-2"><Edit size={16} /> Editar Valor</button>}
                             </div>
                             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <div><label className="block text-sm font-medium text-gray-700 mb-1">Presupuesto</label><p className="text-2xl font-bold text-emerald-600 blur-sm select-none">12.345.678 €</p></div>
-                                <div><label className="block text-sm font-medium text-gray-700 mb-1">Valor de Equipo</label>{isEditingOtherTeamValue ? <input type="text" value={otherTeamValue} onChange={e => setOtherTeamValue(e.target.value)} className="input" placeholder="Ej: 250000000" /> : <p className="text-2xl font-bold text-vibrant-purple">{formatCurrency(viewedMemberData.finances?.teamValue || 0)}</p>}</div>
-                                <div className="md:col-span-2 lg:col-span-1"><label className="block text-sm font-medium text-gray-700 mb-1">Patrimonio Total</label><p className="text-2xl font-bold text-deep-blue blur-sm select-none">123.456.789 €</p></div>
+                                <div><label className="block text-sm font-medium text-fg mb-1">Presupuesto</label><p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 blur-sm select-none">12.345.678 €</p></div>
+                                <div><label className="block text-sm font-medium text-fg mb-1">Valor de Equipo</label>{isEditingOtherTeamValue ? <input type="text" value={otherTeamValue} onChange={e => setOtherTeamValue(e.target.value)} className="input" placeholder="Ej: 250000000" /> : <p className="text-2xl font-bold text-vibrant-purple">{formatCurrency(viewedMemberData.finances?.teamValue || 0)}</p>}</div>
+                                <div className="md:col-span-2 lg:col-span-1"><label className="block text-sm font-medium text-fg mb-1">Patrimonio Total</label><p className="text-2xl font-bold text-deep-blue blur-sm select-none">123.456.789 €</p></div>
                             </div>
                             {isEditingOtherTeamValue && (<div className="flex justify-end gap-4 mt-6"><button onClick={() => { setIsEditingOtherTeamValue(false); setOtherTeamValue(viewedMemberData.finances?.teamValue || 0); }} className="btn-secondary flex items-center gap-2"><X size={18} /> Cancelar</button><button onClick={handleSaveOtherTeamValue} className="btn-primary flex items-center gap-2"><Check size={18} /> Guardar Valor</button></div>)}
                         </div>
                     )}
                     {/* --- FIN DE LA SECCIÓN MODIFICADA --- */}
 
-                    <div className="bg-white rounded-xl shadow-sm border p-6">
-                        <div className="flex items-center gap-4 mb-6"><Eye size={20} className="text-gray-600" /><label className="text-lg font-semibold text-gray-800">Viendo el equipo de:</label><select value={viewedUserId || ''} onChange={e => setViewedUserId(e.target.value)} className="input !w-auto !py-1">{Object.entries(season.members).map(([uid, member]) => { if (uid === userId) return null; return <option key={uid} value={uid}>{member.teamName}</option> })}</select></div>
-                        {loadingLineup ? <LoadingSpinner text="Cargando alineación..." /> : !viewedUserId ? <p className="text-center text-gray-500">No hay otros equipos en la liga para ver.</p> :
+                    <div className="bg-surface rounded-xl shadow-sm border p-6">
+                        <div className="flex items-center gap-4 mb-6"><Eye size={20} className="text-muted" /><label className="text-lg font-semibold text-fg">Viendo el equipo de:</label><select value={viewedUserId || ''} onChange={e => setViewedUserId(e.target.value)} className="input !w-auto !py-1">{Object.entries(season.members).map(([uid, member]) => { if (uid === userId) return null; return <option key={uid} value={uid}>{member.teamName}</option> })}</select></div>
+                        {loadingLineup ? <LoadingSpinner text="Cargando alineación..." /> : !viewedUserId ? <p className="text-center text-muted">No hay otros equipos en la liga para ver.</p> :
                             <div className="space-y-6">
-                                <div className={`p-4 rounded-lg border ${isScoreValidated ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
-                                    {(isScoreValidated && lineupPoints.officialScore !== undefined) ? (<div className="flex items-center gap-3"><CheckCircle size={24} className="text-emerald-600" /><div><p className="font-semibold text-emerald-800">Puntos validados de {season.members[viewedUserId]?.teamName}</p><p className="text-2xl font-bold text-emerald-700">{lineupPoints.totalScore} pts</p></div></div>) : (<div className="space-y-2 text-sm"><div className="flex items-center gap-2 font-semibold text-red-800"><AlertTriangle size={20} /> <p>La puntuación de {season.members[viewedUserId]?.teamName} no coincide</p></div><div className="flex justify-between font-bold border-t pt-2 mt-2"><span>TOTAL ALINEACIÓN:</span><span>{lineupPoints.totalScore}</span></div><div className="flex justify-between font-bold text-red-700"><span>TOTAL OFICIAL (Admin):</span><span>{lineupPoints.officialScore ?? 'N/A'}</span></div></div>)}
+                                <div className={`p-4 rounded-lg border ${isScoreValidated ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60' : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/60'}`}>
+                                    {(isScoreValidated && lineupPoints.officialScore !== undefined) ? (<div className="flex items-center gap-3"><CheckCircle size={24} className="text-emerald-600 dark:text-emerald-400" /><div><p className="font-semibold text-emerald-800 dark:text-emerald-300">Puntos validados de {season.members[viewedUserId]?.teamName}</p><p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">{lineupPoints.totalScore} pts</p></div></div>) : (<div className="space-y-2 text-sm"><div className="flex items-center gap-2 font-semibold text-red-800 dark:text-red-300"><AlertTriangle size={20} /> <p>La puntuación de {season.members[viewedUserId]?.teamName} no coincide</p></div><div className="flex justify-between font-bold border-t pt-2 mt-2"><span>TOTAL ALINEACIÓN:</span><span>{lineupPoints.totalScore}</span></div><div className="flex justify-between font-bold text-red-700 dark:text-red-300"><span>TOTAL OFICIAL (Admin):</span><span>{lineupPoints.officialScore ?? 'N/A'}</span></div></div>)}
                                 </div>
 
                                 {/* Botón de Comparar */}
@@ -560,10 +560,10 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                         <button onClick={() => handleOpenComparison('rival')} className="btn-secondary text-xs py-1 px-3 flex items-center gap-1" title="Comparar con rival en esta jornada">
                                             <Users size={14} /> Rival
                                         </button>
-                                        <button onClick={() => handleOpenComparison('best')} className="bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu mejor jornada">
+                                        <button onClick={() => handleOpenComparison('best')} className="bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/40 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu mejor jornada">
                                             <Trophy size={14} /> Mejor J.
                                         </button>
-                                        <button onClick={() => handleOpenComparison('worst')} className="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu peor jornada">
+                                        <button onClick={() => handleOpenComparison('worst')} className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/40 px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors" title="Ver tu peor jornada">
                                             <TrendingDown size={14} /> Peor J.
                                         </button>
                                     </div>
@@ -585,11 +585,11 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                 {/* --- VISUALIZACIÓN DE COMPARACIÓN --- */}
                                 {isComparing && (
                                     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-                                        <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-7xl h-[90vh] overflow-y-auto flex flex-col">
+                                        <div className="bg-surface rounded-xl w-full max-w-7xl h-[90vh] overflow-y-auto flex flex-col">
                                             {/* Header del Modal */}
-                                            <div className="p-4 border-b dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800 sticky top-0 z-10 flex-wrap gap-4">
+                                            <div className="p-4 border-b dark:border-line flex justify-between items-center bg-surface sticky top-0 z-10 flex-wrap gap-4">
                                                 <div className="flex items-center gap-4">
-                                                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                                                    <h3 className="text-xl font-bold text-fg flex items-center gap-2">
                                                         <ArrowLeftRight className="text-emerald-500" />
                                                         Comparar:
                                                     </h3>
@@ -603,7 +603,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                                     </select>
 
                                                     {comparisonMode === 'round' && (
-                                                        <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded px-2">
+                                                        <div className="flex items-center gap-2 bg-surface-2 rounded px-2">
                                                             <span className="text-sm font-medium">Jornada:</span>
                                                             <select
                                                                 value={compareRound || ''}
@@ -632,32 +632,32 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                                     )}
                                                 </div>
 
-                                                <button onClick={handleCloseComparison} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full">
-                                                    <X size={24} className="text-gray-600 dark:text-gray-300" />
+                                                <button onClick={handleCloseComparison} className="p-2 hover:bg-surface-2 rounded-full">
+                                                    <X size={24} className="text-muted" />
                                                 </button>
                                             </div>
 
                                             {/* Contenido de Comparación */}
                                             <div className="flex-grow p-4 grid lg:grid-cols-2 gap-4">
                                                 {/* IZQUIERDA: Comparación (Anterior o Rival) */}
-                                                <div className="border-r dark:border-gray-700 pr-4 flex flex-col gap-4">
-                                                    <div className="flex justify-between items-center bg-gray-100 dark:bg-gray-700/50 p-3 rounded-lg">
+                                                <div className="border-r dark:border-line pr-4 flex flex-col gap-4">
+                                                    <div className="flex justify-between items-center bg-surface-2 p-3 rounded-lg">
                                                         <div className="flex flex-col">
-                                                            <span className="font-semibold text-gray-600 dark:text-gray-300">
+                                                            <span className="font-semibold text-muted">
                                                                 {comparisonMode === 'round' ? `Jornada ${compareRound}` : `Rival: ${season.members[comparisonRivalId]?.teamName || '...'}`}
                                                             </span>
-                                                            <span className="text-xs text-gray-400">
+                                                            <span className="text-xs text-subtle">
                                                                 {comparisonMode === 'round' ? 'Alineación histórica' : `Su equipo en J${selectedRound}`}
                                                             </span>
                                                         </div>
-                                                        <span className="text-xl font-bold text-gray-800 dark:text-gray-200">
+                                                        <span className="text-xl font-bold text-fg">
                                                             {comparisonPoints?.totalScore || 0} pts
                                                         </span>
                                                     </div>
                                                     {loadingComparison ? (
                                                         <LoadingSpinner text="Cargando datos..." />
                                                     ) : !comparisonLineup ? (
-                                                        <div className="h-full flex items-center justify-center text-gray-400 italic">
+                                                        <div className="h-full flex items-center justify-center text-subtle italic">
                                                             {comparisonMode === 'rival' && !comparisonRivalId ? 'Selecciona un rival arriba' : 'No hay datos'}
                                                         </div>
                                                     ) : (
@@ -683,7 +683,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
                                                             {comparisonMode === 'round' ? `Jornada ${selectedRound} (Actual)` : `Tu Equipo (Jornada ${selectedRound})`}
                                                         </span>
                                                         <div className="flex items-center gap-3">
-                                                            <span className={`flex items-center text-sm font-bold ${pointDiff >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                            <span className={`flex items-center text-sm font-bold ${pointDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
                                                                 {pointDiff > 0 ? <TrendingUp size={16} className="mr-1" /> : pointDiff < 0 ? <TrendingDown size={16} className="mr-1" /> : <Minus size={16} className="mr-1" />}
                                                                 {pointDiff > 0 ? '+' : ''}{pointDiff} pts
                                                             </span>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, onAuthStateChanged } from 'firebase/auth'; // Added sendPasswordResetEmail
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
-import { Mail, Lock, Eye, EyeOff, UserPlus, ArrowLeft } from 'lucide-react'; // Added ArrowLeft
+import { Mail, Lock, Eye, EyeOff, UserPlus, ArrowLeft } from '../components/icons'; // Added ArrowLeft
 import toast from 'react-hot-toast';
 import { createProfile } from '../services/admin-api';
 import {
@@ -218,16 +218,16 @@ export default function LoginPage() {
     };
     
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 px-4">
-            <div className="max-w-md w-full bg-white dark:bg-gray-800 shadow-xl rounded-2xl p-8">
+        <div className="min-h-screen flex items-center justify-center bg-canvas px-4">
+            <div className="max-w-md w-full bg-surface shadow-xl rounded-2xl p-8">
                 <div className="text-center mb-8">
                     <div className="flex justify-center mb-4">
                          <img src="/logoFantasya_v0.png" alt="Fantasya Logo" className="w-24 h-24" />
                     </div>
-                    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
+                    <h2 className="text-3xl font-bold text-fg">
                         {isResetPassword ? 'Recuperar Contraseña' : (isLogin ? 'Bienvenido de nuevo' : 'Crea tu cuenta')}
                     </h2>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">
+                    <p className="text-muted mt-2">
                         {isResetPassword 
                             ? 'Introduce tu correo para recibir un enlace de recuperación' 
                             : (isLogin ? 'Inicia sesión para continuar' : 'Únete a la comunidad de mánagers')}
@@ -237,7 +237,7 @@ export default function LoginPage() {
                 {isResetPassword ? (
                     <form onSubmit={handleResetPassword} className="space-y-6">
                         <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={20} />
                             <input
                                 type="email"
                                 placeholder="Correo electrónico"
@@ -256,7 +256,7 @@ export default function LoginPage() {
                         <button 
                             type="button" 
                             onClick={() => setIsResetPassword(false)} 
-                            className="w-full text-center text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 flex items-center justify-center gap-2"
+                            className="w-full text-center text-sm text-muted hover:text-fg flex items-center justify-center gap-2"
                         >
                             <ArrowLeft size={16} /> Volver al inicio de sesión
                         </button>
@@ -265,7 +265,7 @@ export default function LoginPage() {
                     <form onSubmit={handleAuthSubmit} className="space-y-6">
                         {!isLogin && (
                              <div className="relative">
-                                <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                                <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={20} />
                                 <input
                                     type="text"
                                     placeholder="Nombre de usuario"
@@ -277,7 +277,7 @@ export default function LoginPage() {
                             </div>
                         )}
                         <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={20} />
                             <input
                                 type="email"
                                 placeholder="Correo electrónico"
@@ -288,7 +288,7 @@ export default function LoginPage() {
                             />
                         </div>
                         <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={20} />
                             <input
                                 type={showPassword ? 'text' : 'password'}
                                 placeholder="Contraseña"
@@ -297,13 +297,13 @@ export default function LoginPage() {
                                 required
                                 className="input pl-10"
                             />
-                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle hover:text-muted">
                                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                             </button>
                         </div>
                         {!isLogin && (
                             <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" size={20} />
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     placeholder="Confirmar contraseña"
@@ -320,7 +320,7 @@ export default function LoginPage() {
                                 <button 
                                     type="button"
                                     onClick={() => setIsResetPassword(true)}
-                                    className="text-sm text-emerald-600 hover:text-emerald-500 font-medium"
+                                    className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-medium"
                                 >
                                     ¿Olvidaste tu contraseña?
                                 </button>
@@ -330,7 +330,7 @@ export default function LoginPage() {
                         {error && <p className="text-sm text-red-500 text-center">{error}</p>}
 
                         {verificationPending && (
-                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                            <div className="rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-900 dark:text-amber-200">
                                 <p className="mb-2">
                                     Tu cuenta sigue intacta. Verifica el correo para continuar.
                                 </p>
@@ -357,10 +357,10 @@ export default function LoginPage() {
                     <div className="mt-6">
                         <div className="relative">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-300 dark:border-gray-600" />
+                                <div className="w-full border-t border-line" />
                             </div>
                             <div className="relative flex justify-center text-sm">
-                                <span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">O</span>
+                                <span className="px-2 bg-surface text-muted">O</span>
                             </div>
                         </div>
                         <div className="mt-6">
@@ -379,9 +379,9 @@ export default function LoginPage() {
                 )}
 
                 {!isResetPassword && (
-                    <p className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                    <p className="mt-8 text-center text-sm text-muted">
                         {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes una cuenta?'}
-                        <button onClick={() => setIsLogin(!isLogin)} className="font-semibold text-emerald-600 hover:text-emerald-500 ml-1">
+                        <button onClick={() => setIsLogin(!isLogin)} className="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 ml-1">
                             {isLogin ? 'Regístrate' : 'Inicia Sesión'}
                         </button>
                     </p>

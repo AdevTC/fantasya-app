@@ -65,12 +65,12 @@ export default function CompleteProfilePage() {
 
     return (
         <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-white rounded-lg p-8 shadow-lg">
-                <h2 className="text-2xl font-bold text-gray-800 text-center mb-2">¡Un último paso!</h2>
-                <p className="text-center text-gray-600 mb-6">Elige tu nombre de usuario único para toda la aplicación.</p>
+            <div className="w-full max-w-md bg-surface rounded-lg p-8 shadow-lg">
+                <h2 className="text-2xl font-bold text-fg text-center mb-2">¡Un último paso!</h2>
+                <p className="text-center text-muted mb-6">Elige tu nombre de usuario único para toda la aplicación.</p>
                 <form onSubmit={handleProfileComplete}>
                     <div className="mb-4">
-                        <label className="block text-gray-700 text-sm font-bold mb-2">Nombre de usuario</label>
+                        <label className="block text-fg text-sm font-bold mb-2">Nombre de usuario</label>
                         <input 
                             type="text" 
                             value={username}
@@ -78,7 +78,7 @@ export default function CompleteProfilePage() {
                             className="input" 
                             placeholder="ej: pepe_123"
                         />
-                         <p className="text-xs text-gray-500 mt-2">De 3 a 16 caracteres. Solo minúsculas, números, '_' y '.'.</p>
+                         <p className="text-xs text-muted mt-2">De 3 a 16 caracteres. Solo minúsculas, números, '_' y '.'.</p>
                     </div>
                     {error && <p className="text-red-500 text-sm mb-4 text-center">{error}</p>}
                     <button type="submit" disabled={loading} className="w-full btn-primary disabled:opacity-50">

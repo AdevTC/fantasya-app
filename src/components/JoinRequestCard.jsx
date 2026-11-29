@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Clock, Check, X, MessageCircle } from 'lucide-react';
+import { User, Clock, Check, X, MessageCircle } from './icons';
 
 export default function JoinRequestCard({ request, onApprove, onReject, userProfile, processing }) {
     const formatDate = (timestamp) => {
@@ -14,7 +14,7 @@ export default function JoinRequestCard({ request, onApprove, onReject, userProf
     };
 
     return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border dark:border-gray-700 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-surface rounded-xl border dark:border-line p-4 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-start gap-4">
                 {/* Avatar */}
                 <img
@@ -26,10 +26,10 @@ export default function JoinRequestCard({ request, onApprove, onReject, userProf
                 {/* Content */}
                 <div className="flex-grow min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-bold text-gray-800 dark:text-gray-200 truncate">
+                        <h4 className="font-bold text-fg truncate">
                             {request.username}
                         </h4>
-                        <span className="flex items-center text-xs text-gray-500 dark:text-gray-400">
+                        <span className="flex items-center text-xs text-muted">
                             <Clock size={12} className="mr-1" />
                             {formatDate(request.createdAt)}
                         </span>
@@ -45,8 +45,8 @@ export default function JoinRequestCard({ request, onApprove, onReject, userProf
 
                     {/* Message (if any) */}
                     {request.message && (
-                        <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 mb-3">
-                            <p className="text-sm text-gray-700 dark:text-gray-300 italic">
+                        <div className="bg-surface-2 rounded-lg p-3 mb-3">
+                            <p className="text-sm text-fg italic">
                                 "{request.message}"
                             </p>
                         </div>
@@ -73,7 +73,7 @@ export default function JoinRequestCard({ request, onApprove, onReject, userProf
                         {request.chatId && (
                             <a
                                 href={`/chat/${request.chatId}`}
-                                className="flex items-center gap-1 px-3 py-2 text-gray-600 dark:text-gray-400 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                                className="flex items-center gap-1 px-3 py-2 text-muted hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
                                 title="Ver chat"
                             >
                                 <MessageCircle size={16} />

@@ -3,7 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { signOut } from 'firebase/auth';
 import { auth } from '../config/firebase';
-import { Home, Search, Bookmark, User, Rss, Medal, LogOut, Shield, UserCog, ChevronsLeft, ChevronsRight, MessageSquare } from 'lucide-react';
+import { Home, Search, Bookmark, User, Rss, Medal, LogOut, Shield, UserCog, ChevronsLeft, ChevronsRight, MessageSquare } from './icons';
 import ThemeToggleButton from './ThemeToggleButton';
 
 const NavItem = ({ to, icon: Icon, label, isCollapsed }) => (
@@ -12,8 +12,8 @@ const NavItem = ({ to, icon: Icon, label, isCollapsed }) => (
         className={({ isActive }) =>
             `flex items-center p-3 my-1 rounded-lg transition-colors ${
                 isActive
-                    ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300'
-                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50'
+                    ? 'bg-brand-soft text-brand-text'
+                    : 'text-muted hover:bg-surface-2'
             }`
         }
     >
@@ -38,19 +38,19 @@ export default function SideNavBar() {
 
     return (
         // --- ASEGURAMOS QUE SEA "sticky" PARA LA VISTA DE ESCRITORIO ---
-        <aside className={`hidden md:flex flex-col h-screen sticky top-0 bg-white dark:bg-gray-800/50 border-r dark:border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out ${isCollapsed ? 'w-20' : 'w-64'}`}>
-            <div className="flex items-center h-16 p-4 border-b dark:border-gray-700 gap-2">
+        <aside className={`hidden md:flex flex-col h-screen sticky top-0 bg-surface border-r transition-all duration-300 ease-in-out ${isCollapsed ? 'w-20' : 'w-64'}`}>
+            <div className="flex items-center h-16 p-4 border-b dark:border-line gap-2">
                 {!isCollapsed && (
                      <Link to="/dashboard" className="flex items-center gap-2">
                         <img src="/logoFantasya_v0.png" alt="Fantasya Logo" className="w-8 h-8" />
-                        <h1 className="text-xl font-bold text-gray-800 dark:text-gray-200">Fantasya</h1>
+                        <h1 className="text-xl font-bold text-fg">Fantasya</h1>
                     </Link>
                 )}
                 
                 <div className="flex-grow" />
 
-                <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
-                    {isCollapsed ? <ChevronsRight className="text-gray-600 dark:text-gray-300" /> : <ChevronsLeft className="text-gray-600 dark:text-gray-300" />}
+                <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-2 rounded-lg hover:bg-surface-2">
+                    {isCollapsed ? <ChevronsRight className="text-muted" /> : <ChevronsLeft className="text-muted" />}
                 </button>
             </div>
 
@@ -64,15 +64,15 @@ export default function SideNavBar() {
                 <NavItem to={`/profile/${profile.username}`} icon={User} label="Perfil" isCollapsed={isCollapsed} />
                 
                 {profile.appRole === 'superadmin' && (
-                    <div className="mt-4 pt-4 border-t dark:border-gray-700">
-                        {!isCollapsed && <p className="px-3 text-xs font-semibold text-gray-400 uppercase">Admin</p>}
+                    <div className="mt-4 pt-4 border-t dark:border-line">
+                        {!isCollapsed && <p className="px-3 text-xs font-semibold text-subtle uppercase">Admin</p>}
                         <NavItem to="/players-database" icon={Shield} label="Jugadores" isCollapsed={isCollapsed} />
                         <NavItem to="/super-admin" icon={UserCog} label="Usuarios" isCollapsed={isCollapsed} />
                     </div>
                 )}
             </nav>
 
-            <div className={`p-4 border-t dark:border-gray-700 space-y-2 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
+            <div className={`p-4 border-t dark:border-line space-y-2 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
                 <ThemeToggleButton isCollapsed={isCollapsed} />
                 <button onClick={handleLogout} title="Cerrar Sesión" className={`flex items-center p-3 rounded-lg w-full text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 ${isCollapsed ? 'justify-center' : ''}`}>
                     <LogOut className="w-6 h-6 flex-shrink-0" />

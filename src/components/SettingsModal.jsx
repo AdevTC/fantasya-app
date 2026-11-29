@@ -4,7 +4,7 @@ import { db, auth, storage } from '../config/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2, Copy, Star, Edit, X, Check, Upload, Save } from 'lucide-react';
+import { Plus, Trash2, Copy, Star, Edit, X, Check, Upload, Save } from './icons';
 import { calculateAndAwardTrophies, revokeTrophiesForSeason } from '../utils/trophyUtils';
 
 export default function SettingsModal({ isOpen, onClose, league, seasons }) {
@@ -316,70 +316,70 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
 
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-3xl shadow-lg overflow-y-auto max-h-[90vh]">
-                <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Ajustes de la Liga</h3>
+            <div className="bg-surface rounded-2xl p-8 w-full max-w-3xl shadow-lg overflow-y-auto max-h-[90vh]">
+                <h3 className="text-2xl font-bold text-fg mb-6">Ajustes de la Liga</h3>
                 <form onSubmit={handleSaveLeagueSettings} className="space-y-4">
                     <div>
-                        <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Nombre General de la Liga</label>
+                        <label className="block text-fg text-sm font-bold mb-2">Nombre General de la Liga</label>
                         <input type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" />
                     </div>
                      <div>
-                        <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Reglamento de la Liga (Común para todas las temporadas)</label>
+                        <label className="block text-fg text-sm font-bold mb-2">Reglamento de la Liga (Común para todas las temporadas)</label>
                         <textarea value={rules} onChange={(e) => setRules(e.target.value)} className="input h-40" placeholder="Detalla aquí las reglas de puntuación, fichajes, premios, etc."/>
                     </div>
-                     <div className="flex justify-end gap-4 pt-4 mt-4 border-t dark:border-gray-700">
+                     <div className="flex justify-end gap-4 pt-4 mt-4 border-t dark:border-line">
                         <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
                             {loading ? 'Guardando...' : 'Guardar Ajustes de Liga'}
                         </button>
                     </div>
                 </form>
 
-                <div className="mt-8 border-t-2 border-emerald-200 pt-6">
-                     <h4 className="text-lg font-bold text-emerald-600 mb-4">Gestión de Temporadas</h4>
+                <div className="mt-8 border-t-2 border-emerald-200 dark:border-emerald-800/60 pt-6">
+                     <h4 className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mb-4">Gestión de Temporadas</h4>
                      <div className="space-y-4">
                         {seasons.map(season => (
-                            <div key={season.id} className="p-4 bg-gray-50 dark:bg-gray-800/60 rounded-lg border dark:border-gray-700 space-y-4">
+                            <div key={season.id} className="p-4 bg-surface-2 rounded-lg border dark:border-line space-y-4">
                                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
                                     <div className="flex items-center gap-3 flex-grow mr-2">
                                         <input type="file" id={`file-${season.id}`} className="hidden" accept="image/*" onChange={(e) => handleSeasonImageUpload(e, season.id)} />
-                                        <label htmlFor={`file-${season.id}`} className="cursor-pointer p-2 text-gray-500 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
+                                        <label htmlFor={`file-${season.id}`} className="cursor-pointer p-2 text-muted bg-surface-3 rounded-lg hover:bg-surface-3">
                                             <Upload size={18}/>
                                         </label>
                                         {editingSeason.id === season.id ? (
                                             <input type="text" value={editingSeason.name} onChange={(e) => setEditingSeason({...editingSeason, name: e.target.value})} className="input text-lg font-semibold !py-1"/>
                                         ) : (
-                                            <span className="font-semibold text-lg text-gray-800 dark:text-gray-200">{season.name}</span>
+                                            <span className="font-semibold text-lg text-fg">{season.name}</span>
                                         )}
-                                        {league.activeSeason === season.id && <span className="flex items-center gap-1 text-xs bg-yellow-100 text-yellow-800 font-bold px-2 py-0.5 rounded-full"><Star size={12}/> Activa</span>}
+                                        {league.activeSeason === season.id && <span className="flex items-center gap-1 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 font-bold px-2 py-0.5 rounded-full"><Star size={12}/> Activa</span>}
                                     </div>
                                     <div className="flex items-center gap-1 flex-shrink-0 self-end sm:self-center">
                                         {editingSeason.id === season.id ? (
                                             <>
-                                                <button onClick={() => setEditingSeason({id: null, name: ''})} className="p-2 text-gray-500 hover:text-red-600"><X size={18}/></button>
-                                                <button onClick={handleUpdateSeasonName} disabled={loading} className="p-2 text-gray-500 hover:text-emerald-600"><Check size={18}/></button>
+                                                <button onClick={() => setEditingSeason({id: null, name: ''})} className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><X size={18}/></button>
+                                                <button onClick={handleUpdateSeasonName} disabled={loading} className="p-2 text-muted hover:text-emerald-600 dark:hover:text-emerald-400"><Check size={18}/></button>
                                             </>
                                         ) : (
-                                            <button onClick={() => setEditingSeason({id: season.id, name: season.name})} disabled={loading} title="Editar nombre" className="p-2 text-gray-500 hover:text-blue-600"><Edit size={16}/></button>
+                                            <button onClick={() => setEditingSeason({id: season.id, name: season.name})} disabled={loading} title="Editar nombre" className="p-2 text-muted hover:text-blue-600 dark:hover:text-blue-400"><Edit size={16}/></button>
                                         )}
-                                        <button onClick={() => handleCopyCode(season.inviteCode)} disabled={loading} title="Copiar código de invitación" className="p-2 text-gray-500 hover:text-deep-blue"><Copy size={16}/></button>
+                                        <button onClick={() => handleCopyCode(season.inviteCode)} disabled={loading} title="Copiar código de invitación" className="p-2 text-muted hover:text-deep-blue"><Copy size={16}/></button>
                                         {league.activeSeason !== season.id && (
-                                            <button onClick={() => handleSetActiveSeason(season.id)} disabled={loading} title="Hacer activa" className="p-2 text-gray-500 hover:text-emerald-500"><Star size={16}/></button>
+                                            <button onClick={() => handleSetActiveSeason(season.id)} disabled={loading} title="Hacer activa" className="p-2 text-muted hover:text-emerald-500"><Star size={16}/></button>
                                         )}
-                                        <button onClick={() => handleDeleteSeason(season.id, season.name)} disabled={loading} title="Eliminar temporada" className="p-2 text-gray-500 hover:text-red-600"><Trash2 size={16}/></button>
+                                        <button onClick={() => handleDeleteSeason(season.id, season.name)} disabled={loading} title="Eliminar temporada" className="p-2 text-muted hover:text-red-600 dark:hover:text-red-400"><Trash2 size={16}/></button>
                                     </div>
                                 </div>
                                 
                                 <div className="space-y-2">
-                                     <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Descripción de la Temporada</label>
+                                     <label className="text-sm font-bold text-fg">Descripción de la Temporada</label>
                                      <textarea value={seasonDetails[season.id]?.description || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'description', e.target.value)} className="input h-20 text-sm" placeholder={`Breve descripción para la ${season.name}`}/>
                                 </div>
                                 <div className="space-y-2">
-                                     <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Premios de la Temporada</label>
+                                     <label className="text-sm font-bold text-fg">Premios de la Temporada</label>
                                      <textarea value={seasonDetails[season.id]?.prizes || ''} onChange={(e) => handleSeasonDetailChange(season.id, 'prizes', e.target.value)} className="input h-24 text-sm" placeholder={`Premios para el 1er, 2º, 3er puesto, pichichi, etc. de la ${season.name}`}/>
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <div>
-                                        <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Estado de la Temporada</label>
+                                        <label className="text-sm font-bold text-fg">Estado de la Temporada</label>
                                         <select 
                                             value={season.status || 'Activa'} 
                                             onChange={(e) => handleSetSeasonStatus(season.id, e.target.value)} 
@@ -397,8 +397,8 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
                             </div>
                         ))}
                      </div>
-                      <div className="mt-6 pt-4 border-t dark:border-gray-600">
-                        <label className="font-semibold text-gray-700 dark:text-gray-300">Crear nueva temporada:</label>
+                      <div className="mt-6 pt-4 border-t dark:border-line">
+                        <label className="font-semibold text-fg">Crear nueva temporada:</label>
                         <div className="mt-2 space-y-3">
                             <input type="text" value={newSeasonName} onChange={e => setNewSeasonName(e.target.value)} className="input" placeholder="Nombre de la nueva temporada"/>
                             <input type="text" value={newSeasonTeamName} onChange={e => setNewSeasonTeamName(e.target.value)} className="input" placeholder="Tu nombre de equipo para esta temporada"/>
@@ -407,16 +407,16 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
                      </div>
                 </div>
 
-                <div className="mt-8 border-t-2 border-red-200 pt-6">
-                    <h4 className="text-lg font-bold text-red-600">Zona de Peligro</h4>
-                    <p className="text-sm text-gray-500 mt-1">Esta acción es irreversible.</p>
+                <div className="mt-8 border-t-2 border-red-200 dark:border-red-800/60 pt-6">
+                    <h4 className="text-lg font-bold text-red-600 dark:text-red-400">Zona de Peligro</h4>
+                    <p className="text-sm text-muted mt-1">Esta acción es irreversible.</p>
                     <div className="mt-4">
                         <button onClick={handleDeleteLeague} disabled={loading} className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg w-full disabled:opacity-50">
                             {loading ? 'Eliminando...' : 'Eliminar Liga (y todas sus temporadas)'}
                         </button>
                     </div>
                 </div>
-                 <div className="flex justify-end mt-8 pt-4 border-t dark:border-gray-700">
+                 <div className="flex justify-end mt-8 pt-4 border-t dark:border-line">
                     <button onClick={onClose} className="btn-secondary">Cerrar</button>
                 </div>
             </div>

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import CreatePost from '../components/CreatePost';
 import Post from '../components/Post';
 import PostSkeleton from '../components/PostSkeleton';
-import { Home } from 'lucide-react';
+import { Home } from '../components/icons';
 
 const POSTS_PER_PAGE = 5;
 
@@ -66,7 +66,7 @@ export default function FeedPage() {
     return (
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200">Feed de la Comunidad</h1>
+                <h1 className="text-3xl font-bold text-fg">Feed de la Comunidad</h1>
                 <Link to="/dashboard" className="text-deep-blue dark:text-blue-400 hover:underline font-semibold flex items-center gap-2">
                     <Home size={18} /> Volver al Dashboard
                 </Link>
@@ -98,13 +98,13 @@ export default function FeedPage() {
                 )}
 
                 {!loading && !hasMore && posts.length > 0 && (
-                     <p className="text-center text-gray-500 mt-8 py-4">Has llegado al final del feed.</p>
+                     <p className="text-center text-muted mt-8 py-4">Has llegado al final del feed.</p>
                 )}
                 
                 {!loading && posts.length === 0 && (
                      <div className="bento-card text-center p-12">
-                        <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">¡El feed está muy tranquilo!</h3>
-                        <p className="text-gray-500 dark:text-gray-400 mt-2">Sé el primero en compartir algo con la comunidad.</p>
+                        <h3 className="text-xl font-semibold text-fg">¡El feed está muy tranquilo!</h3>
+                        <p className="text-muted mt-2">Sé el primero en compartir algo con la comunidad.</p>
                     </div>
                 )}
             </div>

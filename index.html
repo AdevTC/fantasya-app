@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/logoFantasya_v0.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090D18" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F2F4F9" media="(prefers-color-scheme: light)" />
     <title>Fantasya - Tu Liga Fantasy</title>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+    <script>
+      // Aplica el tema antes de pintar para evitar el parpadeo claro/oscuro.
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('theme'); } catch (e) { /* almacenamiento no disponible */ }
+        var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

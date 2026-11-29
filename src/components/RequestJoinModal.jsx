@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getDocs, collection, query, where } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
-import { X, Send, Loader2 } from 'lucide-react';
+import { X, Send, Loader2 } from './icons';
 import LoadingSpinner from './LoadingSpinner';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -97,10 +97,10 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bento-card w-full max-w-md">
                 <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-200">
+                    <h3 className="text-2xl font-bold text-fg">
                         {step === 'select-admin' ? 'Solicitar Unión' : 'Completar Solicitud'}
                     </h3>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <button onClick={onClose} className="text-muted hover:text-fg">
                         <X size={24} />
                     </button>
                 </div>
@@ -111,7 +111,7 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
                     <p className="text-center text-red-500">No se pudo encontrar ningún administrador para esta liga.</p>
                 ) : step === 'select-admin' ? (
                     <div className="space-y-4">
-                        <p className="text-center text-gray-700 dark:text-gray-300">
+                        <p className="text-center text-fg">
                             Para unirte a la liga <span className="font-bold">{league.name}</span>, selecciona un administrador para enviar tu solicitud:
                         </p>
                         <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
@@ -119,14 +119,14 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
                                 <button
                                     key={admin.id}
                                     onClick={() => handleSelectAdmin(admin)}
-                                    className="w-full flex items-center gap-3 p-3 rounded-lg bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                                    className="w-full flex items-center gap-3 p-3 rounded-lg bg-surface-2 hover:bg-surface-3 transition-colors"
                                 >
                                     <img
                                         src={admin.photoURL || `https://ui-avatars.com/api/?name=${admin.username}&background=random`}
                                         alt={admin.username}
                                         className="w-10 h-10 rounded-full object-cover"
                                     />
-                                    <span className="font-bold text-gray-800 dark:text-gray-200">{admin.username}</span>
+                                    <span className="font-bold text-fg">{admin.username}</span>
                                     <Send size={16} className="ml-auto text-emerald-500"/>
                                 </button>
                             ))}
@@ -141,14 +141,14 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
                                 alt={selectedAdmin.username}
                                 className="w-8 h-8 rounded-full object-cover"
                             />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                            <span className="text-sm text-fg">
                                 Enviando solicitud a <span className="font-bold">{selectedAdmin.username}</span>
                             </span>
                         </div>
 
                         {/* Team Name Field */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <label className="block text-sm font-medium text-fg mb-2">
                                 Nombre de tu equipo <span className="text-red-500">*</span>
                             </label>
                             <input
@@ -156,7 +156,7 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
                                 value={teamName}
                                 onChange={(e) => setTeamName(e.target.value)}
                                 placeholder="Ej: Los Invencibles FC"
-                                className="input dark:bg-gray-700 dark:border-gray-600 w-full"
+                                className="input dark:bg-surface-2 dark:border-line w-full"
                                 maxLength={24}
                                 required
                             />
@@ -164,17 +164,17 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
 
                         {/* Optional Message Field */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <label className="block text-sm font-medium text-fg mb-2">
                                 Mensaje (opcional)
                             </label>
                             <textarea
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
                                 placeholder="Cuéntale algo al administrador..."
-                                className="input dark:bg-gray-700 dark:border-gray-600 w-full min-h-[80px] resize-none"
+                                className="input dark:bg-surface-2 dark:border-line w-full min-h-[80px] resize-none"
                                 maxLength={200}
                             />
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <p className="text-xs text-muted mt-1">
                                 {message.length}/200 caracteres
                             </p>
                         </div>
@@ -211,7 +211,7 @@ export default function RequestJoinModal({ isOpen, onClose, league }) {
                 )}
 
                 {step === 'select-admin' && (
-                    <div className="flex justify-end mt-8 pt-4 border-t dark:border-gray-700">
+                    <div className="flex justify-end mt-8 pt-4 border-t dark:border-line">
                         <button onClick={onClose} className="btn-secondary w-full">
                             Cancelar
                         </button>

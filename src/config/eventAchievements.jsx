@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, ArrowUp, Zap, Crown, Gem } from 'lucide-react';
+import { Flame, ArrowUp, Zap, Crown, Gem } from '../components/icons';
 
 export const eventAchievementsConfig = {
     // --- HAZAÑAS DE RENDIMIENTO ---

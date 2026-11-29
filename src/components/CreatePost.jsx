@@ -15,7 +15,7 @@ import {
     shouldDiscardPostUpload,
 } from '../services/content-client-helpers';
 import toast from 'react-hot-toast';
-import { Image as ImageIcon, X, Tag } from 'lucide-react';
+import { Image as ImageIcon, X, Tag } from './icons';
 
 export default function CreatePost() {
     const { user, profile } = useAuth();
@@ -147,21 +147,21 @@ export default function CreatePost() {
                 <textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    className="w-full h-24 p-0 text-base bg-transparent border-none focus:ring-0 resize-none placeholder-gray-500 dark:placeholder-gray-400 dark:text-gray-200"
+                    className="w-full h-24 p-0 text-base bg-transparent border-none focus:ring-0 resize-none placeholder-subtle dark:text-fg"
                     placeholder={`¿Qué está pasando, ${profile?.username}?`}
                     maxLength="280"
                 />
                 
                 <div className="mt-4">
                     <div className="flex items-center gap-2">
-                        <Tag size={16} className="text-gray-400"/>
+                        <Tag size={16} className="text-subtle"/>
                         <input 
                             type="text"
                             value={currentTag}
                             onChange={(e) => setCurrentTag(e.target.value)}
                             onKeyDown={handleTagInput}
                             maxLength="32"
-                            className="input !w-auto flex-grow !py-1 text-sm bg-gray-100/50 dark:bg-gray-700/50"
+                            className="input !w-auto flex-grow !py-1 text-sm bg-surface-2/50"
                             placeholder="Añade hasta 5 etiquetas (pulsa espacio)"
                             disabled={tags.length >= 5}
                         />
@@ -191,13 +191,13 @@ export default function CreatePost() {
                     </div>
                 )}
 
-                <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-200 dark:border-gray-700/50">
+                <div className="flex justify-between items-center mt-4 pt-4 border-t border-line">
                     <div className="flex items-center gap-4">
-                        <label htmlFor="imageUpload" className="cursor-pointer text-emerald-500 hover:text-emerald-600">
+                        <label htmlFor="imageUpload" className="cursor-pointer text-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
                             <ImageIcon size={24} />
                         </label>
                         <input id="imageUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageChange} className="hidden"/>
-                        <p className="text-xs text-gray-500">{content.length}/280</p>
+                        <p className="text-xs text-muted">{content.length}/280</p>
                     </div>
                     <button type="submit" disabled={loading} className="btn-primary">
                         {loading ? 'Publicando...' : 'Publicar'}

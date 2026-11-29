@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Home, Search, Bookmark, User, Rss, Medal, MessageSquare } from 'lucide-react';
+import { Home, Search, Bookmark, User, Rss, Medal, MessageSquare } from './icons';
 
 const NavItem = ({ to, icon: Icon, label }) => {
     const location = useLocation();
@@ -11,9 +11,9 @@ const NavItem = ({ to, icon: Icon, label }) => {
         <NavLink 
             to={to} 
             title={label}
-            className="flex flex-col items-center justify-center w-full h-full text-gray-500 dark:text-gray-400"
+            className="flex flex-col items-center justify-center w-full h-full text-muted"
         >
-            <Icon strokeWidth={isActive ? 2.5 : 2} size={24} className={`transition-transform ${isActive ? 'text-emerald-500 scale-110' : ''}`} />
+            <Icon strokeWidth={isActive ? 2.5 : 2} size={24} className={`transition-transform ${isActive ? 'text-brand-text scale-110' : ''}`} />
         </NavLink>
     );
 };
@@ -28,7 +28,7 @@ export default function BottomNavBar() {
 
     return (
         // --- CAMBIO CLAVE: "fixed" para anclarla y colores sólidos para que sea opaca ---
-        <div className="md:hidden fixed bottom-0 w-full h-16 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-10">
+        <div className="md:hidden fixed bottom-0 w-full h-16 bg-surface border-t border-line z-10">
             <div className="grid grid-cols-7 items-center h-full">
                 <NavItem to="/dashboard" icon={Home} label="Ligas" />
                 <NavItem to="/feed" icon={Rss} label="Feed" />

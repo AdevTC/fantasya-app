@@ -65,8 +65,8 @@ export default function EditPlayerModal({ isOpen, onClose, player, onPlayerUpdat
     
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl p-8 w-full max-w-2xl shadow-lg">
-                <h3 className="text-2xl font-bold text-gray-800 mb-6">Editar Historial de: {player.name}</h3>
+            <div className="bg-surface rounded-2xl p-8 w-full max-w-2xl shadow-lg">
+                <h3 className="text-2xl font-bold text-fg mb-6">Editar Historial de: {player.name}</h3>
                 
                 <div className="grid md:grid-cols-2 gap-8">
                     {/* Sección Historial de Equipos */}
@@ -74,7 +74,7 @@ export default function EditPlayerModal({ isOpen, onClose, player, onPlayerUpdat
                         <h4 className="font-semibold mb-2">Historial de Equipos</h4>
                         <div className="space-y-2 border rounded-lg p-2 max-h-40 overflow-y-auto">
                             {player.teamHistory?.map((h, i) => (
-                                <p key={i} className="text-sm text-gray-600">{h.teamName} (Desde: {h.startDate ? format(h.startDate.toDate(), 'dd/MM/yyyy') : 'N/A'})</p>
+                                <p key={i} className="text-sm text-muted">{h.teamName} (Desde: {h.startDate ? format(h.startDate.toDate(), 'dd/MM/yyyy') : 'N/A'})</p>
                             ))}
                         </div>
                         <div className="mt-4 space-y-2">
@@ -87,7 +87,7 @@ export default function EditPlayerModal({ isOpen, onClose, player, onPlayerUpdat
                         <h4 className="font-semibold mb-2">Historial de Posiciones</h4>
                         <div className="space-y-2 border rounded-lg p-2 max-h-40 overflow-y-auto">
                             {player.positionHistory?.map((h, i) => (
-                                <p key={i} className="text-sm text-gray-600">{h.position} (Desde: {h.startDate ? format(h.startDate.toDate(), 'dd/MM/yyyy') : 'N/A'})</p>
+                                <p key={i} className="text-sm text-muted">{h.position} (Desde: {h.startDate ? format(h.startDate.toDate(), 'dd/MM/yyyy') : 'N/A'})</p>
                             ))}
                         </div>
                          <div className="mt-4 space-y-2">

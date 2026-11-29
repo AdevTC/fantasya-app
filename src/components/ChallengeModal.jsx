@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { X, Send, User, Users, UserCheck } from 'lucide-react';
+import { X, Send, User, Users, UserCheck } from './icons';
 import { v4 as uuidv4 } from 'uuid';
 import { saveSeasonChallenge } from '../services/league-api';
 
@@ -82,10 +82,10 @@ export default function ChallengeModal({ isOpen, onClose, league, season, existi
 
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-lg shadow-lg">
+            <div className="bg-surface rounded-2xl p-8 w-full max-w-lg shadow-lg">
                 <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-200">{existingChallenge ? 'Editar Reto' : 'Crear Reto de Jornada'}</h3>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"><X size={24} /></button>
+                    <h3 className="text-2xl font-bold text-fg">{existingChallenge ? 'Editar Reto' : 'Crear Reto de Jornada'}</h3>
+                    <button onClick={onClose} className="text-muted hover:text-fg"><X size={24} /></button>
                 </div>
 
                 <form onSubmit={handleSaveChallenge} className="space-y-4">
@@ -111,7 +111,7 @@ export default function ChallengeModal({ isOpen, onClose, league, season, existi
                             <label className="label">Seleccionar Participantes</label>
                             <div className="space-y-2 max-h-40 overflow-y-auto border rounded-lg p-2">
                                 {Object.entries(season.members).map(([uid, member]) => (
-                                    <label key={uid} className={`flex items-center gap-3 p-2 rounded-md cursor-pointer ${targetUsers.includes(uid) ? 'bg-emerald-100' : 'hover:bg-gray-100'}`}>
+                                    <label key={uid} className={`flex items-center gap-3 p-2 rounded-md cursor-pointer ${targetUsers.includes(uid) ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'hover:bg-surface-2'}`}>
                                         <input 
                                             type={targetType === 'single' ? 'radio' : 'checkbox'}
                                             name="user-selection"

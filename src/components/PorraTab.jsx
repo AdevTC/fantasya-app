@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db, auth } from '../config/firebase';
 import { doc, setDoc, getDoc, collection, query, onSnapshot, serverTimestamp, updateDoc, orderBy } from 'firebase/firestore';
 import toast from 'react-hot-toast';
-import { Send, Clock, Info, Crown, CalendarCheck, GripVertical, UserPlus, Edit } from 'lucide-react';
+import { Send, Clock, Info, Crown, CalendarCheck, GripVertical, UserPlus, Edit } from './icons';
 import LoadingSpinner from './LoadingSpinner';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -46,7 +46,7 @@ const SortableItem = ({ id, member, index }) => {
     };
 
     return (
-        <div ref={setNodeRef} style={style} {...attributes} className="flex items-center justify-between p-3 bg-gray-100 dark:bg-gray-700/50 rounded-lg shadow-sm">
+        <div ref={setNodeRef} style={style} {...attributes} className="flex items-center justify-between p-3 bg-surface-2 rounded-lg shadow-sm">
             <div className="flex items-center gap-3 overflow-hidden">
                 <span className="font-bold text-lg w-6 text-center text-emerald-600 dark:text-emerald-400">{index + 1}º</span>
                 <img
@@ -60,7 +60,7 @@ const SortableItem = ({ id, member, index }) => {
                 )}
             </div>
             {/* El botón (handle) para iniciar el arrastre */}
-            <button {...listeners} className="p-1 text-gray-500 dark:text-gray-400 cursor-grab active:cursor-grabbing flex-shrink-0 touch-none"> {/* Añadido touch-none */}
+            <button {...listeners} className="p-1 text-muted cursor-grab active:cursor-grabbing flex-shrink-0 touch-none"> {/* Añadido touch-none */}
                 <GripVertical size={20} />
             </button>
         </div>
@@ -259,7 +259,7 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
         } catch (error) { console.error("Error al enviar la porra: ", error); toast.error(`No se pudo enviar la porra. Error: ${error.message}`); } finally { setLoading(false); }
     };
 
-    if (allRoundsForSelector.length === 0) return <div className="text-center p-8 bg-white dark:bg-gray-800 rounded-xl border dark:border-gray-700"><p className="text-gray-600 dark:text-gray-400">Aún no se han creado jornadas (o 'totalRounds' no está configurado en la temporada).</p></div>;
+    if (allRoundsForSelector.length === 0) return <div className="text-center p-8 bg-surface rounded-xl border dark:border-line"><p className="text-muted">Aún no se han creado jornadas (o 'totalRounds' no está configurado en la temporada).</p></div>;
     if (!selectedRoundNumber || !userId) return <LoadingSpinner text="Cargando..." />;
 
     const canSubmit = porraData?.isOpen && !isDeadlinePassedLocally;
@@ -267,9 +267,9 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
     return (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
             <div className="space-y-6">
-                <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-4">
-                    <label htmlFor="round-selector" className="flex items-center gap-2 text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2"> <CalendarCheck size={20} /> Viendo Porra de la Jornada: </label>
-                    <select id="round-selector" value={selectedRoundNumber} onChange={(e) => setSelectedRoundNumber(Number(e.target.value))} className="input w-full dark:bg-gray-700 dark:border-gray-600">
+                <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-4">
+                    <label htmlFor="round-selector" className="flex items-center gap-2 text-lg font-semibold text-fg mb-2"> <CalendarCheck size={20} /> Viendo Porra de la Jornada: </label>
+                    <select id="round-selector" value={selectedRoundNumber} onChange={(e) => setSelectedRoundNumber(Number(e.target.value))} className="input w-full dark:bg-surface-2 dark:border-line">
                         {allRoundsForSelector.map(r => (<option key={r.roundNumber} value={r.roundNumber}> Jornada {r.roundNumber} {r.name ? `(${r.name})` : ''} </option>))}
                     </select>
                 </div>
@@ -282,7 +282,7 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
                                <div className="flex flex-col sm:flex-row gap-4 items-end">
                                    <div className="flex-grow">
                                        <label className="label text-blue-700 dark:text-blue-300">Fecha y Hora Límite</label>
-                                       <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input dark:bg-gray-700 dark:border-gray-600" disabled={ (porraData?.isOpen && !isEditingDeadline) || loading || predictionLoading}/>
+                                       <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input dark:bg-surface-2 dark:border-line" disabled={ (porraData?.isOpen && !isEditingDeadline) || loading || predictionLoading}/>
                                    </div>
                                     {!porraData?.isOpen && !isEditingDeadline && ( <button onClick={handleOpenPorra} disabled={loading || !deadline} className="btn-primary w-full sm:w-auto"> Abrir Porra </button> )}
                                     {porraData?.isOpen && !isEditingDeadline && ( <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto"> <button onClick={() => setIsEditingDeadline(true)} disabled={loading} className="btn-secondary flex items-center justify-center gap-1 w-full sm:w-auto"> <Edit size={16}/> Editar Plazo </button> <button onClick={handleClosePorra} disabled={loading} className="btn-secondary !bg-red-100 !text-red-700 hover:!bg-red-200 w-full sm:w-auto"> Cerrar Porra </button> </div> )}
@@ -290,11 +290,11 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
                                </div>
                                {porraData?.isOpen && porraData.deadline && <p className="text-sm text-blue-600 dark:text-blue-400">La porra está <span className="font-bold">ABIERTA</span>. Cierra el {format(porraData.deadline.toDate(), 'dd/MM/yyyy HH:mm', { locale: es })}.</p>}
                                {!porraData?.isOpen && porraData?.deadline && <p className="text-sm text-red-600 dark:text-red-400">La porra está <span className="font-bold">CERRADA</span>.</p>}
-                               {!porraData?.isOpen && !porraData?.deadline && <p className="text-sm text-gray-500 dark:text-gray-400">La porra no ha sido abierta aún.</p>}
-                               <hr className="dark:border-gray-600"/>
+                               {!porraData?.isOpen && !porraData?.deadline && <p className="text-sm text-muted">La porra no ha sido abierta aún.</p>}
+                               <hr className="dark:border-line"/>
                                <div className="flex-grow">
                                    <label htmlFor="admin-user-selector" className="label text-blue-700 dark:text-blue-300 flex items-center gap-2"> <UserPlus size={16} /> Editando porra de: </label>
-                                   <select id="admin-user-selector" value={userToSubmitFor} onChange={handleAdminSelectUser} className="input w-full dark:bg-gray-700 dark:border-gray-600" disabled={predictionLoading || loading}>
+                                   <select id="admin-user-selector" value={userToSubmitFor} onChange={handleAdminSelectUser} className="input w-full dark:bg-surface-2 dark:border-line" disabled={predictionLoading || loading}>
                                        <option value={userId}>(Yo) {season.members[userId]?.teamName}</option>
                                        {Object.keys(season.members).filter(uid => uid !== userId).sort((a,b) => season.members[a].teamName.localeCompare(season.members[b].teamName)).map(uid => ( <option key={uid} value={uid}> {season.members[uid].teamName} {season.members[uid].isPlaceholder && " (Fantasma)"} </option> ))}
                                    </select>
@@ -302,17 +302,17 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
                            </div>
                         )}
 
-                        <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6 space-y-6">
+                        <div className="bg-surface rounded-xl shadow-sm border dark:border-line p-6 space-y-6">
                              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                                <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200">Porra Jornada {selectedRoundNumber}</h3>
+                                <h3 className="text-xl font-bold text-fg">Porra Jornada {selectedRoundNumber}</h3>
                                 {porraData?.isOpen && porraData.deadline && !isDeadlinePassedLocally && ( <div className="flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/30 px-3 py-1 rounded-full"> <Clock size={16}/> Plazo abierto hasta {format(porraData.deadline.toDate(), 'dd/MM HH:mm', { locale: es })} </div> )}
                                 {(porraData?.isOpen && isDeadlinePassedLocally) && ( <div className="flex items-center gap-2 text-sm font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-3 py-1 rounded-full"> <Clock size={16}/> Plazo Finalizado </div> )}
-                                {!porraData?.isOpen && ( <div className="flex items-center gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-3 py-1 rounded-full"> <Clock size={16}/> Porra cerrada </div> )}
+                                {!porraData?.isOpen && ( <div className="flex items-center gap-2 text-sm font-semibold text-muted bg-surface-2 px-3 py-1 rounded-full"> <Clock size={16}/> Porra cerrada </div> )}
                             </div>
 
-                            <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg border dark:border-gray-700">
-                                <h4 className="font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2"><Info size={16} /> Reglas de la Porra</h4>
-                                <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1"> <li>Arrastra los equipos para ordenar tu predicción.</li> <li>Mínimo 2 aciertos para ganar.</li> <li>Desempate 1: Posición más alta acertada.</li> <li>Desempate 2: Envío más temprano.</li> </ul>
+                            <div className="bg-surface-2 p-4 rounded-lg border dark:border-line">
+                                <h4 className="font-semibold text-fg mb-2 flex items-center gap-2"><Info size={16} /> Reglas de la Porra</h4>
+                                <ul className="list-disc list-inside text-sm text-muted space-y-1"> <li>Arrastra los equipos para ordenar tu predicción.</li> <li>Mínimo 2 aciertos para ganar.</li> <li>Desempate 1: Posición más alta acertada.</li> <li>Desempate 2: Envío más temprano.</li> </ul>
                             </div>
 
                             {roundResults && porraWinner && ( <div className="bg-emerald-50 dark:bg-emerald-900/30 rounded-lg p-4 border border-emerald-200 dark:border-emerald-700 text-center"> <h4 className="font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-2"> <Crown size={20} /> Ganador de la Porra - Jornada {selectedRoundNumber} </h4> <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">{porraWinner.username}</p> <p className="text-sm text-emerald-700 dark:text-emerald-300"> ({porraWinner.score} aciertos, mejor acierto: {porraWinner.highestPositionMatched}º) </p> </div> )}
@@ -321,11 +321,11 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
 
                             {porraData?.isOpen && (
                                 <div className="space-y-4">
-                                     <h4 className="font-semibold text-gray-700 dark:text-gray-300"> {userToSubmitFor === userId ? "Tu Predicción (Ordena arrastrando)" : `Predicción para ${season.members[userToSubmitFor]?.teamName} (Ordena arrastrando)`} </h4>
+                                     <h4 className="font-semibold text-fg"> {userToSubmitFor === userId ? "Tu Predicción (Ordena arrastrando)" : `Predicción para ${season.members[userToSubmitFor]?.teamName} (Ordena arrastrando)`} </h4>
                                      {predictionLoading ? ( <LoadingSpinner text="Cargando predicción..." /> ) : (
                                          <SortableContext items={rankedItems} strategy={verticalListSortingStrategy} id={`porra-list-${userToSubmitFor}-${selectedRoundNumber}`}>
-                                            <div className="space-y-2 border dark:border-gray-700 rounded-lg p-3">
-                                                {rankedItems.length > 0 ? ( rankedItems.map((uid, index) => ( <SortableItem key={uid} id={uid} member={season.members[uid]} index={index} /> )) ) : ( <p className="text-center text-gray-500 dark:text-gray-400 py-4">No hay equipos para ordenar o la predicción está cargando.</p> )}
+                                            <div className="space-y-2 border dark:border-line rounded-lg p-3">
+                                                {rankedItems.length > 0 ? ( rankedItems.map((uid, index) => ( <SortableItem key={uid} id={uid} member={season.members[uid]} index={index} /> )) ) : ( <p className="text-center text-muted py-4">No hay equipos para ordenar o la predicción está cargando.</p> )}
                                             </div>
                                          </SortableContext>
                                      )}
@@ -334,7 +334,7 @@ export default function PorraTab({ league, season, roundsData, userRole }) {
 
                             {canSubmit && ( <button onClick={handleSubmitPrediction} disabled={loading || predictionLoading || rankedItems.length === 0 || isDeadlinePassedLocally} className={`w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${hasExistingPrediction ? 'btn-secondary' : 'btn-primary'}`} title={isDeadlinePassedLocally ? "El plazo ha finalizado" : ""}> <Send size={16}/> {hasExistingPrediction ? 'Actualizar Porra' : 'Enviar Porra'} {userToSubmitFor !== userId && ` para ${season.members[userToSubmitFor]?.teamName}`} </button> )}
                             {!canSubmit && porraData?.isOpen === true && isDeadlinePassedLocally && <p className="text-center text-sm text-red-600 dark:text-red-400 font-semibold">El plazo para enviar la porra ha cerrado.</p>}
-                            {porraData?.isOpen === false && ( <p className="text-center text-gray-500 dark:text-gray-400">La porra para la jornada {selectedRoundNumber} no está abierta.</p> )}
+                            {porraData?.isOpen === false && ( <p className="text-center text-muted">La porra para la jornada {selectedRoundNumber} no está abierta.</p> )}
                         </div>
                     </>
                 )}

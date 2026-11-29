@@ -5,7 +5,7 @@ import { db, storage } from '../config/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, updateDoc, getDocs } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { Send, ArrowLeft, Image as ImageIcon, X, Check, XCircle, UserPlus, Loader2 } from 'lucide-react';
+import { Send, ArrowLeft, Image as ImageIcon, X, Check, XCircle, UserPlus, Loader2 } from '../components/icons';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { reviewJoinRequest } from '../services/league-api';
@@ -19,10 +19,10 @@ const Message = ({ message, isSender, onRequestAction, processingRequestId, isAd
             <div className={`flex flex-col max-w-xs md:max-w-md lg:max-w-lg ${isSender ? 'items-end' : 'items-start'}`}>
                 <div className={`px-4 py-2 rounded-2xl ${
                     isJoinRequest
-                        ? 'bg-emerald-50 dark:bg-emerald-900/30 border-2 border-emerald-200 dark:border-emerald-700 text-gray-800 dark:text-gray-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-900/30 border-2 border-emerald-200 dark:border-emerald-700 text-fg'
                         : isSender
                             ? 'bg-emerald-500 text-white rounded-br-none'
-                            : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-bl-none'
+                            : 'bg-surface-3 text-fg rounded-bl-none'
                 }`}>
                     {message.imageUrl && (
                         <img src={message.imageUrl} alt="Imagen adjunta" className="rounded-lg max-w-full h-auto mb-2" />
@@ -62,7 +62,7 @@ const Message = ({ message, isSender, onRequestAction, processingRequestId, isAd
                         </div>
                     )}
                 </div>
-                <p className={`text-xs mt-1 px-2 ${isSender ? 'text-gray-400' : 'text-gray-500'}`}>
+                <p className={`text-xs mt-1 px-2 ${isSender ? 'text-subtle' : 'text-muted'}`}>
                     {message.createdAt ? format(message.createdAt.toDate(), 'HH:mm') : ''}
                 </p>
             </div>
@@ -294,16 +294,16 @@ export default function ChatPage() {
     if (loading) return <LoadingSpinner fullScreen />;
 
     return (
-        <div className="flex flex-col h-[100dvh] bg-gray-50 dark:bg-gray-900">
-            <header className="flex-shrink-0 bg-white dark:bg-gray-800/50 backdrop-blur-sm shadow-sm border-b dark:border-gray-700 z-10">
+        <div className="flex flex-col h-[100dvh] bg-canvas">
+            <header className="flex-shrink-0 bg-surface backdrop-blur-sm shadow-sm border-b dark:border-line z-10">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-4">
-                    <Link to="/chats" className="p-2 -ml-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <Link to="/chats" className="p-2 -ml-2 rounded-full text-muted hover:bg-surface-2">
                         <ArrowLeft />
                     </Link>
                     {chatPartner && (
                         <Link to={`/profile/${chatPartner.username}`} className="flex items-center gap-3 group">
                             <img src={chatPartner.photoURL || `https://ui-avatars.com/api/?name=${chatPartner.username}&background=random`} alt={chatPartner.username} className="w-10 h-10 rounded-full object-cover"/>
-                            <h1 className="text-xl font-bold text-gray-800 dark:text-gray-200 group-hover:text-emerald-500 transition-colors">{chatPartner.username}</h1>
+                            <h1 className="text-xl font-bold text-fg group-hover:text-emerald-500 transition-colors">{chatPartner.username}</h1>
                         </Link>
                     )}
                 </div>
@@ -325,7 +325,7 @@ export default function ChatPage() {
                 </div>
             </main>
 
-            <footer className="flex-shrink-0 bg-white dark:bg-gray-800 border-t dark:border-gray-700">
+            <footer className="flex-shrink-0 bg-surface border-t dark:border-line">
                 <div className="max-w-4xl mx-auto p-2 sm:p-4">
                     {imagePreview && (
                         <div className="relative w-24 h-24 p-2">
@@ -341,7 +341,7 @@ export default function ChatPage() {
                     )}
                     <form onSubmit={handleSendMessage} className="flex items-center gap-2 sm:gap-4">
                         <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
-                        <button type="button" onClick={() => fileInputRef.current.click()} className="p-3 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <button type="button" onClick={() => fileInputRef.current.click()} className="p-3 rounded-full text-muted hover:bg-surface-2">
                             <ImageIcon />
                         </button>
                         <input

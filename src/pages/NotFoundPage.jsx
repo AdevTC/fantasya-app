@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Search } from 'lucide-react';
+import { Home, Search } from '../components/icons';
 
 export default function NotFoundPage() {
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 px-4">
+        <div className="min-h-screen flex items-center justify-center bg-canvas px-4">
             <div className="text-center max-w-lg">
                 <div className="relative inline-block mb-8">
-                    <span className="text-9xl font-bold text-gray-200 dark:text-gray-800">404</span>
+                    <span className="text-9xl font-bold text-gray-200">404</span>
                     <div className="absolute inset-0 flex items-center justify-center">
                         <img
                             src="/logoFantasya_v0.png"
@@ -17,11 +17,11 @@ export default function NotFoundPage() {
                     </div>
                 </div>
 
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                <h1 className="text-3xl font-bold text-fg mb-4">
                     ¡Fuera de juego!
                 </h1>
 
-                <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+                <p className="text-lg text-muted mb-8">
                     Parece que te has adelantado a la defensa. La página que buscas no existe o ha sido traspasada a otra liga.
                 </p>
 

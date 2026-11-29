@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { collection, query, where, getDocs, documentId, limit, startAfter } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { Link } from 'react-router-dom';
-import { X, Search } from 'lucide-react';
+import { X, Search } from './icons';
 import LoadingSpinner from './LoadingSpinner';
 
 const USERS_PER_PAGE = 20;
@@ -71,10 +71,10 @@ export default function FollowListModal({ isOpen, onClose, title, userIds }) {
 
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 w-full max-w-md shadow-lg flex flex-col max-h-[80vh]">
+            <div className="bg-surface rounded-2xl p-6 w-full max-w-md shadow-lg flex flex-col max-h-[80vh]">
                 <div className="flex justify-between items-center mb-4 flex-shrink-0">
-                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200">{title} ({userIds.length})</h3>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <h3 className="text-xl font-bold text-fg">{title} ({userIds.length})</h3>
+                    <button onClick={onClose} className="text-muted hover:text-fg">
                         <X size={24} />
                     </button>
                 </div>
@@ -87,7 +87,7 @@ export default function FollowListModal({ isOpen, onClose, title, userIds }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="input !pl-10"
                     />
-                    <Search size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Search size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
                 </div>
                 
                 <div className="flex-grow overflow-y-auto pr-2">
@@ -100,19 +100,19 @@ export default function FollowListModal({ isOpen, onClose, title, userIds }) {
                                     to={`/profile/${user.username}`}
                                     key={user.id}
                                     onClick={onClose}
-                                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50"
+                                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-surface-2"
                                 >
                                     <img
                                         src={user.photoURL || `https://ui-avatars.com/api/?name=${user.username}&background=random`}
                                         alt={user.username}
                                         className="w-10 h-10 rounded-full object-cover"
                                     />
-                                    <span className="font-semibold text-gray-800 dark:text-gray-200">{user.username}</span>
+                                    <span className="font-semibold text-fg">{user.username}</span>
                                 </Link>
                             ))}
                         </div>
                     ) : (
-                        <p className="text-center text-gray-500 py-8">
+                        <p className="text-center text-muted py-8">
                             {searchTerm ? 'No se encontraron usuarios.' : `Esta lista está vacía.`}
                         </p>
                     )}

@@ -1,4 +1,4 @@
-import { Trophy, Calendar, BarChart2, Repeat, MessageSquare, Heart } from 'lucide-react';
+import { Trophy, Calendar, BarChart2, Repeat, MessageSquare, Heart } from '../components/icons';
 
 export const CAREER_ACHIEVEMENTS = {
     SEASONS_PLAYED_3: {
