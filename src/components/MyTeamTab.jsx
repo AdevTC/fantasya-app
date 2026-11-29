@@ -45,38 +45,53 @@ export default function MyTeamTab({ league, season, roundsData }) {
 
     const isEditableForLineup = activeSubTab === 'myTeam' || (activeSubTab === 'viewOther' && userRole === 'admin');
 
+    const seasonId = season?.id;
+    // Depende solo del id de la temporada: si otro guarda algo en la temporada,
+    // la alineación no se vuelve a descargar (ni parpadea ni pisa lo que editas).
     const fetchLineup = useCallback(async (round, uId) => {
-        if (!uId || !season) {
+        const empty = { formation: '4-4-2', players: {}, coach: {}, bench: {}, captainSlot: null };
+        if (!uId || !seasonId) {
             setLoadingLineup(false);
-            setLineup({ formation: '4-4-2', players: {}, coach: {}, bench: {}, captainSlot: null });
+            setLineup(empty);
             return;
         }
         setLoadingLineup(true);
-        const lineupRef = doc(db, 'leagues', league.id, 'seasons', season.id, 'lineups', `${round}-${uId}`);
-        const docSnap = await getDoc(lineupRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            setLineup({ formation: data.formation || '4-4-2', players: data.players || {}, coach: data.coach || {}, bench: data.bench || {}, captainSlot: data.captainSlot || null });
-        } else {
-            setLineup({ formation: '4-4-2', players: {}, coach: {}, bench: {}, captainSlot: null });
+        try {
+            const docSnap = await getDoc(doc(db, 'leagues', league.id, 'seasons', seasonId, 'lineups', `${round}-${uId}`));
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                setLineup({ formation: data.formation || '4-4-2', players: data.players || {}, coach: data.coach || {}, bench: data.bench || {}, captainSlot: data.captainSlot || null });
+            } else {
+                setLineup(empty);
+            }
+        } catch (error) {
+            console.error('Error cargando la alineación:', error);
+            setLineup(empty);
+            toast.error('No se pudo cargar la alineación.');
+        } finally {
+            setLoadingLineup(false);
         }
-        setLoadingLineup(false);
-    }, [league.id, season]);
+    }, [league.id, seasonId]);
 
     useEffect(() => {
         fetchLineup(selectedRound, viewedUserId);
-        // Cargar el valor del equipo del usuario visto
-        if (viewedMemberData) {
-            setOtherTeamValue(viewedMemberData.finances?.teamValue || 0);
-        }
-    }, [viewedUserId, selectedRound, fetchLineup, viewedMemberData]);
+    }, [viewedUserId, selectedRound, fetchLineup]);
 
+    // Valores guardados → formulario, salvo mientras se están editando.
+    const viewedTeamValue = viewedMemberData?.finances?.teamValue || 0;
     useEffect(() => {
-        if (memberData) {
-            setFinances({ budget: memberData.finances?.budget || 0, teamValue: memberData.finances?.teamValue || 0 });
-            setTeamName(memberData.teamName || '');
-        }
-    }, [memberData]);
+        if (!isEditingOtherTeamValue) setOtherTeamValue(viewedTeamValue);
+    }, [viewedTeamValue, isEditingOtherTeamValue]);
+
+    const savedBudget = memberData?.finances?.budget || 0;
+    const savedTeamValue = memberData?.finances?.teamValue || 0;
+    const savedTeamName = memberData?.teamName || '';
+    useEffect(() => {
+        if (!isEditingFinances) setFinances({ budget: savedBudget, teamValue: savedTeamValue });
+    }, [savedBudget, savedTeamValue, isEditingFinances]);
+    useEffect(() => {
+        if (!isEditingTeamName) setTeamName(savedTeamName);
+    }, [savedTeamName, isEditingTeamName]);
 
     const lastUpdated = memberData?.finances?.lastUpdated;
 
