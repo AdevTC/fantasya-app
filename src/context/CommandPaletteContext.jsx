@@ -1,4 +1,5 @@
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 // El buscador se descarga la primera vez que se abre.
@@ -28,6 +29,10 @@ export function CommandPaletteProvider({ children }) {
     const { user, profile } = useAuth();
     const available = Boolean(user && profile);
     const [isOpen, setIsOpen] = useState(false);
+    const location = useLocation();
+
+    // Si se cambia de página (atrás/adelante del navegador), el buscador se cierra.
+    useEffect(() => { setIsOpen(false); }, [location.key]);
 
     useEffect(() => {
         if (!available) {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { loadPlayersCatalog } from '../services/players';
 import { currentEntry, positionClass, positionCode } from '../utils/players';
+import PlayerPhoto from './PlayerPhoto';
 
 const normalize = (text = '') => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -100,8 +101,9 @@ export default function PlayerAutocomplete({ onPlayerSelect, initialValue = '' }
                                 onMouseEnter={() => setHighlight(index)}
                                 className={`flex items-center gap-3 px-3 py-2 cursor-pointer ${index === highlight ? 'bg-surface-2' : ''}`}
                             >
-                                {code && <span className={positionClass(code)}>{code}</span>}
+                                <PlayerPhoto player={player} size={32} />
                                 <span className="font-semibold text-fg flex-1 truncate">{player.name}</span>
+                                {code && <span className={positionClass(code)}>{code}</span>}
                                 {team && <span className="text-xs text-muted truncate">{team}</span>}
                             </li>
                         );

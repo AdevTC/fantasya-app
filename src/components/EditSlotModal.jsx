@@ -55,6 +55,7 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
         
         onSave({
             playerId: selectedPlayer.id, name: selectedPlayer.name,
+            ...(selectedPlayer.photoUrl ? { photoUrl: selectedPlayer.photoUrl } : {}),
             teamHistory: selectedPlayer.teamHistory || [], positionHistory: selectedPlayer.positionHistory || [],
             teamAtTheTime: selectedTeam, positionAtTheTime: selectedPosition,
             points: Number(points) || 0,

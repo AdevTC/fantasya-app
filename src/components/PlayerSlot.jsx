@@ -59,7 +59,11 @@ export default function PlayerSlot({ player, position, onClick, onSetCaptain, is
                 aria-label={isEditable ? `${label}. Editar` : label}
                 className={`relative w-full h-full rounded-full grid place-items-center transition-transform ${isEditable ? 'hover:scale-105' : 'cursor-default'} ${hasPlayer ? `bg-[#F2F4FA] text-[#0B1022] ring-[3px] ${ring} shadow-md` : 'border-2 border-dashed border-white/60 bg-white/10 text-white/80'}`}
             >
-                {hasPlayer ? <span className="font-extrabold text-sm md:text-base">{initials(player.name)}</span> : <Plus size={22} />}
+                {hasPlayer
+                    ? (player.photoUrl
+                        ? <img src={player.photoUrl} alt="" loading="lazy" className="w-full h-full rounded-full object-cover object-top" />
+                        : <span className="font-extrabold text-sm md:text-base">{initials(player.name)}</span>)
+                    : <Plus size={22} />}
             </button>
 
             {hasPlayer && onSetCaptain && (

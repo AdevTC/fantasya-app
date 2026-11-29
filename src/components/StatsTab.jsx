@@ -222,10 +222,10 @@ function HeadToHeadView({ stats, members, rounds, colors, chart, defaultTeam }) 
                 title="Duelo"
                 icon={Swords}
                 action={(
-                    <div className="flex items-center gap-2">
-                        <TeamSelect members={members} value={a} onChange={(v) => { setA(v); if (v === b) setB(uids.find((u) => u !== v)); }} label="Primer equipo" />
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <TeamSelect className="flex-1 min-w-0 sm:flex-none sm:max-w-[12rem]" members={members} value={a} onChange={(v) => { setA(v); if (v === b) setB(uids.find((u) => u !== v)); }} label="Primer equipo" />
                         <span className="font-display font-bold text-muted">VS</span>
-                        <TeamSelect members={members} value={b} onChange={setB} exclude={a} label="Segundo equipo" />
+                        <TeamSelect className="flex-1 min-w-0 sm:flex-none sm:max-w-[12rem]" members={members} value={b} onChange={setB} exclude={a} label="Segundo equipo" />
                     </div>
                 )}
             >

@@ -7,6 +7,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { Search, SoccerBall } from '../components/icons';
 import { currentEntry, positionClass, positionCode } from '../utils/players';
+import PlayerPhoto from '../components/PlayerPhoto';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const PlayersDatabasePage = lazy(() => import('./PlayersDatabasePage'));
@@ -33,6 +34,7 @@ function PlayersCatalog({ initialTerm = '' }) {
                     return {
                         id: data.id,
                         name: data.name,
+                        photoUrl: data.photoUrl || null,
                         team: currentEntry(data.teamHistory)?.teamName || 'Sin equipo',
                         position: pos || '',
                         code: positionCode(pos),
@@ -111,9 +113,13 @@ function PlayersCatalog({ initialTerm = '' }) {
                     <ul className="card divide-y overflow-hidden">
                         {filtered.slice(0, visible).map((p) => (
                             <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                                <PlayerPhoto player={p} size={40} />
+                                <span className="flex-1 min-w-0">
+                                    <span className="block font-bold text-fg truncate">{p.name}</span>
+                                    <span className="sm:hidden block text-xs text-muted truncate">{p.team}</span>
+                                </span>
                                 <span className={positionClass(p.code)}>{p.code || '—'}</span>
-                                <span className="font-bold text-fg flex-1 min-w-0 truncate">{p.name}</span>
-                                <span className="text-sm text-muted truncate max-w-[45%] text-right">{p.team}</span>
+                                <span className="hidden sm:block text-sm text-muted truncate w-40 text-right">{p.team}</span>
                             </li>
                         ))}
                     </ul>

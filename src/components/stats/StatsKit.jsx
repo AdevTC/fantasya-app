@@ -21,12 +21,12 @@ export function StatCard({ title, icon, action, description, children, flush = f
 }
 
 /** Desplegable para elegir un equipo de la temporada. */
-export function TeamSelect({ members, value, onChange, label, exclude, includeAll }) {
+export function TeamSelect({ members, value, onChange, label, exclude, includeAll, className = 'max-w-[12rem]' }) {
     return (
         <select
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="input !w-auto !py-1.5 !pl-3 !pr-8 text-sm max-w-[12rem]"
+            className={`input !w-auto !py-1.5 !pl-3 !pr-8 text-sm ${className}`}
             aria-label={label}
         >
             {includeAll && <option value="general">{includeAll}</option>}
