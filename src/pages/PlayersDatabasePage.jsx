@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { collection, addDoc, getDocs, orderBy, query, deleteDoc, doc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, orderBy, query, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import toast from 'react-hot-toast';
-import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw, Database } from '../components/icons';
-import { Link } from 'react-router-dom';
-import EditPlayerModal from '../components/EditPlayerModal'; // <-- Importamos el nuevo modal
-import PlayersSyncTab from '../components/PlayersSyncTab'; // <-- Importamos la nueva pestaña de sincronización
+import { ShieldPlus, UserPlus, Edit, Trash2, RefreshCw } from '../components/icons';
+import EditPlayerModal from '../components/EditPlayerModal';
+import PlayersSyncTab from '../components/PlayersSyncTab';
 
 const positions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
 const teams = ['Athletic Club', 'Atlético de Madrid', 'CA Osasuna', 'Deportivo Alavés', 'Deportivo La Coruña', 'Elche CF', 'FC Barcelona', 'Getafe CF', 'Levante UD', 'Málaga CF', 'Rayo Vallecano', 'RC Celta de Vigo', 'RCD Espanyol', 'Racing de Santander', 'Real Betis Balompié', 'Real Madrid', 'Real Sociedad', 'Sevilla FC', 'Valencia CF', 'Villarreal CF'].sort();
 
-export default function PlayersDatabasePage() {
+export default function PlayersDatabasePage({ embedded = false }) {
     const [players, setPlayers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [name, setName] = useState('');
@@ -60,25 +59,9 @@ export default function PlayersDatabasePage() {
         
         const loadingToast = toast.loading('Eliminando jugador...');
         try {
-            const playerRef = doc(db, "players", safePlayerId);
-            // DEBUG: Estado antes de borrar
-            const beforeSnap = await getDoc(playerRef);
-            console.log('DEBUG delete - before exists:', beforeSnap.exists(), 'id:', safePlayerId, 'data:', beforeSnap.exists() ? beforeSnap.data() : null);
-
-            await deleteDoc(playerRef);
-
-            // Verificación: comprobar si el documento sigue existiendo
-            const afterSnap = await getDoc(playerRef);
-            console.log('DEBUG delete - after exists:', afterSnap.exists(), 'id:', safePlayerId);
-
-            if (afterSnap.exists()) {
-                toast.error('No se pudo eliminar el jugador (verifica permisos / reglas).', { id: loadingToast });
-                console.warn(`Delete reported success but document still exists: ${safePlayerId}`);
-            } else {
-                toast.success('Jugador eliminado.', { id: loadingToast });
-                // Pequeña espera para evitar condiciones de carrera en la UI
-                setTimeout(() => fetchPlayers(), 300);
-            }
+            await deleteDoc(doc(db, "players", safePlayerId));
+            toast.success('Jugador eliminado.', { id: loadingToast });
+            fetchPlayers();
         } catch (error) {
             toast.error('No se pudo eliminar el jugador.', { id: loadingToast });
             console.error("Error al eliminar jugador: ", error);
@@ -96,77 +79,60 @@ export default function PlayersDatabasePage() {
         return current ? current[key] : 'Histórico';
     };
 
+    const tabClass = (tab) => `tab-link ${activeTab === tab ? 'tab-link-active' : ''}`;
+
     return (
         <>
             <EditPlayerModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} player={playerToEdit} onPlayerUpdated={fetchPlayers} />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-                    <h1 className="text-3xl font-bold text-fg">Base de Datos de Jugadores</h1>
-                    <div className="flex items-center gap-4">
-                        <Link to="/dashboard" className="text-deep-blue hover:underline font-semibold">Volver al Dashboard</Link>
-                    </div>
-                </div>
+            <div className={embedded ? 'space-y-6' : 'max-w-6xl mx-auto px-4 md:px-6 py-8 space-y-6'}>
+                {!embedded && <h1 className="heading text-4xl">Gestión de jugadores</h1>}
 
-                {/* Tab Navigation */}
-                <div className="mb-6 border-b border-line">
-                    <nav className="flex gap-8">
-                        <button
-                            onClick={() => setActiveTab('manual')}
-                            className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                                activeTab === 'manual'
-                                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-transparent text-muted hover:text-fg hover:border-line'
-                            }`}
-                        >
-                            <UserPlus size={18} />
-                            Gestión Manual
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('sync')}
-                            className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                                activeTab === 'sync'
-                                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-transparent text-muted hover:text-fg hover:border-line'
-                            }`}
-                        >
-                            <RefreshCw size={18} />
-                            Sincronización La Liga
-                        </button>
-                    </nav>
-                </div>
+                <nav className="flex gap-2 border-b overflow-x-auto scrollbar-none" aria-label="Herramientas">
+                    <button type="button" onClick={() => setActiveTab('manual')} className={tabClass('manual')}>
+                        <UserPlus size={18} /> Alta y edición
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('sync')} className={tabClass('sync')}>
+                        <RefreshCw size={18} /> Sincronización con LaLiga
+                    </button>
+                </nav>
 
-                {/* Tab Content */}
                 {activeTab === 'sync' ? (
                     <PlayersSyncTab />
                 ) : (
-                <div className="grid lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-1">
-                        <form onSubmit={handleAddPlayer} className="bg-surface p-6 rounded-xl shadow-sm border space-y-4 sticky top-8">
-                            <h2 className="text-lg font-semibold text-fg flex items-center gap-2"><UserPlus size={20}/>Añadir Nuevo Jugador</h2>
-                            <div><label className="label">Nombre Completo</label><input type="text" value={name} onChange={e => setName(e.target.value)} className="input" placeholder="Ej: Lionel Messi"/></div>
-                            <div><label className="label">Posición Inicial</label><select value={position} onChange={e => setPosition(e.target.value)} className="input">{positions.map(p => <option key={p} value={p}>{p}</option>)}</select></div>
-                            <div><label className="label">Equipo Inicial</label><select value={team} onChange={e => setTeam(e.target.value)} className="input">{teams.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
-                            <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2"><ShieldPlus size={18}/> Añadir a la Base de Datos</button>
+                    <div className="grid lg:grid-cols-3 gap-6 items-start">
+                        <form onSubmit={handleAddPlayer} className="card p-5 space-y-4 lg:sticky lg:top-24">
+                            <h2 className="heading text-xl flex items-center gap-2"><UserPlus size={20} />Nuevo jugador</h2>
+                            <div><label className="label" htmlFor="new-player-name">Nombre completo</label><input id="new-player-name" type="text" value={name} onChange={e => setName(e.target.value)} className="input" placeholder="Ej.: Pedri González" /></div>
+                            <div><label className="label" htmlFor="new-player-position">Posición</label><select id="new-player-position" value={position} onChange={e => setPosition(e.target.value)} className="input">{positions.map(p => <option key={p} value={p}>{p}</option>)}</select></div>
+                            <div><label className="label" htmlFor="new-player-team">Equipo</label><select id="new-player-team" value={team} onChange={e => setTeam(e.target.value)} className="input">{teams.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
+                            <button type="submit" className="btn-primary w-full"><ShieldPlus size={18} /> Añadir jugador</button>
                         </form>
-                    </div>
-                    <div className="lg:col-span-2">
-                         <div className="bg-surface rounded-xl shadow-sm border">
-                             <div className="p-4 overflow-x-auto">
+                        <div className="lg:col-span-2 card overflow-hidden">
+                            <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
-                                    <thead className="bg-surface-2"><tr><th className="p-3 text-left font-semibold text-muted">Nombre</th><th className="p-3 text-left font-semibold text-muted">Posición Actual</th><th className="p-3 text-left font-semibold text-muted">Equipo Actual</th><th className="p-3 text-left font-semibold text-muted">Acciones</th></tr></thead>
-                                    <tbody>
+                                    <thead className="bg-surface-2 text-left">
+                                        <tr>
+                                            <th className="px-4 py-3 eyebrow">Nombre</th>
+                                            <th className="px-4 py-3 eyebrow">Posición</th>
+                                            <th className="px-4 py-3 eyebrow">Equipo</th>
+                                            <th className="px-4 py-3 eyebrow text-right">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
                                         {loading ? (
-                                            <tr><td colSpan="4" className="p-4 text-center">Cargando jugadores...</td></tr>
+                                            <tr><td colSpan="4" className="p-6 text-center text-muted">Cargando jugadores...</td></tr>
+                                        ) : players.length === 0 ? (
+                                            <tr><td colSpan="4" className="p-6 text-center text-muted">Todavía no hay jugadores.</td></tr>
                                         ) : (
                                             players.map(player => (
-                                                <tr key={player.id} className="border-b last:border-b-0 hover:bg-surface-2">
-                                                    <td className="p-3 font-semibold text-fg">{player.name}</td>
-                                                    <td className="p-3 text-muted">{getCurrentInfo(player.positionHistory, 'position')}</td>
-                                                    <td className="p-3 text-muted">{getCurrentInfo(player.teamHistory, 'teamName')}</td>
-                                                    <td className="p-3 text-muted">
-                                                        <div className="flex gap-4">
-                                                            <button onClick={() => handleOpenEditModal(player)} className="text-blue-600 dark:text-blue-400 hover:underline text-xs flex items-center gap-1"><Edit size={12}/> Editar</button>
-                                                            <button onClick={() => handleDeletePlayer(player.id, player.name)} className="text-red-600 dark:text-red-400 hover:underline text-xs flex items-center gap-1"><Trash2 size={12}/> Eliminar</button>
+                                                <tr key={player.id} className="hover:bg-surface-2">
+                                                    <td className="px-4 py-3 font-bold text-fg">{player.name}</td>
+                                                    <td className="px-4 py-3 text-muted">{getCurrentInfo(player.positionHistory, 'position')}</td>
+                                                    <td className="px-4 py-3 text-muted">{getCurrentInfo(player.teamHistory, 'teamName')}</td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex justify-end gap-1">
+                                                            <button type="button" onClick={() => handleOpenEditModal(player)} className="icon-btn" aria-label={`Editar ${player.name}`}><Edit size={18} /></button>
+                                                            <button type="button" onClick={() => handleDeletePlayer(player.id, player.name)} className="icon-btn hover:!text-down" aria-label={`Eliminar ${player.name}`}><Trash2 size={18} /></button>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -174,10 +140,9 @@ export default function PlayersDatabasePage() {
                                         )}
                                     </tbody>
                                 </table>
-                             </div>
-                         </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
                 )}
             </div>
         </>

@@ -59,6 +59,16 @@
   --glow-color: 226, 58, 78;
 }
 
+/* Altura de la barra de navegación fija, para cabeceras sticky de cada página */
+:root {
+  --nav-h: 3.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 4rem;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -118,7 +128,107 @@
     @apply bg-surface border border-line rounded-2xl;
   }
 
-  .font-display {
-    @apply uppercase tracking-tight;
+  .sub {
+    @apply bg-surface-2 rounded-xl;
+  }
+
+  .label {
+    @apply block text-sm font-bold text-muted mb-1.5;
+  }
+
+  /* Tipografía */
+  .heading {
+    @apply font-display font-bold uppercase leading-none tracking-tight;
+  }
+  .num {
+    @apply font-display font-bold tabular-nums;
+  }
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-widest text-muted;
+  }
+
+  /* Botones e iconos */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 text-muted hover:text-fg hover:bg-surface-2 font-bold py-2 px-4 rounded-full transition-colors disabled:opacity-50;
+  }
+  .icon-btn {
+    @apply inline-flex items-center justify-center w-10 h-10 rounded-full text-muted hover:text-fg hover:bg-surface-2 transition-colors disabled:opacity-50;
+  }
+
+  /* Chips y pastillas */
+  .chip {
+    @apply inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-line bg-surface text-muted text-sm font-bold whitespace-nowrap transition-colors hover:text-fg;
+  }
+  .chip-active {
+    @apply bg-fg text-canvas border-fg hover:text-canvas;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap;
+  }
+  .pill-brand { @apply bg-brand-soft text-brand-text; }
+  .pill-up { @apply bg-up/15 text-up; }
+  .pill-down { @apply bg-down/15 text-down; }
+  .pill-gold { @apply bg-gold/15 text-gold; }
+  .pill-cyan { @apply bg-cyan/15 text-cyan; }
+  .pill-muted { @apply bg-surface-2 text-muted; }
+
+  /* Control segmentado */
+  .seg {
+    @apply inline-flex flex-wrap gap-1 p-1 rounded-full bg-surface-2;
+  }
+  .seg-item {
+    @apply h-9 px-4 rounded-full text-sm font-bold text-muted whitespace-nowrap transition-colors hover:text-fg;
+  }
+  .seg-item-active {
+    @apply bg-surface text-fg shadow-sm;
+  }
+
+  /* Posiciones en la clasificación */
+  .rank {
+    @apply inline-flex items-center justify-center w-8 h-8 rounded-lg font-display font-bold text-base bg-surface-2 text-muted;
+  }
+  .rank-1 { @apply bg-[#F7B937] text-[#241700]; }
+  .rank-2 { @apply bg-[#B5BFD3] text-[#11161F]; }
+  .rank-3 { @apply bg-[#DB9562] text-[#220F02]; }
+
+  /* Chapas de puntos (mismo código de color que el juego) */
+  .pt {
+    @apply inline-flex items-center justify-center min-w-[2rem] h-6 px-1.5 rounded-md font-display font-bold tabular-nums text-[15px];
+  }
+  .pt-neg { @apply bg-[#FF6B6B] text-[#2A0505]; }
+  .pt-low { @apply bg-[#F59E42] text-[#2A1300]; }
+  .pt-mid { @apply bg-[#34D399] text-[#032417]; }
+  .pt-high { @apply bg-[#3B9BFF] text-[#03182E]; }
+  .pt-top { @apply bg-[#A78BFA] text-[#170A33]; }
+  .pt-none { @apply bg-surface-2 text-muted; }
+
+  /* Posiciones de jugador */
+  .pos {
+    @apply inline-flex items-center justify-center min-w-[2.25rem] h-5 px-1.5 rounded-md text-[11px] font-extrabold tracking-wide text-white;
+  }
+  .pos-por { @apply bg-pos-por; }
+  .pos-def { @apply bg-pos-def; }
+  .pos-med { @apply bg-pos-med; }
+  .pos-del { @apply bg-pos-del; }
+  .dark .pos { @apply text-[#0B1022]; }
+
+  /* Pestañas subrayadas */
+  .tab-link {
+    @apply inline-flex items-center gap-2 px-4 py-3.5 text-sm font-bold text-muted whitespace-nowrap border-b-[3px] border-transparent transition-colors hover:text-fg;
+  }
+  .tab-link-active {
+    @apply text-fg border-brand;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

@@ -24,7 +24,7 @@ import {
     LockIcon, MagnifyingGlassIcon, MedalIcon, MedalMilitaryIcon, MinusCircleIcon,
     MinusIcon, MoonIcon, PaperPlaneRightIcon, PencilSimpleIcon, PlusIcon, PulseIcon,
     PushPinIcon, QuestionIcon, RepeatIcon, RssIcon, ScalesIcon, ShieldCheckIcon,
-    ShieldIcon, ShieldPlusIcon, ShieldSlashIcon, ShoppingCartIcon, SignOutIcon,
+    ShieldIcon, ShieldPlusIcon, ShieldSlashIcon, ShoppingCartIcon, SignOutIcon, SoccerBallIcon,
     StarIcon, SunIcon, SwordIcon, TagIcon, ThumbsDownIcon, ThumbsUpIcon, TrashIcon,
     TrendDownIcon, TrendUpIcon, TrophyIcon, UploadSimpleIcon, UserCheckIcon,
     UserGearIcon, UserIcon, UserPlusIcon, UsersIcon, WarningCircleIcon, WarningIcon,
@@ -135,6 +135,7 @@ export const ShieldCheck = fromPhosphor(ShieldCheckIcon, 'ShieldCheck');
 export const ShieldOff = fromPhosphor(ShieldSlashIcon, 'ShieldOff');
 export const ShieldPlus = fromPhosphor(ShieldPlusIcon, 'ShieldPlus');
 export const ShoppingCart = fromPhosphor(ShoppingCartIcon, 'ShoppingCart');
+export const SoccerBall = fromPhosphor(SoccerBallIcon, 'SoccerBall');
 export const Sofa = fromPhosphor(CouchIcon, 'Sofa');
 export const Star = fromPhosphor(StarIcon, 'Star');
 export const Sun = fromPhosphor(SunIcon, 'Sun');

@@ -1,0 +1,161 @@
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { db } from '../config/firebase';
+import { useAuth } from '../hooks/useAuth';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
+import { Search, SoccerBall } from '../components/icons';
+import { currentEntry, positionClass, positionCode } from '../utils/players';
+
+const PlayersDatabasePage = lazy(() => import('./PlayersDatabasePage'));
+
+const POSITION_FILTERS = ['Todos', 'POR', 'DEF', 'MED', 'DEL', 'ENT'];
+const PAGE_SIZE = 60;
+
+function PlayersCatalog() {
+    const [players, setPlayers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [term, setTerm] = useState('');
+    const [position, setPosition] = useState('Todos');
+    const [team, setTeam] = useState('');
+    const [visible, setVisible] = useState(PAGE_SIZE);
+
+    useEffect(() => {
+        let cancelled = false;
+        getDocs(query(collection(db, 'players'), orderBy('name')))
+            .then((snapshot) => {
+                if (cancelled) return;
+                setPlayers(snapshot.docs.map((doc) => {
+                    const data = doc.data();
+                    const pos = currentEntry(data.positionHistory)?.position;
+                    return {
+                        id: doc.id,
+                        name: data.name,
+                        team: currentEntry(data.teamHistory)?.teamName || 'Sin equipo',
+                        position: pos || '',
+                        code: positionCode(pos),
+                    };
+                }));
+            })
+            .catch((err) => {
+                console.error('Error cargando jugadores:', err);
+                if (!cancelled) setError('No se pudo cargar la base de jugadores.');
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => { cancelled = true; };
+    }, []);
+
+    const teams = useMemo(() => [...new Set(players.map((p) => p.team))].sort((a, b) => a.localeCompare(b, 'es')), [players]);
+
+    const filtered = useMemo(() => {
+        const needle = term.trim().toLocaleLowerCase('es');
+        return players.filter((p) =>
+            (position === 'Todos' || p.code === position)
+            && (!team || p.team === team)
+            && (!needle || p.name.toLocaleLowerCase('es').includes(needle) || p.team.toLocaleLowerCase('es').includes(needle)));
+    }, [players, term, position, team]);
+
+    useEffect(() => { setVisible(PAGE_SIZE); }, [term, position, team]);
+
+    if (loading) return <LoadingSpinner text="Cargando jugadores..." />;
+    if (error) return <EmptyState icon={SoccerBall} title="Algo ha fallado" description={error} />;
+
+    return (
+        <div className="space-y-5">
+            <div className="flex flex-wrap gap-3 items-center">
+                <label className="relative flex-1 min-w-[240px]">
+                    <span className="sr-only">Buscar jugador o equipo</span>
+                    <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle" />
+                    <input
+                        type="search"
+                        value={term}
+                        onChange={(e) => setTerm(e.target.value)}
+                        placeholder="Buscar jugador o equipo"
+                        className="input !pl-11"
+                    />
+                </label>
+                <div className="flex gap-2 overflow-x-auto scrollbar-none" role="group" aria-label="Filtrar por posición">
+                    {POSITION_FILTERS.map((code) => (
+                        <button
+                            key={code}
+                            type="button"
+                            onClick={() => setPosition(code)}
+                            aria-pressed={position === code}
+                            className={`chip ${position === code ? 'chip-active' : ''}`}
+                        >
+                            {code}
+                        </button>
+                    ))}
+                </div>
+                <label className="sr-only" htmlFor="team-filter">Equipo</label>
+                <select id="team-filter" value={team} onChange={(e) => setTeam(e.target.value)} className="input !w-auto !py-2">
+                    <option value="">Todos los equipos</option>
+                    {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+            </div>
+
+            {filtered.length === 0 ? (
+                <EmptyState
+                    icon={SoccerBall}
+                    title={players.length === 0 ? 'Todavía no hay jugadores' : 'Sin resultados'}
+                    description={players.length === 0 ? 'El catálogo se rellena desde la administración.' : 'Prueba con otro nombre, equipo o posición.'}
+                />
+            ) : (
+                <>
+                    <p className="text-sm text-muted">{filtered.length.toLocaleString('es-ES')} jugadores</p>
+                    <ul className="card divide-y overflow-hidden">
+                        {filtered.slice(0, visible).map((p) => (
+                            <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                                <span className={positionClass(p.code)}>{p.code || '—'}</span>
+                                <span className="font-bold text-fg flex-1 min-w-0 truncate">{p.name}</span>
+                                <span className="text-sm text-muted truncate max-w-[45%] text-right">{p.team}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    {visible < filtered.length && (
+                        <div className="text-center">
+                            <button type="button" className="btn-secondary" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+                                Ver más
+                            </button>
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+export default function PlayersPage() {
+    const { profile } = useAuth();
+    const [params, setParams] = useSearchParams();
+    const isSuperAdmin = profile?.appRole === 'superadmin';
+    const view = isSuperAdmin && params.get('vista') === 'gestion' ? 'gestion' : 'catalogo';
+
+    return (
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p className="eyebrow">LaLiga</p>
+                    <h1 className="heading text-4xl md:text-5xl mt-1">Jugadores</h1>
+                </div>
+                {isSuperAdmin && (
+                    <div className="seg" role="tablist" aria-label="Vista">
+                        <button type="button" role="tab" aria-selected={view === 'catalogo'} onClick={() => setParams({})} className={`seg-item ${view === 'catalogo' ? 'seg-item-active' : ''}`}>Catálogo</button>
+                        <button type="button" role="tab" aria-selected={view === 'gestion'} onClick={() => setParams({ vista: 'gestion' })} className={`seg-item ${view === 'gestion' ? 'seg-item-active' : ''}`}>Gestión</button>
+                    </div>
+                )}
+            </header>
+            {view === 'gestion' ? (
+                <Suspense fallback={<LoadingSpinner />}>
+                    <PlayersDatabasePage embedded />
+                </Suspense>
+            ) : (
+                <PlayersCatalog />
+            )}
+        </div>
+    );
+}
