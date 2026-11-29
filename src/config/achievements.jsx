@@ -1,4 +1,4 @@
-import { Trophy, Calendar, BarChart2, Repeat, MessageSquare, Heart } from 'lucide-react';
+import { Trophy, Calendar, BarChart2, Repeat, MessageSquare, Heart } from '../components/icons';
 
 export const CAREER_ACHIEVEMENTS = {
     SEASONS_PLAYED_3: {
@@ -11,8 +11,8 @@ export const CAREER_ACHIEVEMENTS = {
     },
     CHAMPIONSHIPS_WON_3: {
         id: 'CHAMPIONSHIPS_WON_3',
-        name: 'Leyenda de la Liga',
-        description: 'Gana 3 campeonatos de liga.',
+        name: 'Leyenda',
+        description: 'Gana 3 ligas.',
         tiers: [3],
         icon: <Trophy />,
         category: 'performance'
@@ -20,7 +20,7 @@ export const CAREER_ACHIEVEMENTS = {
     TOTAL_POINTS_50000: {
         id: 'TOTAL_POINTS_50000',
         name: 'El Estratega',
-        description: 'Acumula un total de 50,000 puntos en tu carrera.',
+        description: 'Acumula puntos a lo largo de tu carrera.',
         tiers: [10000, 25000, 50000],
         icon: <BarChart2 />,
         category: 'performance'
@@ -28,7 +28,7 @@ export const CAREER_ACHIEVEMENTS = {
     TOTAL_TRANSFERS_100: {
         id: 'TOTAL_TRANSFERS_100',
         name: 'Mercader de Élite',
-        description: 'Realiza 100 fichajes en tu carrera.',
+        description: 'Compra jugadores a lo largo de tu carrera.',
         tiers: [25, 50, 100],
         icon: <Repeat />,
         category: 'market'
@@ -36,7 +36,7 @@ export const CAREER_ACHIEVEMENTS = {
     POSTS_CREATED_50: {
         id: 'POSTS_CREATED_50',
         name: 'Forofo Fiel',
-        description: 'Escribe 50 publicaciones en el feed.',
+        description: 'Publica en el feed.',
         tiers: [10, 25, 50],
         icon: <MessageSquare />,
         category: 'social'
@@ -44,7 +44,7 @@ export const CAREER_ACHIEVEMENTS = {
     LIKES_RECEIVED_500: {
         id: 'LIKES_RECEIVED_500',
         name: 'Socialité',
-        description: 'Recibe un total de 500 "me gusta" en tus publicaciones.',
+        description: 'Recibe me gusta en tus publicaciones.',
         tiers: [50, 100, 500],
         icon: <Heart />,
         category: 'social'

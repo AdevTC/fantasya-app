@@ -3,6 +3,8 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
 import toast from 'react-hot-toast';
 import { joinSeasonByInviteCode } from '../services/league-api';
+import Modal from './Modal';
+import { KeyRound } from './icons';
 
 export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
   const [step, setStep] = useState(1);
@@ -27,25 +29,25 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
     setLoading(true); setError('');
 
     try {
-      const leaguesRef = collection(db, 'leagues');
-      const allLeaguesSnapshot = await getDocs(leaguesRef);
-      let foundLeague = null;
-      let foundSeason = null;
+      const code = inviteCode.trim().toUpperCase();
+      const allLeaguesSnapshot = await getDocs(collection(db, 'leagues'));
+      const matches = await Promise.all(allLeaguesSnapshot.docs.map(async (leagueDoc) => {
+        const seasonSnapshot = await getDocs(query(
+          collection(db, 'leagues', leagueDoc.id, 'seasons'),
+          where('inviteCode', '==', code),
+        ));
+        if (seasonSnapshot.empty) return null;
+        const seasonDoc = seasonSnapshot.docs[0];
+        return {
+          league: { id: leagueDoc.id, ...leagueDoc.data() },
+          season: { id: seasonDoc.id, ...seasonDoc.data() },
+        };
+      }));
+      const match = matches.find(Boolean);
+      const foundLeague = match?.league || null;
+      const foundSeason = match?.season || null;
 
-      for (const leagueDoc of allLeaguesSnapshot.docs) {
-        const seasonsRef = collection(db, 'leagues', leagueDoc.id, 'seasons');
-        const q = query(seasonsRef, where("inviteCode", "==", inviteCode.trim().toUpperCase()));
-        const seasonSnapshot = await getDocs(q);
-
-        if (!seasonSnapshot.empty) {
-          const seasonDoc = seasonSnapshot.docs[0];
-          foundLeague = { id: leagueDoc.id, ...leagueDoc.data() };
-          foundSeason = { id: seasonDoc.id, ...seasonDoc.data() };
-          break;
-        }
-      }
-
-      if (!foundLeague || !foundSeason) throw new Error("No se encontró ninguna temporada con ese código de invitación.");
+      if (!foundLeague || !foundSeason) throw new Error('No hay ninguna temporada con ese código. Revisa que esté bien escrito.');
 
       if (foundSeason.members[auth.currentUser.uid]) throw new Error("Ya eres miembro de esta temporada.");
 
@@ -95,8 +97,8 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
 
       toast.success(result.alreadyMember
         ? `Ya pertenecías a la temporada "${seasonToJoin.name}".`
-        : `¡Te has unido a la temporada "${seasonToJoin.name}"!`);
-      onLeagueJoined();
+        : `Te has unido a "${seasonToJoin.name}"`);
+      onLeagueJoined?.({ leagueId: leagueToJoin.id, seasonId: seasonToJoin.id });
       onClose();
 
     } catch (err) {
@@ -108,58 +110,75 @@ export default function JoinLeagueModal({ isOpen, onClose, onLeagueJoined }) {
   };
 
   useEffect(() => { if (!isOpen) resetState(); }, [isOpen]);
-  if (!isOpen) return null;
+
+  const optionClass = (active) => `flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${active ? 'border-brand bg-brand-soft/50' : 'hover:bg-surface-2'}`;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-md shadow-lg">
-        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-gray-800">Unirse a una Temporada</h3><button onClick={onClose} className="text-gray-500 hover:text-gray-700">&times;</button></div>
+    <Modal isOpen={isOpen} onClose={onClose} title="Unirse a una liga" icon={<KeyRound size={20} />} size="md">
+      {step === 1 && (
+        <form onSubmit={handleFindLeague} className="space-y-4">
+          <div>
+            <label className="label" htmlFor="invite-code">Código de invitación</label>
+            <input
+              id="invite-code"
+              type="text"
+              autoFocus
+              autoComplete="off"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              className="input uppercase tracking-widest font-mono text-lg"
+              placeholder="ABC123"
+            />
+            <p className="text-xs text-muted mt-2">Te lo pasa el administrador de la liga.</p>
+          </div>
+          {error && <p className="text-sm text-down" role="alert">{error}</p>}
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Buscando...' : 'Continuar'}</button>
+          </div>
+        </form>
+      )}
 
-        {step === 1 && (
-          <form onSubmit={handleFindLeague} className="space-y-4">
-            <div><label className="block text-gray-700 text-sm font-bold mb-2">Código de Invitación de Temporada</label><input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="input uppercase" placeholder="CÓDIGO" /></div>
-            {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
-            <div className="flex justify-end gap-4 pt-2"><button type="button" onClick={onClose} className="btn-secondary">Cancelar</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Buscando...' : 'Siguiente'}</button></div>
-          </form>
-        )}
+      {step === 2 && leagueToJoin && seasonToJoin && (
+        <form onSubmit={handleJoinLeague} className="space-y-4">
+          <div className="sub px-4 py-3">
+            <p className="eyebrow">Vas a unirte a</p>
+            <p className="font-bold text-fg text-lg">{leagueToJoin.name}</p>
+            <p className="text-sm text-muted">{seasonToJoin.name}</p>
+          </div>
 
-        {step === 2 && leagueToJoin && seasonToJoin && (
-          <form onSubmit={handleJoinLeague} className="space-y-4">
-            <h4 className="font-semibold text-lg text-center">Te estás uniendo a: <span className="text-emerald-600">{leagueToJoin.name} - {seasonToJoin.name}</span></h4>
-
-            {unclaimedTeams.length > 0 && (
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border rounded-lg">
-                  <input type="radio" name="join-option" value="claim" checked={joinOption === 'claim'} onChange={() => setJoinOption('claim')} className="w-5 h-5" />
-                  <div>
-                    <span className="font-semibold">Reclamar un equipo existente</span>
-                    {joinOption === 'claim' && (
-                      <select value={selectedClaim} onChange={e => setSelectedClaim(e.target.value)} className="input mt-2">
-                        {unclaimedTeams.map(team => <option key={team.id} value={team.id}>{team.teamName}</option>)}
-                      </select>
-                    )}
-                  </div>
-                </label>
+          {unclaimedTeams.length > 0 && (
+            <label className={optionClass(joinOption === 'claim')}>
+              <input type="radio" name="join-option" value="claim" checked={joinOption === 'claim'} onChange={() => setJoinOption('claim')} className="mt-1 w-4 h-4 accent-[rgb(var(--c-brand))]" />
+              <div className="flex-1">
+                <span className="font-bold text-fg">Quedarme con un equipo que ya existe</span>
+                <p className="text-sm text-muted">Si el admin ya creó tu equipo, recupéralo con su historial.</p>
+                {joinOption === 'claim' && (
+                  <select value={selectedClaim} onChange={(e) => setSelectedClaim(e.target.value)} className="input mt-3" aria-label="Equipo que quieres reclamar">
+                    {unclaimedTeams.map((team) => <option key={team.id} value={team.id}>{team.teamName}</option>)}
+                  </select>
+                )}
               </div>
-            )}
+            </label>
+          )}
 
-            <div className="space-y-2">
-              <label className="flex items-center gap-3 p-3 border rounded-lg">
-                <input type="radio" name="join-option" value="create" checked={joinOption === 'create'} onChange={() => setJoinOption('create')} className="w-5 h-5" />
-                <div>
-                  <span className="font-semibold">Crear un nuevo equipo</span>
-                  {joinOption === 'create' && (
-                    <input type="text" value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input mt-2" placeholder="Ej: Los Fieras FC" />
-                  )}
-                </div>
-              </label>
+          <label className={optionClass(joinOption === 'create')}>
+            <input type="radio" name="join-option" value="create" checked={joinOption === 'create'} onChange={() => setJoinOption('create')} className="mt-1 w-4 h-4 accent-[rgb(var(--c-brand))]" />
+            <div className="flex-1">
+              <span className="font-bold text-fg">Crear un equipo nuevo</span>
+              {joinOption === 'create' && (
+                <input type="text" value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input mt-3" placeholder="Nombre de tu equipo" aria-label="Nombre de tu equipo" />
+              )}
             </div>
+          </label>
 
-            {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
-            <div className="flex justify-end gap-4 pt-2"><button type="button" onClick={() => setStep(1)} className="btn-secondary">Atrás</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Uniéndote...' : 'Unirse a Temporada'}</button></div>
-          </form>
-        )}
-      </div>
-    </div>
+          {error && <p className="text-sm text-down" role="alert">{error}</p>}
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setStep(1)} className="btn-secondary">Atrás</button>
+            <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Uniéndote...' : 'Unirme'}</button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

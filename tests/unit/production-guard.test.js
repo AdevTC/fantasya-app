@@ -44,7 +44,7 @@ const safe = {
   originUrl: 'https://github.com/AdevTC/fantasya-app.git',
   ahead: 0,
   behind: 0,
-  activeFirebaseAccount: 'jordisumba@gmail.com',
+  activeFirebaseAccount: 'adriantomascv@gmail.com',
   firebaseProjectIds: ['demo-fantasya', 'tictaktools'],
   firebaseFunctionsDotenvFiles: [],
 };
@@ -143,7 +143,7 @@ test('accepts only the exact synchronized production identity', () => {
   assert.deepEqual(evaluateProductionState(safe), []);
   assert.deepEqual(evaluateProductionState({
     ...safe,
-    activeFirebaseAccount: 'JordiSumba@gmail.com',
+    activeFirebaseAccount: 'AdrianTomasCV@gmail.com',
   }), []);
 });
 
@@ -436,9 +436,9 @@ for (const [name, configureFetch] of [
 test('parses only sanitized Firebase and Git preflight output', () => {
   assert.equal(
     parseActiveFirebaseAccount(
-      'Logged in as jordisumba@gmail.com\nOther available accounts',
+      'Logged in as adriantomascv@gmail.com\nOther available accounts',
     ),
-    'jordisumba@gmail.com',
+    'adriantomascv@gmail.com',
   );
   assert.equal(parseActiveFirebaseAccount('No authorized accounts'), null);
   assert.deepEqual(parseFirebaseProjectIds(JSON.stringify({
@@ -559,7 +559,7 @@ test('legacy deletion cannot accept arbitrary function names', () => {
     '--project',
     'tictaktools',
     '--account',
-    'jordisumba@gmail.com',
+    'adriantomascv@gmail.com',
   ]);
 });
 

@@ -67,12 +67,21 @@ test('defines exact cumulative inventories for every release stage', () => {
   const coreNames = ADDITIVE_GROUPS['functions-core-v2'];
   const leagueNames = ADDITIVE_GROUPS['functions-league'];
   const contentNames = ADDITIVE_GROUPS['functions-content-v2'];
-  const completeNames = [
+  const fantasyNames = ADDITIVE_GROUPS['functions-fantasy-catalog'];
+  const contentStageNames = [
     ...BASELINE_NAMES,
     ...coreNames,
     ...leagueNames,
     ...contentNames,
   ];
+  const completeNames = [...contentStageNames, ...fantasyNames];
+
+  assert.deepEqual(fantasyNames, [
+    'syncFantasyCatalogV2',
+    'getFantasyCatalogStatusV2',
+    'rebuildPlayersCatalogV2',
+    'syncFantasyCatalogDaily',
+  ]);
 
   assert.deepEqual(expectedNamesForStage('baseline'), BASELINE_NAMES);
   assert.deepEqual(
@@ -83,7 +92,8 @@ test('defines exact cumulative inventories for every release stage', () => {
     expectedNamesForStage('league'),
     [...BASELINE_NAMES, ...coreNames, ...leagueNames],
   );
-  assert.deepEqual(expectedNamesForStage('content-v2'), completeNames);
+  assert.deepEqual(expectedNamesForStage('content-v2'), contentStageNames);
+  assert.deepEqual(expectedNamesForStage('fantasy-catalog'), completeNames);
   assert.deepEqual(
     expectedNamesForStage('legacy-players-removed'),
     completeNames.filter((name) => ![

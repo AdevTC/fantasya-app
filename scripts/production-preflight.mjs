@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 export const EXPECTED_PRODUCTION = Object.freeze({
   branch: 'main',
   gitOrigin: 'https://github.com/AdevTC/fantasya-app.git',
-  firebaseAccount: 'jordisumba@gmail.com',
+  firebaseAccount: 'adriantomascv@gmail.com',
   firebaseProject: 'tictaktools',
   footballSecret: 'FOOTBALL_DATA_API_KEY',
 });

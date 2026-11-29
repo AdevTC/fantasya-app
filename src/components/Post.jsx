@@ -2,140 +2,152 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Heart, MessageCircle, Trash2, Bookmark } from 'lucide-react';
+import { doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, getCountFromServer } from 'firebase/firestore';
+import { ref, deleteObject } from 'firebase/storage';
+import toast from 'react-hot-toast';
+import { Heart, MessageCircle, Trash2, Bookmark } from './icons';
 import { useAuth } from '../hooks/useAuth';
 import { db, storage } from '../config/firebase';
-import { doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, onSnapshot, query } from 'firebase/firestore';
-import { ref, deleteObject } from 'firebase/storage';
 import CommentSection from './CommentSection';
-import toast from 'react-hot-toast';
+import Avatar from './Avatar';
 
-export default function Post({ post }) {
+const timeAgo = (value) => (value?.toDate ? formatDistanceToNow(value.toDate(), { addSuffix: true, locale: es }) : 'ahora');
+
+export default function Post({ post, onDeleted }) {
     const { user, profile } = useAuth();
-    const [postData, setPostData] = useState(post);
-    const { id, authorId, authorUsername, authorPhotoURL, content, imageURL, createdAt, likes, tags } = postData;
-    
+    const [likes, setLikes] = useState(post.likes || []);
     const [showComments, setShowComments] = useState(false);
-    const [commentCount, setCommentCount] = useState(0);
-    
-    const isLiked = user && likes ? likes.includes(user.uid) : false;
-    const isSaved = profile?.savedPosts ? profile.savedPosts.includes(id) : false;
+    const [commentCount, setCommentCount] = useState(null);
+    const [deleted, setDeleted] = useState(false);
+    const { id, authorId, authorUsername, authorPhotoURL, content, imageURL, createdAt, tags } = post;
+
+    const isLiked = Boolean(user && likes.includes(user.uid));
+    const isSaved = Boolean(profile?.savedPosts?.includes(id));
     const canDelete = user?.uid === authorId || profile?.appRole === 'superadmin';
 
     useEffect(() => {
-        const postRef = doc(db, 'posts', id);
-        const unsubscribePost = onSnapshot(postRef, (doc) => {
-            if (doc.exists()) {
-                setPostData({ id: doc.id, ...doc.data() });
-            }
-        });
+        setLikes(post.likes || []);
+    }, [post.likes]);
 
-        const commentsRef = collection(db, 'posts', id, 'comments');
-        const q = query(commentsRef);
-        const unsubscribeComments = onSnapshot(q, (snapshot) => {
-            setCommentCount(snapshot.size);
-        });
-
-        return () => {
-            unsubscribePost();
-            unsubscribeComments();
-        };
+    // Un recuento en servidor en vez de escuchar todos los comentarios de cada publicación.
+    useEffect(() => {
+        let cancelled = false;
+        getCountFromServer(collection(db, 'posts', id, 'comments'))
+            .then((snapshot) => { if (!cancelled) setCommentCount(snapshot.data().count); })
+            .catch(() => { if (!cancelled) setCommentCount(null); });
+        return () => { cancelled = true; };
     }, [id]);
 
     const handleLike = async () => {
-        if (!user) { toast.error("Debes iniciar sesión para dar me gusta."); return; }
-        const postRef = doc(db, 'posts', id);
-        await updateDoc(postRef, { likes: isLiked ? arrayRemove(user.uid) : arrayUnion(user.uid) });
+        if (!user) { toast.error('Inicia sesión para dar me gusta.'); return; }
+        const previous = likes;
+        setLikes(isLiked ? likes.filter((uid) => uid !== user.uid) : [...likes, user.uid]);
+        try {
+            await updateDoc(doc(db, 'posts', id), { likes: isLiked ? arrayRemove(user.uid) : arrayUnion(user.uid) });
+        } catch (error) {
+            console.error('Error al dar me gusta:', error);
+            setLikes(previous);
+            toast.error('No se pudo guardar el me gusta.');
+        }
     };
-    
+
     const handleSave = async () => {
-        if (!user) { toast.error("Debes iniciar sesión para guardar publicaciones."); return; }
-        const userRef = doc(db, 'users', user.uid);
-        await updateDoc(userRef, { savedPosts: isSaved ? arrayRemove(id) : arrayUnion(id) });
+        if (!user) { toast.error('Inicia sesión para guardar publicaciones.'); return; }
+        try {
+            await updateDoc(doc(db, 'users', user.uid), { savedPosts: isSaved ? arrayRemove(id) : arrayUnion(id) });
+            toast.success(isSaved ? 'Quitada de guardadas' : 'Guardada');
+        } catch (error) {
+            console.error('Error al guardar la publicación:', error);
+            toast.error('No se pudo guardar.');
+        }
     };
 
     const handleDelete = async () => {
-        if (!window.confirm("¿Estás seguro de que quieres eliminar esta publicación?")) return;
-        const loadingToast = toast.loading('Eliminando...');
+        if (!window.confirm('¿Borrar esta publicación?')) return;
+        const loadingToast = toast.loading('Borrando...');
         try {
-            if (imageURL) {
-                const imageRef = ref(storage, imageURL);
-                await deleteObject(imageRef);
-            }
             await deleteDoc(doc(db, 'posts', id));
-            toast.success('Publicación eliminada', { id: loadingToast });
+            // La imagen se borra después: si falla, la publicación ya no se ve igualmente.
+            if (imageURL) {
+                deleteObject(ref(storage, imageURL)).catch((error) => console.warn('No se pudo borrar la imagen:', error));
+            }
+            toast.success('Publicación borrada', { id: loadingToast });
+            setDeleted(true);
+            onDeleted?.(id);
         } catch (error) {
-            toast.error('No se pudo eliminar la publicación.', { id: loadingToast });
+            console.error('Error al borrar la publicación:', error);
+            toast.error('No se pudo borrar la publicación.', { id: loadingToast });
         }
     };
-    
+
+    if (deleted) return null;
+
     return (
-        <div className="bento-card flex flex-col gap-4">
-            {/* -- CABECERA DEL POST -- */}
-            <div className="flex items-start gap-4">
-                <Link to={`/profile/${authorUsername}`}>
-                     <img 
-                        src={authorPhotoURL || `https://ui-avatars.com/api/?name=${authorUsername}&background=random`}
-                        alt={`Foto de ${authorUsername}`}
-                        className="w-12 h-12 rounded-full object-cover"
-                    />
+        <article className="card p-4 sm:p-5">
+            <header className="flex items-start gap-3">
+                <Link to={`/profile/${authorUsername}`} aria-label={`Perfil de ${authorUsername}`}>
+                    <Avatar src={authorPhotoURL} name={authorUsername} size="md" />
                 </Link>
-                <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                        <div>
-                            <Link to={`/profile/${authorUsername}`} className="font-bold text-gray-800 dark:text-gray-200 hover:underline">
-                                {authorUsername}
-                            </Link>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                                {createdAt ? formatDistanceToNow(createdAt.toDate(), { addSuffix: true, locale: es }) : 'hace un momento'}
-                            </p>
-                        </div>
-                        {canDelete && (
-                            <button onClick={handleDelete} className="text-gray-400 hover:text-red-500 p-1">
-                                <Trash2 size={16} />
-                            </button>
-                        )}
-                    </div>
+                <div className="flex-1 min-w-0">
+                    <Link to={`/profile/${authorUsername}`} className="font-bold text-fg hover:underline">{authorUsername}</Link>
+                    <p className="text-xs text-muted">{timeAgo(createdAt)}</p>
                 </div>
-            </div>
-
-            {/* -- CUERPO DEL POST -- */}
-            <div className="pl-16 flex flex-col gap-4">
-                {content && <p className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{content}</p>}
-                
-                {imageURL && (
-                    <img src={imageURL} alt="Contenido de la publicación" className="rounded-lg max-h-[500px] w-full object-cover border dark:border-gray-700/50" />
+                {canDelete && (
+                    <button type="button" onClick={handleDelete} className="icon-btn hover:!text-down" aria-label="Borrar publicación">
+                        <Trash2 size={18} />
+                    </button>
                 )}
+            </header>
 
-                {tags && tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                        {tags.map(tag => (
-                            <Link key={tag} to={`/search?tag=${tag}`} className="block bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold px-3 py-1 rounded-full hover:bg-emerald-200 dark:hover:bg-emerald-900 transition-colors">
-                                #{tag}
-                            </Link>
+            <div className="mt-3 space-y-3 sm:pl-[3.25rem]">
+                {content && <p className="text-fg whitespace-pre-wrap break-words">{content}</p>}
+                {imageURL && (
+                    <img src={imageURL} alt="" loading="lazy" className="rounded-xl max-h-[520px] w-full object-cover border" />
+                )}
+                {tags?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {tags.map((tag) => (
+                            <Link key={tag} to={`/search?tag=${encodeURIComponent(tag)}`} className="pill pill-brand hover:opacity-80">#{tag}</Link>
                         ))}
                     </div>
                 )}
             </div>
 
-            {/* -- ACCIONES DEL POST -- */}
-            <div className="pl-16 flex items-center justify-between mt-2 pt-4 border-t border-gray-200 dark:border-gray-700/50">
-                <div className="flex items-center gap-2">
-                    <button onClick={handleLike} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isLiked ? 'text-red-500 bg-red-100 dark:bg-red-900/30' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
+            <footer className="mt-3 pt-2 border-t flex items-center justify-between sm:ml-[3.25rem]">
+                <div className="flex items-center gap-1 -ml-2">
+                    <button
+                        type="button"
+                        onClick={handleLike}
+                        aria-pressed={isLiked}
+                        aria-label={isLiked ? 'Quitar me gusta' : 'Me gusta'}
+                        className={`btn-ghost !px-2.5 !py-1.5 ${isLiked ? '!text-brand-text' : ''}`}
+                    >
                         <Heart size={20} fill={isLiked ? 'currentColor' : 'none'} />
                         <span className="text-sm font-semibold">{likes.length}</span>
                     </button>
-                    <button onClick={() => setShowComments(!showComments)} className="flex items-center gap-1.5 p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                    <button
+                        type="button"
+                        onClick={() => setShowComments((open) => !open)}
+                        aria-expanded={showComments}
+                        className="btn-ghost !px-2.5 !py-1.5"
+                    >
                         <MessageCircle size={20} />
-                        <span className="text-sm font-semibold">{commentCount}</span>
+                        <span className="text-sm font-semibold">{commentCount ?? ''}</span>
+                        <span className="sr-only">comentarios</span>
                     </button>
                 </div>
-                <button onClick={handleSave} className={`flex items-center gap-1.5 p-2 rounded-lg transition-colors ${isSaved ? 'text-yellow-500 bg-yellow-100 dark:bg-yellow-900/30' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
-                    <Bookmark size={20} fill={isSaved ? 'currentColor' : 'none'}/>
+                <button
+                    type="button"
+                    onClick={handleSave}
+                    aria-pressed={isSaved}
+                    aria-label={isSaved ? 'Quitar de guardadas' : 'Guardar'}
+                    className={`icon-btn ${isSaved ? '!text-gold' : ''}`}
+                >
+                    <Bookmark size={20} fill={isSaved ? 'currentColor' : 'none'} />
                 </button>
-            </div>
-            
-            {showComments && <CommentSection postId={id} />}
-        </div>
+            </footer>
+
+            {showComments && <CommentSection postId={id} onCountChange={setCommentCount} />}
+        </article>
     );
 }

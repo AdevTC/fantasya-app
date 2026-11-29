@@ -10,8 +10,11 @@ import {
     normalizeUsername,
 } from '../config/username';
 import { requiresEmailVerification } from '../config/email-verification';
+import Logo from '../components/Logo';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function CompleteProfilePage() {
+    usePageTitle('Completa tu perfil');
     const { user } = useAuth();
     const navigate = useNavigate();
     const [username, setUsername] = useState('');
@@ -34,7 +37,7 @@ export default function CompleteProfilePage() {
         try {
             await createProfile(normalizeUsername(username));
 
-            toast.success('¡Perfil completado! Bienvenido a Fantasya.');
+            toast.success('Perfil creado. Bienvenido a Fantasya');
             if (requiresEmailVerification(user)) {
                 try {
                     await sendEmailVerification(user);
@@ -64,27 +67,41 @@ export default function CompleteProfilePage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-white rounded-lg p-8 shadow-lg">
-                <h2 className="text-2xl font-bold text-gray-800 text-center mb-2">¡Un último paso!</h2>
-                <p className="text-center text-gray-600 mb-6">Elige tu nombre de usuario único para toda la aplicación.</p>
-                <form onSubmit={handleProfileComplete}>
-                    <div className="mb-4">
-                        <label className="block text-gray-700 text-sm font-bold mb-2">Nombre de usuario</label>
-                        <input 
-                            type="text" 
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                            className="input" 
-                            placeholder="ej: pepe_123"
-                        />
-                         <p className="text-xs text-gray-500 mt-2">De 3 a 16 caracteres. Solo minúsculas, números, '_' y '.'.</p>
-                    </div>
-                    {error && <p className="text-red-500 text-sm mb-4 text-center">{error}</p>}
-                    <button type="submit" disabled={loading} className="w-full btn-primary disabled:opacity-50">
-                        {loading ? 'Guardando...' : 'Finalizar Registro'}
-                    </button>
-                </form>
+        <div className="min-h-[100dvh] bg-canvas grid place-items-center px-4 py-10">
+            <div className="w-full max-w-sm">
+                <Logo className="mb-8" to="/" />
+                <div className="card p-6">
+                    <p className="eyebrow">Último paso</p>
+                    <h1 className="heading text-3xl mt-1">Elige tu nombre</h1>
+                    <p className="text-sm text-muted mt-1">Es como te verán el resto de mánagers. No se puede cambiar después.</p>
+                    <form onSubmit={handleProfileComplete} className="mt-5 space-y-4" noValidate>
+                        <div>
+                            <label className="label" htmlFor="complete-username">Nombre de usuario</label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle">@</span>
+                                <input
+                                    id="complete-username"
+                                    type="text"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                                    className="input !pl-8"
+                                    placeholder="pepe_123"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    aria-invalid={Boolean(error)}
+                                    aria-describedby="complete-username-help"
+                                    autoFocus
+                                />
+                            </div>
+                            <p id="complete-username-help" className="text-xs text-muted mt-1.5">De 3 a 16 caracteres: minúsculas, números, «_» y «.».</p>
+                        </div>
+                        {error && <p className="text-sm text-down" role="alert">{error}</p>}
+                        <button type="submit" disabled={loading} className="btn-primary w-full">
+                            {loading ? 'Guardando...' : 'Empezar'}
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     );

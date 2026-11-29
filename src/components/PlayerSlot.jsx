@@ -1,69 +1,110 @@
 import React from 'react';
-import { Plus, CheckCircle2, XCircle, MinusCircle, HelpCircle } from 'lucide-react';
-import { getPlayerScoreTextColor } from '../utils/helpers';
+import { Plus } from './icons';
+import { pointsClass, positionCode } from '../utils/players';
 
+// Anillo del color de la posición (clases literales para que Tailwind las conserve).
+const RING_BY_POSITION = {
+    POR: 'ring-pos-por',
+    DEF: 'ring-pos-def',
+    MED: 'ring-pos-med',
+    DEL: 'ring-pos-del',
+    ENT: 'ring-white/70',
+};
+
+const STATUS = {
+    playing: { label: 'Jugó', className: 'bg-[#34D399]' },
+    did_not_play: { label: 'No jugó', className: 'bg-[#FF6B6B]' },
+    not_called_up: { label: 'No convocado', className: 'bg-[#F7B937]' },
+    por_definir: { label: 'Por definir', className: 'bg-[#9AA3BF]' },
+};
+
+function initials(name = '') {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '?';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
+/**
+ * Ficha de un jugador en el campo o en el banquillo.
+ * Mantiene la API anterior: onClick abre el editor, onSetCaptain marca capitán,
+ * onToggleActive (banquillo) activa o no su puntuación.
+ */
 export default function PlayerSlot({ player, position, onClick, onSetCaptain, isCaptain, isEditable, onToggleActive, isInline = false, isCoach = false }) {
-    const hasPlayer = player && player.name;
+    const hasPlayer = Boolean(player && player.name);
+    const code = isCoach ? 'ENT' : positionCode(player?.positionAtTheTime);
+    const ring = RING_BY_POSITION[code] || 'ring-white/70';
+    const status = hasPlayer ? STATUS[player.status] : null;
+    const points = player?.points ?? null;
+    const shownPoints = isCaptain && typeof points === 'number' ? points * 2 : points;
 
-    const handleActionClick = (e, action) => {
-        e.stopPropagation();
-        if (isEditable && action) {
-            action();
-        }
+    const act = (event, action) => {
+        event.stopPropagation();
+        if (isEditable && action) action();
     };
-    
-    let statusIcon = null;
-    let borderColor = 'border-transparent';
 
-    if (hasPlayer) {
-        if (isCaptain) borderColor = 'border-yellow-500';
-        else if (player.active || player.status === 'playing') borderColor = 'border-emerald-500';
-        else if (player.status === 'did_not_play') borderColor = 'border-red-500';
-        else if (player.status === 'not_called_up') borderColor = 'border-yellow-500';
-        else if (player.status === 'por_definir') borderColor = 'border-gray-400';
-        
-        const getStatusIcon = (status) => {
-            switch (status) {
-                case 'playing': return <div title="Jugando" className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center"><CheckCircle2 size={16}/></div>;
-                case 'did_not_play': return <div title="No jugó" className="w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center"><XCircle size={16}/></div>;
-                case 'not_called_up': return <div title="No convocado" className="w-6 h-6 rounded-full bg-yellow-500 text-white flex items-center justify-center"><MinusCircle size={16}/></div>;
-                case 'por_definir': return <div title="Por definir" className="w-6 h-6 rounded-full bg-gray-400 text-white flex items-center justify-center"><HelpCircle size={16}/></div>;
-                default: return null;
-            }
-        };
-        
-        if (player.status) {
-            const iconPosition = onToggleActive ? 'absolute -top-2 -right-2' : 'absolute -bottom-2 -right-2';
-            statusIcon = <div className={iconPosition}>{getStatusIcon(player.status)}</div>;
-        }
-    }
+    const label = hasPlayer
+        ? `${player.name}${player.teamAtTheTime ? `, ${player.teamAtTheTime}` : ''}${typeof points === 'number' ? `, ${points} puntos` : ''}${isCaptain ? ', capitán' : ''}`
+        : 'Hueco vacío';
 
     return (
-        <div className={`w-14 h-14 md:w-16 md:h-16 ${!isInline ? 'absolute' : 'relative'}`} style={position} onClick={onClick}>
-            <div className={`relative w-full h-full rounded-full flex items-center justify-center text-center cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 ${hasPlayer ? `bg-white/90 border-2 ${borderColor}` : 'bg-white/30 border-2 border-dashed border-white/60'}`}>
-                {hasPlayer && onSetCaptain && (
-                    <button type="button" onClick={(e) => handleActionClick(e, onSetCaptain)} title="Hacer Capitán" className={`absolute -bottom-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center transition-all ${isCaptain ? 'bg-yellow-500 text-white shadow-lg' : 'bg-gray-300 text-gray-600'} ${isEditable ? 'hover:bg-yellow-400' : 'cursor-default'}`}>
-                        <span className="font-bold text-sm">C</span>
-                    </button>
-                )}
-                
-                {statusIcon}
-                
-                {hasPlayer && typeof onToggleActive === 'function' && !isCoach && (
-                        <button type="button" onClick={(e) => handleActionClick(e, onToggleActive)} title={player.active ? "Puntuación Activada" : "Puntuación Desactivada"} className={`absolute -bottom-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center transition-all ${player.active ? 'bg-emerald-500 text-white shadow-lg' : 'bg-gray-300 text-gray-600'} ${isEditable ? 'hover:bg-emerald-400' : 'cursor-default'}`}>
-                            <span className="font-bold text-sm">T</span>
-                        </button>
-                )}
+        <div
+            className={`${isInline ? 'relative' : 'absolute'} w-14 h-14 md:w-16 md:h-16`}
+            style={position}
+        >
+            <button
+                type="button"
+                onClick={onClick}
+                disabled={!isEditable && !hasPlayer}
+                aria-label={isEditable ? `${label}. Editar` : label}
+                className={`relative w-full h-full rounded-full grid place-items-center transition-transform ${isEditable ? 'hover:scale-105' : 'cursor-default'} ${hasPlayer ? `bg-[#F2F4FA] text-[#0B1022] ring-[3px] ${ring} shadow-md` : 'border-2 border-dashed border-white/60 bg-white/10 text-white/80'}`}
+            >
+                {hasPlayer
+                    ? (player.photoUrl
+                        ? <img src={player.photoUrl} alt="" loading="lazy" className="w-full h-full rounded-full object-cover object-top" />
+                        : <span className="font-extrabold text-sm md:text-base">{initials(player.name)}</span>)
+                    : <Plus size={22} />}
+            </button>
 
-                {hasPlayer ? (
-                    <div className="flex flex-col items-center justify-center w-full px-1">
-                        <p className="text-[10px] md:text-xs font-bold text-gray-800 whitespace-nowrap overflow-hidden text-ellipsis w-full">{player.name}</p>
-                        <p className="text-[9px] md:text-[10px] text-gray-500 whitespace-nowrap">{player.teamAtTheTime}</p>
-                        {/* --- CAMBIO REALIZADO AQUÍ: SE ELIMINA " pts" --- */}
-                        <p className={`text-sm md:text-base font-bold ${getPlayerScoreTextColor(player.points)}`}>{player.points ?? 0}</p>
-                    </div>
-                ) : (<Plus size={24} className="text-white/80" />)}
-            </div>
+            {hasPlayer && onSetCaptain && (
+                <button
+                    type="button"
+                    onClick={(e) => act(e, onSetCaptain)}
+                    aria-label={isCaptain ? 'Quitar capitán' : 'Hacer capitán'}
+                    title={isCaptain ? 'Capitán (puntúa doble)' : 'Hacer capitán'}
+                    className={`absolute -top-1.5 -right-2 min-w-[1.4rem] h-[1.4rem] px-1 rounded-full text-[11px] font-extrabold grid place-items-center shadow ${isCaptain ? 'bg-[#F7B937] text-[#241700]' : 'bg-[#202A45] text-white/70'} ${isEditable ? '' : 'pointer-events-none'}`}
+                >
+                    C
+                </button>
+            )}
+
+            {status && (
+                <span title={status.label} aria-hidden="true" className={`absolute -top-1 -left-1 w-3.5 h-3.5 rounded-full ring-2 ring-[#0E3B2A] ${status.className}`} />
+            )}
+
+            {hasPlayer && typeof onToggleActive === 'function' && !isCoach && (
+                <button
+                    type="button"
+                    onClick={(e) => act(e, onToggleActive)}
+                    aria-pressed={Boolean(player.active)}
+                    aria-label={player.active ? 'Puntuación del suplente activada' : 'Puntuación del suplente desactivada'}
+                    title={player.active ? 'Suplente que puntúa' : 'Suplente que no puntúa'}
+                    className={`absolute -bottom-1.5 -left-2 w-[1.4rem] h-[1.4rem] rounded-full text-[11px] font-extrabold grid place-items-center shadow ${player.active ? 'bg-[#34D399] text-[#032417]' : 'bg-[#202A45] text-white/70'} ${isEditable ? '' : 'pointer-events-none'}`}
+                >
+                    T
+                </button>
+            )}
+
+            {hasPlayer && (
+                <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 flex flex-col items-center gap-0.5 pointer-events-none">
+                    <span className="max-w-[6.5rem] truncate rounded-md bg-[rgba(9,13,24,0.85)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                        {player.name}
+                    </span>
+                    {typeof shownPoints === 'number' && (
+                        <span className={`${pointsClass(points)} !h-5 !min-w-[1.75rem] !text-[13px]`}>{shownPoints}</span>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

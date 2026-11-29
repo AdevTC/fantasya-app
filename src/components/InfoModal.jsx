@@ -1,83 +1,41 @@
 import React from 'react';
-import { X, Shield, Users, Trophy, BarChart2, Repeat, Rss, User, Award, UserCog } from 'lucide-react';
+import Modal from './Modal';
+import { Info, Trophy, Users, Repeat, BarChart2, Flame, Rss, Award, UserCog } from './icons';
 
-const Feature = ({ icon, title, description }) => (
-    <div className="flex items-start gap-4">
-        <div className="flex-shrink-0 text-emerald-500 mt-1">{icon}</div>
-        <div>
-            <h4 className="font-bold text-gray-800 dark:text-gray-200">{title}</h4>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{description}</p>
-        </div>
-    </div>
-);
+const ITEMS = [
+    { icon: Trophy, title: 'Ligas y temporadas', text: 'Crea una liga privada, invita con el código y empieza una temporada nueva cada año sin perder el historial.' },
+    { icon: Users, title: 'Mi equipo', text: 'Apunta tu once de cada jornada, el capitán (puntúa doble) y tus finanzas.' },
+    { icon: Repeat, title: 'Mercado', text: 'Registra compras, ventas y cláusulas. Con eso salen los balances y quién gasta más.' },
+    { icon: BarChart2, title: 'Estadísticas', text: 'Evolución de puntos y posiciones, cara a cara, regularidad, capitanes y más.' },
+    { icon: Flame, title: 'Porras y retos', text: 'Predice el podio de cada jornada y compite en los retos que proponga el admin.' },
+    { icon: Award, title: 'Palmarés', text: 'Al cerrar la temporada se reparten trofeos: campeón, pichichi, rey del mercado…' },
+    { icon: Rss, title: 'Feed y chats', text: 'Publica, comenta y habla en privado con el resto de la liga.' },
+    { icon: UserCog, title: 'Administración', text: 'El admin mete los puntos de cada jornada, gestiona miembros y ajusta la liga.' },
+];
 
 export default function InfoModal({ isOpen, onClose }) {
-    if (!isOpen) return null;
-
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 w-full max-w-2xl shadow-lg max-h-[90vh] overflow-y-auto">
-                <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-200">Bienvenido a Fantasya</h3>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                        <X size={24} />
-                    </button>
-                </div>
-                
-                <div className="space-y-6">
-                    <Feature 
-                        icon={<Shield size={24} />}
-                        title="Gestión de Ligas y Temporadas"
-                        description="Crea tus propias ligas privadas e invita a tus amigos. Cada liga puede tener múltiples temporadas, guardando un historial completo de campeones y estadísticas en el Salón de la Fama."
-                    />
-                    <Feature 
-                        icon={<Users size={24} />}
-                        title="Tu Equipo, Tus Reglas"
-                        description="Gestiona tu plantilla y presupuesto en la pestaña 'Mi Equipo'. Define tu alineación y formación para cada jornada y elige a tu capitán para duplicar sus puntos. Los administradores pueden ver y editar las plantillas de otros."
-                    />
-                    <Feature 
-                        icon={<Trophy size={24} />}
-                        title="Clasificación y Jornadas"
-                        description="Sigue la clasificación general en tiempo real, que se actualiza automáticamente después de cada jornada. Consulta los resultados detallados de cada jornada, incluyendo el MVP y las puntuaciones de todos los participantes."
-                    />
-                    <Feature 
-                        icon={<Repeat size={24} />}
-                        title="Mercado de Fichajes Dinámico"
-                        description="Registra todos los movimientos del mercado: pujas, cláusulas y acuerdos. El historial de fichajes es completo y se utiliza para generar estadísticas detalladas sobre gastos, ingresos y balances de cada equipo."
-                    />
-                    <Feature 
-                        icon={<BarChart2 size={24} />}
-                        title="Estadísticas Avanzadas"
-                        description="Sumérgete en un completo análisis estadístico. Compara tu rendimiento con el de tus rivales, visualiza la evolución de puntos y posiciones a lo largo de la temporada y descubre quién es el más regular o el rey del mercado."
-                    />
-                    <Feature 
-                        icon={<Rss size={24} />}
-                        title="Feed Social de la Comunidad"
-                        description="Comparte tus victorias, lamenta tus derrotas y comenta las jugadas en el feed social. Puedes crear publicaciones con texto e imágenes, usar #hashtags para organizar el contenido y guardar los posts que más te gusten."
-                    />
-                     <Feature 
-                        icon={<User size={24} />}
-                        title="Perfiles de Mánager"
-                        description="Cada usuario tiene un perfil público donde se muestra su palmarés, estadísticas de carrera (como temporadas jugadas o media de puntos) y los trofeos más importantes que ha ganado."
-                    />
-                    <Feature 
-                        icon={<Award size={24} />}
-                        title="Logros y Salón de la Fama"
-                        description="Gana trofeos al final de cada temporada (Campeón, Pichichi, Rey del Mercado...) que se mostrarán en tu perfil y en el Salón de la Fama de la liga. Además, desbloquea logros de carrera por tu trayectoria a largo plazo."
-                    />
-                    <Feature 
-                        icon={<UserCog size={24} />}
-                        title="Herramientas de Administración"
-                        description="Los administradores de la liga tienen un panel para gestionar las puntuaciones de cada jornada, los miembros de la temporada y la configuración de la liga, asegurando un control total sobre la competición."
-                    />
-                </div>
-
-                 <div className="flex justify-end mt-8 pt-4 border-t dark:border-gray-700">
-                    <button onClick={onClose} className="btn-primary">
-                        Entendido
-                    </button>
-                </div>
-            </div>
-        </div>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Cómo funciona"
+            icon={<Info size={20} />}
+            size="2xl"
+            footer={<button type="button" onClick={onClose} className="btn-primary">Entendido</button>}
+        >
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                {ITEMS.map(({ icon, title, text }) => (
+                    <li key={title} className="flex gap-3">
+                        <span className="grid place-items-center w-9 h-9 rounded-lg bg-surface-2 text-brand-text flex-none">
+                            {React.createElement(icon, { size: 20 })}
+                        </span>
+                        <div>
+                            <h3 className="font-bold text-fg">{title}</h3>
+                            <p className="text-sm text-muted mt-0.5">{text}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </Modal>
     );
 }

@@ -1,68 +1,72 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import { db, storage } from '../config/firebase';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, Home, Camera, Trash2 } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { db, storage } from '../config/firebase';
+import Avatar from '../components/Avatar';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { Save, Camera, Trash2, ArrowLeft } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+const BIO_MAX = 150;
 
 export default function EditProfilePage() {
+    usePageTitle('Editar perfil');
     const { user, profile } = useAuth();
     const navigate = useNavigate();
     const [bio, setBio] = useState('');
-    const [profileImage, setProfileImage] = useState(null);
-    const [previewImage, setPreviewImage] = useState(null);
+    const [pendingImage, setPendingImage] = useState(null);
+    const [pendingPreview, setPendingPreview] = useState(null);
     const [loading, setLoading] = useState(false);
+    const initialised = useRef(false);
 
+    // Rellena el formulario una sola vez: si el perfil cambia mientras escribes, no se pisa.
     useEffect(() => {
-        if (profile) {
+        if (profile && !initialised.current) {
+            initialised.current = true;
             setBio(profile.bio || '');
-            setPreviewImage(profile.photoURL || null);
         }
     }, [profile]);
 
+    useEffect(() => () => { if (pendingPreview) URL.revokeObjectURL(pendingPreview); }, [pendingPreview]);
+
+    if (!profile) return <LoadingSpinner text="Cargando perfil..." />;
+
+    const shownPhoto = pendingPreview || profile.photoURL || null;
+
     const handleImageChange = (e) => {
-        if (e.target.files[0]) {
-            setProfileImage(e.target.files[0]);
-            setPreviewImage(URL.createObjectURL(e.target.files[0]));
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            toast.error('Elige una imagen.');
+            return;
         }
+        setPendingImage(file);
+        setPendingPreview(URL.createObjectURL(file));
     };
 
-    // --- NUEVA FUNCIÓN PARA ELIMINAR LA FOTO ---
     const handleRemoveImage = async () => {
-        if (!window.confirm("¿Estás seguro de que quieres eliminar tu foto de perfil?")) return;
-        
+        // Si la foto aún no se ha subido, basta con descartarla.
+        if (pendingImage) {
+            setPendingImage(null);
+            setPendingPreview(null);
+            return;
+        }
+        if (!window.confirm('¿Quitar tu foto de perfil?')) return;
         setLoading(true);
-        const loadingToast = toast.loading('Eliminando foto...');
+        const loadingToast = toast.loading('Quitando foto...');
         try {
-            const userRef = doc(db, 'users', user.uid);
-            
-            // Eliminar la foto de Firebase Storage
-            const imageRef = ref(storage, `profile-pictures/${user.uid}`);
-            await deleteObject(imageRef);
-
-            // Actualizar el perfil en Firestore para quitar la URL
-            await updateDoc(userRef, {
-                photoURL: null
+            await deleteObject(ref(storage, `profile-pictures/${user.uid}`)).catch((error) => {
+                if (error.code !== 'storage/object-not-found') throw error;
             });
-
-            setProfileImage(null);
-            setPreviewImage(null);
-            toast.success('Foto de perfil eliminada', { id: loadingToast });
-
+            await updateDoc(doc(db, 'users', user.uid), { photoURL: null });
+            toast.success('Foto quitada', { id: loadingToast });
         } catch (error) {
-            // Manejar el caso en que el archivo no exista en Storage pero sí en el perfil
-            if (error.code === 'storage/object-not-found') {
-                const userRef = doc(db, 'users', user.uid);
-                await updateDoc(userRef, { photoURL: null });
-                setProfileImage(null);
-                setPreviewImage(null);
-                toast.success('Foto de perfil eliminada', { id: loadingToast });
-            } else {
-                console.error("Error al eliminar la foto:", error);
-                toast.error('No se pudo eliminar la foto.', { id: loadingToast });
-            }
+            console.error('Error al quitar la foto:', error);
+            toast.error('No se pudo quitar la foto.', { id: loadingToast });
         } finally {
             setLoading(false);
         }
@@ -70,94 +74,78 @@ export default function EditProfilePage() {
 
     const handleProfileUpdate = async (e) => {
         e.preventDefault();
-        if (bio.length > 150) {
-            toast.error('La biografía no puede tener más de 150 caracteres.');
+        if (bio.length > BIO_MAX) {
+            toast.error(`La biografía admite ${BIO_MAX} caracteres como máximo.`);
             return;
         }
         setLoading(true);
-        const loadingToast = toast.loading('Actualizando perfil...');
-
+        const loadingToast = toast.loading('Guardando...');
         try {
-            const userRef = doc(db, 'users', user.uid);
             let photoURL = profile.photoURL || null;
-
-            if (profileImage) {
+            if (pendingImage) {
                 const imageRef = ref(storage, `profile-pictures/${user.uid}`);
-                await uploadBytes(imageRef, profileImage);
+                await uploadBytes(imageRef, pendingImage);
                 photoURL = await getDownloadURL(imageRef);
             }
-
-            await updateDoc(userRef, {
-                bio: bio,
-                photoURL: photoURL
-            });
-
-            toast.success('¡Perfil actualizado!', { id: loadingToast });
+            await updateDoc(doc(db, 'users', user.uid), { bio: bio.trim(), photoURL });
+            toast.success('Perfil guardado', { id: loadingToast });
             navigate(`/profile/${profile.username}`);
         } catch (error) {
-            console.error("Error al actualizar el perfil:", error);
-            toast.error('No se pudo actualizar el perfil.', { id: loadingToast });
+            console.error('Error al guardar el perfil:', error);
+            toast.error('No se pudo guardar el perfil.', { id: loadingToast });
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-             <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200">Editar Perfil</h1>
-                {profile?.username && (
-                    <Link to={`/profile/${profile.username}`} className="text-deep-blue dark:text-blue-400 hover:underline font-semibold">Volver al Perfil</Link>
-                )}
+        <div className="max-w-xl mx-auto px-4 py-6 md:py-8 space-y-5">
+            <div className="flex items-center gap-2">
+                <Link to={`/profile/${profile.username}`} className="icon-btn -ml-2" aria-label="Volver al perfil"><ArrowLeft size={22} /></Link>
+                <h1 className="heading text-3xl md:text-4xl">Editar perfil</h1>
             </div>
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-8">
-                <form onSubmit={handleProfileUpdate}>
-                    <div className="flex flex-col items-center mb-4">
+
+            <form onSubmit={handleProfileUpdate} className="card p-5 sm:p-6 space-y-6">
+                <fieldset disabled={loading} className="space-y-6 min-w-0 border-0 p-0 m-0">
+                    <div className="flex items-center gap-4">
                         <div className="relative">
-                             <img 
-                                src={previewImage || `https://ui-avatars.com/api/?name=${profile?.username}&background=random`} 
-                                alt="Foto de perfil"
-                                className="w-32 h-32 rounded-full object-cover border-4 border-emerald-500"
-                            />
-                            <label htmlFor="profileImageInput" className="absolute -bottom-2 -right-2 bg-emerald-500 hover:bg-emerald-600 p-2 rounded-full cursor-pointer transition-colors">
-                                <Camera size={20} className="text-white"/>
+                            <Avatar src={shownPhoto} name={profile.username} size="xl" />
+                            <label htmlFor="profileImageInput" className="absolute -bottom-1 -right-1 grid place-items-center w-9 h-9 rounded-full bg-brand text-white cursor-pointer border-2 border-surface hover:bg-brand-700" title="Cambiar foto">
+                                <Camera size={18} />
+                                <span className="sr-only">Cambiar foto</span>
                             </label>
-                            <input 
-                                id="profileImageInput"
-                                type="file" 
-                                accept="image/*"
-                                onChange={handleImageChange}
-                                className="hidden"
-                            />
+                            <input id="profileImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageChange} className="sr-only" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="heading text-2xl truncate">{profile.username}</p>
+                            <p className="text-sm text-muted">El nombre de usuario no se puede cambiar.</p>
+                            {shownPhoto && (
+                                <button type="button" onClick={handleRemoveImage} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-down hover:underline">
+                                    <Trash2 size={14} /> {pendingImage ? 'Descartar foto nueva' : 'Quitar foto'}
+                                </button>
+                            )}
                         </div>
                     </div>
-                    
-                    {/* --- NUEVO BOTÓN DE ELIMINAR FOTO --- */}
-                    {previewImage && (
-                        <div className="text-center mb-8">
-                             <button type="button" onClick={handleRemoveImage} disabled={loading} className="text-sm text-red-500 hover:underline flex items-center gap-1 mx-auto">
-                                <Trash2 size={14}/> Eliminar foto actual
-                            </button>
-                        </div>
-                    )}
 
-
-                    <div className="mb-6">
-                        <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Biografía</label>
+                    <div>
+                        <label className="label" htmlFor="profile-bio">Biografía</label>
                         <textarea
+                            id="profile-bio"
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
-                            className="input h-32 dark:bg-gray-700 dark:border-gray-600"
-                            placeholder="Cuéntale al mundo un poco sobre ti..."
-                            maxLength="150"
+                            className="input h-28 resize-none"
+                            placeholder="Tu equipo, tu jugador fetiche, tu peor fichaje…"
+                            maxLength={BIO_MAX}
                         />
-                        <p className="text-right text-xs text-gray-500 mt-1">{bio.length}/150</p>
+                        <p className="text-right text-xs text-muted mt-1 num">{bio.length}/{BIO_MAX}</p>
                     </div>
-                    <button type="submit" disabled={loading} className="w-full btn-primary flex items-center justify-center gap-2">
-                        <Save size={18} /> {loading ? 'Guardando...' : 'Guardar Cambios'}
-                    </button>
-                </form>
-            </div>
+
+                    <div className="flex justify-end gap-2">
+                        <Link to={`/profile/${profile.username}`} className="btn-secondary">Cancelar</Link>
+                        <button type="submit" className="btn-primary"><Save size={18} /> {loading ? 'Guardando...' : 'Guardar'}</button>
+                    </div>
+                </fieldset>
+            </form>
         </div>
     );
 }

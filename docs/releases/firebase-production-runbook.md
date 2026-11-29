@@ -8,7 +8,7 @@ el momento de ejecutarlo.
 Producción está fijada a:
 
 - repositorio `https://github.com/AdevTC/fantasya-app.git`;
-- Firebase `tictaktools` con `jordisumba@gmail.com`;
+- Firebase `tictaktools` con `adriantomascv@gmail.com`;
 - región `us-central1` y runtime `nodejs22` para todas las Functions;
 - despliegue web mediante la integración Git de Vercel del repositorio.
 
@@ -120,7 +120,19 @@ npm run production:functions:inventory -- league
 
 npm run deploy:prod:pr:functions:content-v2
 npm run production:functions:inventory -- content-v2
+
+npm run deploy:prod:pr:functions:fantasy-catalog
+npm run production:functions:inventory -- fantasy-catalog
 ```
+
+El cuarto grupo, `functions-fantasy-catalog`, añade el catálogo de jugadores
+desde la API pública de LaLiga Fantasy: `syncFantasyCatalogV2`,
+`getFantasyCatalogStatusV2`, `rebuildPlayersCatalogV2` y la tarea programada
+`syncFantasyCatalogDaily` (06:00, Europe/Madrid). No usa secretos ni claves.
+Antes de este grupo, Cloud Scheduler debe estar habilitado en el proyecto; si el
+CLI pide activar una API, detenerse y pedir aprobación al owner. La tarea diaria
+no escribe nada hasta que un superadmin complete la primera ejecución manual
+(fase 9).
 
 Los grupos sólo añaden Functions; no sustituyen ni eliminan las siete del
 inventario inicial. `onSeasonJoin` ya existe en producción y permanece intacta.
@@ -128,7 +140,7 @@ Tras cada grupo revisar logs, los umbrales anteriores y el inventario completo.
 
 ## Fase 2: merge sólo tras los tres inventarios
 
-No mergear hasta que `core-v2`, `league` y `content-v2` hayan terminado con
+No mergear hasta que `core-v2`, `league`, `content-v2` y `fantasy-catalog` hayan terminado con
 sus inventarios exactos, la rama siga limpia y el SHA de la PR conserve todos
 sus checks verdes. Registrar los resultados en la PR o ticket y entonces
 solicitar la aprobación específica del merge.
@@ -147,7 +159,7 @@ desde Git. Su documentación de
 distingue la colaboración gratuita en repositorios públicos de los proyectos
 Hobby privados, restringidos al owner; los forks públicos pueden requerir
 autorización. Este repositorio/PR se acepta sólo cuando el check del SHA exacto
-lo confirma. Eso no demuestra acceso de Jordi al dashboard, variables, dominio
+lo confirma. Eso no demuestra acceso al dashboard, variables, dominio
 o ajustes, que siguen siendo owner-only.
 
 ## Fase 4: smoke de producción
@@ -404,6 +416,33 @@ leer ni verificar su valor en esta release. Después de rotarla habrá que dise�
 y aprobar por separado el almacenamiento del secreto, la función de sync, sus
 cuotas, alertas y pruebas; hasta entonces producción conserva el catálogo
 Firestore en modo de sólo lectura.
+
+## Fase 9: activar el catálogo de LaLiga Fantasy
+
+Requiere el grupo `functions-fantasy-catalog` desplegado (fase 1) y las reglas
+de la fase 5, que publican `catalog/*` en modo de sólo lectura para los
+clientes. Con aprobación separada:
+
+1. En Vercel (owner), definir `VITE_ENABLE_FANTASY_CATALOG=true` para
+   producción y esperar al deployment de ese cambio. Sin esa variable el panel
+   del superadmin muestra que el catálogo aún no está activado.
+2. Un superadmin abre Jugadores › Gestión › Sincronizar con LaLiga Fantasy y
+   pulsa «Sincronizar ahora». Comprobar el resultado (jugadores nuevos,
+   actualizados y unidos a manuales) y los logs de `syncFantasyCatalogV2`.
+3. Verificar como usuario normal que el catálogo carga con fotos y que la red
+   muestra lecturas de `catalog/players*` en lugar de toda la colección
+   `players`.
+4. Desde ese momento `syncFantasyCatalogDaily` mantiene el catálogo al día.
+   Revisar al día siguiente sus logs y el documento `config/fantasyCatalogSync`.
+
+La API de LaLiga Fantasy no es oficial y puede cambiar sin aviso. Si responde
+con una lista incompleta, la ejecución falla sin tocar el catálogo y lo deja
+registrado en `config/fantasyCatalogSync`. Las fotos y escudos se enlazan desde
+los servidores de LaLiga; su uso es apto para una liga privada entre amigos.
+
+Rollback: quitar la variable de Vercel oculta el panel; la app sigue leyendo el
+catálogo publicado. Retirar las funciones del grupo requiere una release
+separada y aprobada, como cualquier retirada del backend.
 
 ## Registro mínimo de la release
 

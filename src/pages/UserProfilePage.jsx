@@ -1,463 +1,459 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, orderBy, doc, updateDoc, runTransaction, arrayUnion, arrayRemove, onSnapshot } from 'firebase/firestore';
+import toast from 'react-hot-toast';
 import { db } from '../config/firebase';
-import { Mail, Trophy, Star, Edit, Pin, BarChart2, Calendar, Award as PodiumIcon, UserPlus, UserCheck, MessageSquare, Shield, HelpCircle, Flame } from 'lucide-react';
+import { Trophy, Star, Edit, Pin, BarChart2, Medal, Calendar, UserPlus, UserCheck, MessageSquare, HelpCircle, Flame, User, ChevronRight } from '../components/icons';
 import LoadingSpinner from '../components/LoadingSpinner';
 import TrophyComponent from '../components/Trophy';
 import FeatBadge from '../components/FeatBadge';
-import toast from 'react-hot-toast';
+import Avatar from '../components/Avatar';
+import EmptyState from '../components/EmptyState';
 import { useAuth } from '../hooks/useAuth';
 import TrophyDetailModal from '../components/TrophyDetailModal';
 import FeatDetailModal from '../components/FeatDetailModal';
 import XPGuideModal from '../components/XPGuideModal';
 import FollowListModal from '../components/FollowListModal';
 import { createOrGetChat } from '../services/admin-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
-const CareerStatCard = ({ icon, value, label }) => (
-    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg text-center">
-        <div className="text-emerald-500 mx-auto w-fit">{icon}</div>
-        <p className="text-2xl font-bold text-gray-800 dark:text-gray-200 mt-1">{value}</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-    </div>
-);
+const MAX_PINNED = 3;
+const pinKey = (trophy) => [trophy.trophyId, trophy.leagueName || '', trophy.seasonName || ''].join('_');
 
-const SeasonSummaryCard = ({ season }) => {
+/** Posición con empates (dos con los mismos puntos comparten puesto). */
+function rankOf(entries, userId) {
+    const sorted = [...entries].sort((a, b) => b.points - a.points);
+    let rank = 0;
+    for (let i = 0; i < sorted.length; i += 1) {
+        if (i === 0 || sorted[i].points !== sorted[i - 1].points) rank = i + 1;
+        if (sorted[i].uid === userId) return rank;
+    }
+    return null;
+}
+
+/** Temporadas del usuario y su carrera, leyendo ligas y jornadas en paralelo. */
+async function loadCareer(userId) {
+    const leaguesSnapshot = await getDocs(collection(db, 'leagues'));
+    const perLeague = await Promise.all(leaguesSnapshot.docs.map(async (leagueDoc) => {
+        const seasonsSnapshot = await getDocs(query(collection(db, 'leagues', leagueDoc.id, 'seasons'), where(`members.${userId}`, '!=', null)));
+        return Promise.all(seasonsSnapshot.docs.map(async (seasonDoc) => {
+            const season = seasonDoc.data();
+            const rounds = await getDocs(collection(seasonDoc.ref, 'rounds'));
+            return { leagueDoc, seasonDoc, season, rounds };
+        }));
+    }));
+
+    const seasons = [];
+    let roundWins = 0;
+    let roundPodiums = 0;
+    let roundsPlayed = 0;
+    let pointsSum = 0;
+
+    perLeague.flat().forEach(({ leagueDoc, seasonDoc, season, rounds }) => {
+        const members = season.members || {};
+        const member = members[userId] || {};
+        const standings = Object.entries(members).map(([uid, m]) => ({ uid, points: m.totalPoints || 0 }));
+        seasons.push({
+            leagueId: leagueDoc.id,
+            seasonId: seasonDoc.id,
+            leagueName: leagueDoc.data().name,
+            seasonName: season.name,
+            teamName: member.teamName,
+            rank: rankOf(standings, userId),
+            totalPoints: member.totalPoints || 0,
+            memberCount: Object.keys(members).length,
+            finished: season.status === 'Finalizada',
+        });
+
+        rounds.forEach((roundDoc) => {
+            const scores = roundDoc.data().scores || {};
+            if (typeof scores[userId] !== 'number') return;
+            roundsPlayed += 1;
+            pointsSum += scores[userId];
+            const numeric = Object.entries(scores)
+                .filter(([, points]) => typeof points === 'number')
+                .map(([uid, points]) => ({ uid, points }));
+            const rank = rankOf(numeric, userId);
+            if (rank === 1) roundWins += 1;
+            if (rank && rank <= 3) roundPodiums += 1;
+        });
+    });
+
+    // Primero las que siguen en juego, después las acabadas.
+    seasons.sort((a, b) => Number(a.finished) - Number(b.finished) || a.leagueName.localeCompare(b.leagueName));
+
+    return {
+        seasons,
+        stats: {
+            seasonsPlayed: seasons.length,
+            roundsPlayed,
+            roundWins,
+            roundPodiums,
+            averagePoints: roundsPlayed > 0 ? (pointsSum / roundsPlayed).toFixed(1) : '—',
+        },
+    };
+}
+
+function StatTile({ icon, value, label }) {
     return (
-        <Link to={`/league/${season.leagueId}?season=${season.seasonId}`} className="block bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md hover:border-emerald-500 transition-all">
-            <div className="flex justify-between items-start">
-                <div>
-                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200">{season.leagueName}</h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Temporada: <span className="font-semibold text-gray-600 dark:text-gray-300">{season.seasonName}</span></p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Tu nombre de equipo: <span className="font-semibold text-vibrant-purple">{season.userTeamName}</span></p>
-                </div>
-                <span className="bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-sm font-semibold">{Object.keys(season.members).length} Participantes</span>
-            </div>
-            <div className="grid grid-cols-2 gap-4 mt-4 border-t dark:border-gray-600 pt-4">
-                <div className="flex items-center gap-2">
-                    <Trophy size={18} className="text-yellow-500" />
-                    <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Posición</p>
-                        <p className="font-bold text-gray-800 dark:text-gray-200">{season.userRank}º</p>
-                    </div>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <Star size={18} className="text-blue-500" />
-                    <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Puntos Totales</p>
-                        <p className="font-bold text-gray-800 dark:text-gray-200">{season.userTotalPoints}</p>
-                    </div>
-                </div>
-            </div>
-        </Link>
+        <div className="sub p-3 sm:p-4">
+            <span className="text-subtle">{React.createElement(icon, { size: 18 })}</span>
+            <p className="num text-2xl sm:text-3xl text-fg mt-1">{value}</p>
+            <p className="text-xs text-muted leading-tight">{label}</p>
+        </div>
     );
-};
+}
+
+function SeasonRow({ season }) {
+    const rankClass = season.rank === 1 ? 'rank-1' : season.rank === 2 ? 'rank-2' : season.rank === 3 ? 'rank-3' : '';
+    return (
+        <li>
+            <Link to={`/league/${season.leagueId}?season=${season.seasonId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 transition-colors">
+                <span className={`rank ${rankClass}`}>{season.rank ?? '–'}</span>
+                <div className="flex-1 min-w-0">
+                    <p className="font-bold text-fg truncate">{season.leagueName}</p>
+                    <p className="text-sm text-muted truncate">
+                        {season.teamName} · {season.seasonName}{season.finished ? ' · finalizada' : ''}
+                    </p>
+                </div>
+                <div className="text-right">
+                    <p className="num text-lg text-fg">{season.totalPoints}</p>
+                    <p className="text-xs text-muted">de {season.memberCount}</p>
+                </div>
+                <ChevronRight size={18} className="text-subtle flex-none" />
+            </Link>
+        </li>
+    );
+}
 
 export default function UserProfilePage() {
     const { username } = useParams();
+    usePageTitle(username ? '@' + username : 'Perfil');
     const navigate = useNavigate();
     const { user: currentUser } = useAuth();
+    const currentUid = currentUser?.uid;
     const [profile, setProfile] = useState(null);
     const [seasons, setSeasons] = useState([]);
     const [achievements, setAchievements] = useState([]);
     const [feats, setFeats] = useState([]);
     const [careerStats, setCareerStats] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [careerLoading, setCareerLoading] = useState(true);
     const [error, setError] = useState('');
-    const [isFollowing, setIsFollowing] = useState(false);
-    const [followersCount, setFollowersCount] = useState(0);
-    const [followingCount, setFollowingCount] = useState(0);
-    const [isTrophyModalOpen, setIsTrophyModalOpen] = useState(false);
+    const [followBusy, setFollowBusy] = useState(false);
     const [selectedTrophy, setSelectedTrophy] = useState(null);
-    const [isFeatModalOpen, setIsFeatModalOpen] = useState(false);
     const [selectedFeat, setSelectedFeat] = useState(null);
     const [isXPModalOpen, setIsXPModalOpen] = useState(false);
     const [followModal, setFollowModal] = useState({ isOpen: false, title: '', userIds: [] });
 
-    const getRankInSeason = useCallback((seasonData, userId) => {
-        const members = Object.entries(seasonData.members).map(([uid, data]) => ({ uid, ...data }));
-        members.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
-        let rank = 0;
-        for (let i = 0; i < members.length; i++) {
-            if (i > 0 && members[i].totalPoints === members[i - 1].totalPoints) {
-                rank = members[i-1].rank;
-            } else {
-                rank = i + 1;
-            }
-            members[i].rank = rank;
-            if(members[i].uid === userId) return rank;
-        }
-        return rank;
-    }, []);
-    
-    const handlePinTrophy = async (achievement) => {
-        if (!currentUser || currentUser.uid !== profile.id) return;
-        const userRef = doc(db, 'users', currentUser.uid);
-        let currentPinned = profile.pinnedTrophies || [];
-        const achievementIdentifier = `${achievement.trophyId}_${achievement.seasonName}`;
-        const isAlreadyPinned = currentPinned.some(p => `${p.trophyId}_${p.seasonName}` === achievementIdentifier);
-        let newPinnedTrophies;
-        if (isAlreadyPinned) {
-            newPinnedTrophies = currentPinned.filter(p => `${p.trophyId}_${p.seasonName}` !== achievementIdentifier);
-            toast.success('Logro desfijado.');
-        } else {
-            if (currentPinned.length < 3) {
-                newPinnedTrophies = [...currentPinned, achievement];
-                toast.success('¡Logro fijado en tu perfil!');
-            } else {
-                toast.error('Puedes fijar un máximo de 3 logros.');
-                return;
-            }
-        }
-        try {
-            await updateDoc(userRef, { pinnedTrophies: newPinnedTrophies });
-        } catch (error) {
-            toast.error('No se pudo actualizar el logro.');
-        }
-    };
-    
     useEffect(() => {
-        if (!username) return;
-
+        if (!username) return undefined;
+        let cancelled = false;
         let unsubscribeProfile = () => {};
         let unsubscribeFeats = () => {};
 
-        const fetchProfileData = async () => {
-            setLoading(true);
-            setError('');
+        setLoading(true);
+        setCareerLoading(true);
+        setError('');
+        setProfile(null);
+        setSeasons([]);
+        setAchievements([]);
+        setFeats([]);
+        setCareerStats(null);
+
+        (async () => {
             try {
-                const usersRef = collection(db, 'users');
-                const qUser = query(usersRef, where("username", "==", username));
-                const userSnapshot = await getDocs(qUser);
+                const userSnapshot = await getDocs(query(collection(db, 'users'), where('username', '==', username)));
+                if (cancelled) return;
+                if (userSnapshot.empty) {
+                    setError('No hay ningún usuario con ese nombre.');
+                    setLoading(false);
+                    return;
+                }
+                const userId = userSnapshot.docs[0].id;
+                setProfile({ id: userId, ...userSnapshot.docs[0].data() });
+                setLoading(false);
 
-                if (userSnapshot.empty) throw new Error('No se encontró ningún usuario con ese nombre.');
-                
-                const userDoc = userSnapshot.docs[0];
-                const userId = userDoc.id;
-                
-                unsubscribeProfile = onSnapshot(doc(db, 'users', userId), (doc) => {
-                    if (doc.exists()) {
-                        const profileData = {id: doc.id, ...doc.data()};
-                        setProfile(profileData);
-                        setFollowersCount(profileData.followers?.length || 0);
-                        setFollowingCount(profileData.following?.length || 0);
-                        if (currentUser) {
-                            setIsFollowing(profileData.followers?.includes(currentUser.uid) || false);
-                        }
-                    }
-                });
+                unsubscribeProfile = onSnapshot(doc(db, 'users', userId), (snapshot) => {
+                    if (snapshot.exists()) setProfile({ id: snapshot.id, ...snapshot.data() });
+                }, (err) => console.error('Error escuchando el perfil:', err));
 
-                const achievementsRef = collection(db, 'users', userId, 'achievements');
-                const achievementsSnapshot = await getDocs(query(achievementsRef, orderBy('seasonName', 'desc')));
-                
-                const allEarnedTrophies = [];
-                achievementsSnapshot.docs.forEach(doc => {
-                    const seasonData = doc.data();
-                    seasonData.trophies.forEach(trophy => {
-                        allEarnedTrophies.push({ ...trophy, seasonName: seasonData.seasonName, leagueName: seasonData.leagueName, });
+                unsubscribeFeats = onSnapshot(collection(db, 'users', userId, 'feats'), (snapshot) => {
+                    setFeats(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+                }, (err) => console.error('Error cargando retos:', err));
+
+                const [achievementsSnapshot, career] = await Promise.all([
+                    getDocs(query(collection(db, 'users', userId, 'achievements'), orderBy('seasonName', 'desc'))),
+                    loadCareer(userId),
+                ]);
+                if (cancelled) return;
+
+                const grouped = {};
+                achievementsSnapshot.docs.forEach((achievementDoc) => {
+                    const data = achievementDoc.data();
+                    (data.trophies || []).forEach((trophy) => {
+                        const win = { ...trophy, seasonName: data.seasonName, leagueName: data.leagueName };
+                        if (!grouped[trophy.trophyId]) grouped[trophy.trophyId] = { ...win, wins: [] };
+                        grouped[trophy.trophyId].wins.push(win);
                     });
                 });
-                
-                const groupedAchievements = {};
-                allEarnedTrophies.forEach(trophy => {
-                    if (!groupedAchievements[trophy.trophyId]) {
-                        groupedAchievements[trophy.trophyId] = { ...trophy, wins: [] };
-                    }
-                    groupedAchievements[trophy.trophyId].wins.push(trophy);
-                });
-                setAchievements(Object.values(groupedAchievements));
-
-                const featsRef = collection(db, 'users', userId, 'feats');
-                unsubscribeFeats = onSnapshot(featsRef, (featsSnapshot) => {
-                    const userFeats = featsSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
-                    setFeats(userFeats);
-                });
-
-                const leaguesRef = collection(db, 'leagues');
-                const leaguesSnapshot = await getDocs(leaguesRef);
-                const userSeasons = [];
-                let totalWins = 0, totalPodiums = 0, roundsPlayed = 0, totalPointsSum = 0;
-
-                for (const leagueDoc of leaguesSnapshot.docs) {
-                    const seasonsRef = collection(db, 'leagues', leagueDoc.id, 'seasons');
-                    const qSeasons = query(seasonsRef, where(`members.${userId}`, '!=', null));
-                    const seasonsSnapshot = await getDocs(qSeasons);
-                    
-                    for (const seasonDoc of seasonsSnapshot.docs) {
-                        const leagueData = leagueDoc.data();
-                        const seasonData = seasonDoc.data();
-                        const memberData = seasonData.members[userId];
-                        const rank = getRankInSeason(seasonData, userId);
-                        userSeasons.push({ leagueId: leagueDoc.id, seasonId: seasonDoc.id, leagueName: leagueData.name, seasonName: seasonData.name, userTeamName: memberData.teamName, userRank: rank, userTotalPoints: memberData.totalPoints || 0, members: seasonData.members });
-
-                        const roundsRef = collection(db, 'leagues', leagueDoc.id, 'seasons', seasonDoc.id, 'rounds');
-                        const roundsSnapshot = await getDocs(roundsRef);
-                        roundsSnapshot.forEach(roundDoc => {
-                            const scores = roundDoc.data().scores || {};
-                            if (scores[userId] !== undefined && typeof scores[userId] === 'number') {
-                                roundsPlayed++;
-                                totalPointsSum += scores[userId];
-
-                                const rankedRound = Object.entries(scores)
-                                    .filter(([, score]) => typeof score === 'number')
-                                    .map(([uid, points]) => ({ uid, points }))
-                                    .sort((a, b) => b.points - a.points);
-                                
-                                const playersWithRanks = [];
-                                for (let i = 0; i < rankedRound.length; i++) {
-                                    let rank;
-                                    if (i > 0 && rankedRound[i].points === rankedRound[i-1].points) { rank = playersWithRanks[i-1].rank; } else { rank = i + 1; }
-                                    playersWithRanks.push({ ...rankedRound[i], rank });
-                                }
-                                const userEntryInRound = playersWithRanks.find(p => p.uid === userId);
-                                if (userEntryInRound) {
-                                    const userRankInRound = userEntryInRound.rank;
-                                    if (userRankInRound === 1) totalWins++;
-                                    if (userRankInRound <= 3) totalPodiums++;
-                                }
-                            }
-                        });
-                    }
-                }
-                setSeasons(userSeasons);
-                setCareerStats({
-                    seasonsPlayed: userSeasons.length,
-                    totalWins, totalPodiums, roundsPlayed,
-                    averagePoints: roundsPlayed > 0 ? (totalPointsSum / roundsPlayed).toFixed(2) : 0
-                });
-
+                setAchievements(Object.values(grouped));
+                setSeasons(career.seasons);
+                setCareerStats(career.stats);
             } catch (err) {
-                console.error("Error al buscar el perfil:", err);
-                setError(err.message);
+                console.error('Error al cargar el perfil:', err);
+                if (!cancelled) setError('No se pudo cargar el perfil. Prueba de nuevo en un momento.');
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                    setCareerLoading(false);
+                }
             }
-        };
+        })();
 
-        fetchProfileData();
         return () => {
+            cancelled = true;
             unsubscribeProfile();
             unsubscribeFeats();
         };
-    }, [username, getRankInSeason, currentUser]);
-    
-    const handleFollowToggle = async () => {
-        if (!currentUser || !profile || currentUser.uid === profile.id) return;
-        
-        const currentUserRef = doc(db, 'users', currentUser.uid);
-        const targetUserRef = doc(db, 'users', profile.id);
+    }, [username]);
 
+    const isOwnProfile = Boolean(currentUid && profile && currentUid === profile.id);
+    const isFollowing = Boolean(currentUid && profile?.followers?.includes(currentUid));
+    const pinnedKeys = useMemo(() => new Set((profile?.pinnedTrophies || []).map(pinKey)), [profile?.pinnedTrophies]);
+
+    const handlePinTrophy = async (achievement) => {
+        if (!isOwnProfile) return;
+        const current = profile.pinnedTrophies || [];
+        const key = pinKey(achievement);
+        const isPinned = current.some((p) => pinKey(p) === key);
+        if (!isPinned && current.length >= MAX_PINNED) {
+            toast.error(`Solo puedes destacar ${MAX_PINNED} trofeos.`);
+            return;
+        }
+        const next = isPinned ? current.filter((p) => pinKey(p) !== key) : [...current, achievement];
+        try {
+            await updateDoc(doc(db, 'users', currentUid), { pinnedTrophies: next });
+            toast.success(isPinned ? 'Trofeo quitado de destacados' : 'Trofeo destacado');
+        } catch (err) {
+            console.error('Error al destacar el trofeo:', err);
+            toast.error('No se pudo actualizar.');
+        }
+    };
+
+    const handleFollowToggle = async () => {
+        if (!currentUid || !profile || isOwnProfile || followBusy) return;
+        const currentUserRef = doc(db, 'users', currentUid);
+        const targetUserRef = doc(db, 'users', profile.id);
+        setFollowBusy(true);
         try {
             await runTransaction(db, async (transaction) => {
                 if (isFollowing) {
                     transaction.update(currentUserRef, { following: arrayRemove(profile.id) });
-                    transaction.update(targetUserRef, { followers: arrayRemove(currentUser.uid) });
+                    transaction.update(targetUserRef, { followers: arrayRemove(currentUid) });
                 } else {
                     transaction.update(currentUserRef, { following: arrayUnion(profile.id) });
-                    transaction.update(targetUserRef, { followers: arrayUnion(currentUser.uid) });
+                    transaction.update(targetUserRef, { followers: arrayUnion(currentUid) });
                 }
             });
-        } catch (error) {
-            console.error("Error al actualizar seguimiento:", error);
-            toast.error("No se pudo completar la acción.");
+        } catch (err) {
+            console.error('Error al actualizar seguimiento:', err);
+            toast.error('No se pudo completar la acción.');
+        } finally {
+            setFollowBusy(false);
         }
     };
 
     const handleStartChat = async () => {
-        if (!currentUser || !profile || currentUser.uid === profile.id) return;
-        
-        toast.loading('Iniciando chat...');
-
+        if (!currentUid || !profile || isOwnProfile) return;
+        const loadingToast = toast.loading('Abriendo chat...');
         try {
             const result = await createOrGetChat(profile.id);
-            toast.dismiss();
-
-            const chatId = result.chatId;
-            if (chatId) {
-                navigate(`/chat/${chatId}`);
-            } else {
-                throw new Error('No se pudo obtener el ID del chat desde el servidor.');
-            }
-        } catch (error) {
-            toast.dismiss();
-            console.error("Error al llamar a la función createOrGetChat:", error);
-            const errorMessage = error.message || "No se pudo iniciar el chat en este momento.";
-            toast.error(errorMessage);
+            toast.dismiss(loadingToast);
+            if (!result?.chatId) throw new Error('No se pudo abrir el chat.');
+            navigate(`/chat/${result.chatId}`);
+        } catch (err) {
+            console.error('Error al abrir el chat:', err);
+            toast.error(err.message || 'No se pudo abrir el chat ahora mismo.', { id: loadingToast });
         }
     };
 
-    const handleTrophyInfoClick = (achievement) => {
-        setSelectedTrophy(achievement);
-        setIsTrophyModalOpen(true);
-    };
+    if (error) {
+        return (
+            <div className="max-w-3xl mx-auto px-4 py-16">
+                <EmptyState icon={User} title="Perfil no disponible" description={error} action={<Link to="/dashboard" className="btn-primary">Ir a mis ligas</Link>} />
+            </div>
+        );
+    }
+    if (loading || !profile) return <LoadingSpinner text="Cargando perfil..." />;
 
-    const handleFeatInfoClick = (feat) => {
-        setSelectedFeat(feat);
-        setIsFeatModalOpen(true);
-    };
-    
-    const openFollowersModal = () => {
-        setFollowModal({ isOpen: true, title: 'Seguidores', userIds: profile.followers || [] });
-    };
-
-    const openFollowingModal = () => {
-        setFollowModal({ isOpen: true, title: 'Siguiendo', userIds: profile.following || [] });
-    };
-
-    if (loading || !profile) return <LoadingSpinner fullScreen text="Cargando perfil..." />;
-    if (error) return <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center text-red-500">{error}</div>;
-
-    const currentLevel = Math.floor((profile.xp || 0) / 1000);
-    const xpForNextLevel = (profile.xp || 0) % 1000;
-    const xpPercentage = (xpForNextLevel / 1000) * 100;
+    const xp = profile.xp || 0;
+    const level = Math.floor(xp / 1000);
+    const xpInLevel = xp % 1000;
+    const followers = profile.followers || [];
+    const following = profile.following || [];
+    const pinned = profile.pinnedTrophies || [];
 
     return (
         <>
-            <TrophyDetailModal isOpen={isTrophyModalOpen} onClose={() => setIsTrophyModalOpen(false)} achievement={selectedTrophy} />
-            <FeatDetailModal isOpen={isFeatModalOpen} onClose={() => setIsFeatModalOpen(false)} feat={selectedFeat} />
+            <TrophyDetailModal isOpen={Boolean(selectedTrophy)} onClose={() => setSelectedTrophy(null)} achievement={selectedTrophy} />
+            <FeatDetailModal isOpen={Boolean(selectedFeat)} onClose={() => setSelectedFeat(null)} feat={selectedFeat} />
             <XPGuideModal isOpen={isXPModalOpen} onClose={() => setIsXPModalOpen(false)} />
-            <FollowListModal 
-                isOpen={followModal.isOpen} 
+            <FollowListModal
+                isOpen={followModal.isOpen}
                 onClose={() => setFollowModal({ isOpen: false, title: '', userIds: [] })}
                 title={followModal.title}
                 userIds={followModal.userIds}
             />
 
-            <div className="min-h-screen p-4 md:p-8">
-                <div className="max-w-4xl mx-auto">
-                    <div className="bento-card p-8 mb-8">
-                        <div className="flex flex-col sm:flex-row items-center gap-6">
-                            <div className="relative">
-                                <img 
-                                    src={profile.photoURL || `https://ui-avatars.com/api/?name=${profile.username}&background=random`}
-                                    alt="Foto de perfil"
-                                    className="w-24 h-24 rounded-full object-cover border-4 border-emerald-400"
-                                />
-                                <div className="absolute -bottom-2 -right-2 bg-gray-800 text-white text-xs font-bold rounded-full h-8 w-8 flex items-center justify-center border-2 border-white dark:border-gray-800" title={`Nivel ${currentLevel}`}>
-                                    {currentLevel}
-                                </div>
+            <section className="bg-surface border-b relative overflow-hidden">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 w-[26rem] h-[26rem] rounded-full border-2 border-line" />
+                <div className="relative max-w-5xl mx-auto px-4 md:px-6 py-6 md:py-8">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div className="relative w-fit">
+                            <Avatar src={profile.photoURL} name={profile.username} size="xl" />
+                            <span className="absolute -bottom-1 -right-1 pill pill-brand !px-2 border-2 border-surface" title={`Nivel ${level}`}>
+                                Nv {level}
+                            </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <h1 className="heading text-3xl md:text-5xl truncate">{profile.username}</h1>
+                            {profile.bio && <p className="mt-1 text-muted max-w-xl">{profile.bio}</p>}
+                            <div className="mt-3 flex items-center gap-1 -ml-2">
+                                <button type="button" onClick={() => setFollowModal({ isOpen: true, title: 'Seguidores', userIds: followers })} className="btn-ghost !px-2 !py-1">
+                                    <span className="num text-lg text-fg">{followers.length}</span>
+                                    <span className="text-sm text-muted">{followers.length === 1 ? 'seguidor' : 'seguidores'}</span>
+                                </button>
+                                <button type="button" onClick={() => setFollowModal({ isOpen: true, title: 'Siguiendo', userIds: following })} className="btn-ghost !px-2 !py-1">
+                                    <span className="num text-lg text-fg">{following.length}</span>
+                                    <span className="text-sm text-muted">siguiendo</span>
+                                </button>
                             </div>
-                            <div className="flex-1 text-center sm:text-left">
-                                <h1 className="text-4xl font-bold text-gray-800 dark:text-gray-200">{profile.username}</h1>
-                                {profile.bio && <p className="mt-2 text-gray-600 dark:text-gray-300">{profile.bio}</p>}
-                                <div className="flex items-center gap-6 mt-4 justify-center sm:justify-start">
-                                    <button onClick={openFollowersModal} className="text-center hover:bg-gray-100 dark:hover:bg-gray-700/50 p-2 rounded-lg">
-                                        <p className="font-bold text-lg">{followersCount}</p>
-                                        <p className="text-sm text-gray-500">Seguidores</p>
+                        </div>
+                        <div className="flex sm:flex-col gap-2 sm:w-44">
+                            {isOwnProfile ? (
+                                <Link to="/edit-profile" className="btn-secondary flex-1"><Edit size={16} /> Editar perfil</Link>
+                            ) : currentUid ? (
+                                <>
+                                    <button type="button" onClick={handleFollowToggle} disabled={followBusy} className={`flex-1 ${isFollowing ? 'btn-secondary' : 'btn-primary'}`}>
+                                        {isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
+                                        {isFollowing ? 'Siguiendo' : 'Seguir'}
                                     </button>
-                                    <button onClick={openFollowingModal} className="text-center hover:bg-gray-100 dark:hover:bg-gray-700/50 p-2 rounded-lg">
-                                        <p className="font-bold text-lg">{followingCount}</p>
-                                        <p className="text-sm text-gray-500">Siguiendo</p>
+                                    <button type="button" onClick={handleStartChat} className="btn-secondary flex-1">
+                                        <MessageSquare size={16} /> Mensaje
                                     </button>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 relative">
-                                        <div className="bg-emerald-500 h-2.5 rounded-full" style={{ width: `${xpPercentage}%` }}></div>
-                                        <button onClick={() => setIsXPModalOpen(true)} className="absolute -top-1 -right-1" title="¿Cómo gano XP?">
-                                            <HelpCircle size={16} className="text-gray-400 hover:text-emerald-500" />
-                                        </button>
-                                    </div>
-                                    <p className="text-xs text-right text-gray-500 mt-1">{xpForNextLevel} / 1000 XP para el siguiente nivel</p>
-                                </div>
-                            </div>
-                            <div className="flex flex-col items-center sm:items-end gap-2 w-full sm:w-auto">
-                                {currentUser?.uid === profile.id ? (
-                                    <Link to="/edit-profile" className="btn-secondary w-full flex items-center justify-center gap-2">
-                                        <Edit size={16}/> Editar Perfil
-                                    </Link>
-                                ) : (
-                                    <>
-                                        <button onClick={handleFollowToggle} className={`w-full flex items-center justify-center gap-2 ${isFollowing ? 'btn-secondary' : 'btn-primary'}`}>
-                                            {isFollowing ? <UserCheck size={16}/> : <UserPlus size={16}/>}
-                                            {isFollowing ? 'Siguiendo' : 'Seguir'}
-                                        </button>
-                                        <button onClick={handleStartChat} className="btn-secondary w-full flex items-center justify-center gap-2">
-                                            <MessageSquare size={16}/> Enviar Mensaje
-                                        </button>
-                                    </>
-                                )}
-                            </div>
+                                </>
+                            ) : null}
                         </div>
                     </div>
-                    
-                    {careerStats && (
-                        <div className="bento-card p-8 mb-8">
-                            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Estadísticas de Carrera</h2>
-                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                <CareerStatCard icon={<Trophy size={24}/>} value={careerStats.seasonsPlayed} label="Temporadas Jugadas"/>
-                                <CareerStatCard icon={<Calendar size={24}/>} value={careerStats.roundsPlayed} label="Jornadas Jugadas"/>
-                                <CareerStatCard icon={<Star size={24}/>} value={careerStats.totalWins} label="Victorias en Jornadas"/>
-                                <CareerStatCard icon={<PodiumIcon size={24}/>} value={careerStats.totalPodiums} label="Podios en Jornadas"/>
-                                <CareerStatCard icon={<BarChart2 size={24}/>} value={careerStats.averagePoints} label="Media de Puntos"/>
-                            </div>
-                        </div>
-                    )}
 
-                    {profile.pinnedTrophies && profile.pinnedTrophies.length > 0 && (
-                        <div className="bento-card border-2 border-yellow-400 dark:border-yellow-500 p-8 mb-8">
-                            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4 text-center">Logros Destacados</h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                                {profile.pinnedTrophies.map((trophy, index) => (
-                                    <div key={index} className="flex flex-col items-center gap-2">
-                                        <TrophyComponent achievement={trophy} count={1} onInfoClick={() => handleTrophyInfoClick({ ...trophy, wins: [trophy] })} />
-                                        <p className="text-center text-xs italic text-gray-500">{trophy.leagueName} - {trophy.seasonName}</p>
-                                    </div>
-                                ))}
-                            </div>
+                    <div className="mt-5 max-w-xl">
+                        <div className="flex items-center justify-between text-xs text-muted mb-1.5">
+                            <span><span className="font-bold text-fg">{xpInLevel}</span> / 1000 XP para el nivel {level + 1}</span>
+                            <button type="button" onClick={() => setIsXPModalOpen(true)} className="inline-flex items-center gap-1 hover:text-fg">
+                                <HelpCircle size={14} /> Cómo se gana
+                            </button>
                         </div>
-                    )}
-
-                    {achievements.length > 0 && (
-                        <div className="bento-card p-8 mb-8">
-                            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Palmarés</h2>
-                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-6">
-                                {achievements.map((ach, index) => (
-                                    <div key={index} className="relative">
-                                        <TrophyComponent 
-                                            achievement={ach} 
-                                            count={ach.wins.length}
-                                            onInfoClick={() => handleTrophyInfoClick(ach)} 
-                                        />
-                                        {currentUser?.uid === profile.id && (
-                                            <button 
-                                                onClick={() => handlePinTrophy(ach.wins[0])}
-                                                title="Fijar logro"
-                                                className={`absolute -top-2 -left-2 p-1.5 rounded-full transition-colors ${(profile.pinnedTrophies || []).some(p => `${p.trophyId}_${p.seasonName}` === `${ach.wins[0].trophyId}_${ach.wins[0].seasonName}`) ? 'bg-yellow-400 text-white' : 'bg-gray-200 dark:bg-gray-700 hover:bg-yellow-400 dark:hover:bg-yellow-600'}`}
-                                            >
-                                                <Pin size={12} />
-                                            </button>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
+                        <div className="h-2 rounded-full bg-surface-3 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={1000} aria-valuenow={xpInLevel} aria-label="Progreso de nivel">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${xpInLevel / 10}%` }} />
                         </div>
-                    )}
-                    
-                    <div className="bento-card p-8 mb-8">
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Retos de Jornada Conseguidos</h2>
-                        {feats.length > 0 ? (
-                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-6">
-                                {feats.map(feat => (
-                                    <FeatBadge key={feat.id} feat={feat} onInfoClick={() => handleFeatInfoClick(feat)} />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="text-center text-gray-500 dark:text-gray-400">
-                                <Flame size={48} className="mx-auto mb-4" />
-                                <p>Este mánager todavía no ha completado ningún reto de jornada.</p>
-                            </div>
-                        )}
                     </div>
+                </div>
+            </section>
 
-                    <div className="space-y-4">
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200">Temporadas en las que participa</h2>
-                        {seasons.length > 0 ? (
-                            seasons.map(season => <SeasonSummaryCard key={season.seasonId} season={season} />)
+            <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 space-y-6">
+                <section>
+                    <h2 className="eyebrow mb-2">Carrera</h2>
+                    {careerLoading ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" aria-busy="true">
+                            {Array.from({ length: 5 }, (_, i) => <div key={i} className="sub h-[92px] animate-pulse" />)}
+                        </div>
+                    ) : careerStats && (
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <StatTile icon={Trophy} value={careerStats.seasonsPlayed} label="Temporadas" />
+                            <StatTile icon={Calendar} value={careerStats.roundsPlayed} label="Jornadas jugadas" />
+                            <StatTile icon={Star} value={careerStats.roundWins} label="Jornadas ganadas" />
+                            <StatTile icon={Medal} value={careerStats.roundPodiums} label="Podios de jornada" />
+                            <StatTile icon={BarChart2} value={careerStats.averagePoints} label="Media por jornada" />
+                        </div>
+                    )}
+                </section>
+
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
+                    <section className="card overflow-hidden">
+                        <header className="px-4 pt-4 pb-2 flex items-center justify-between">
+                            <h2 className="heading text-xl">Temporadas</h2>
+                            {!careerLoading && <span className="text-sm text-muted">{seasons.length}</span>}
+                        </header>
+                        {careerLoading ? (
+                            <LoadingSpinner text="Cargando temporadas..." />
+                        ) : seasons.length > 0 ? (
+                            <ul className="divide-y border-t">
+                                {seasons.map((season) => <SeasonRow key={`${season.leagueId}-${season.seasonId}`} season={season} />)}
+                            </ul>
                         ) : (
-                            <div className="bento-card p-8 text-center">
-                                <p className="text-gray-600 dark:text-gray-400">Este usuario no participa en ninguna temporada todavía.</p>
-                            </div>
+                            <p className="px-4 pb-6 text-muted">Todavía no juega en ninguna liga.</p>
                         )}
+                    </section>
+
+                    <div className="space-y-6">
+                        <section className="card p-4">
+                            <header className="flex items-center justify-between mb-3">
+                                <h2 className="heading text-xl">Vitrina</h2>
+                                {isOwnProfile && achievements.length > 0 && <span className="text-xs text-muted">Destaca hasta {MAX_PINNED}</span>}
+                            </header>
+                            {pinned.length > 0 && (
+                                <div className="sub p-3 mb-4 grid grid-cols-3 gap-2">
+                                    {pinned.map((trophy) => (
+                                        <div key={pinKey(trophy)} className="flex flex-col items-center gap-1">
+                                            <TrophyComponent achievement={trophy} onInfoClick={() => setSelectedTrophy({ ...trophy, wins: [trophy] })} />
+                                            <p className="text-[11px] text-muted text-center leading-tight line-clamp-2">{trophy.leagueName} · {trophy.seasonName}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {careerLoading ? (
+                                <LoadingSpinner text="Cargando trofeos..." />
+                            ) : achievements.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+                                    {achievements.map((achievement) => {
+                                        const isPinned = pinnedKeys.has(pinKey(achievement.wins[0]));
+                                        return (
+                                            <div key={achievement.trophyId} className="relative">
+                                                <TrophyComponent achievement={achievement} onInfoClick={() => setSelectedTrophy(achievement)} />
+                                                {achievement.wins.length > 1 && (
+                                                    <span className="absolute top-9 right-2 pill pill-muted !px-1.5 !py-0 text-[10px]">x{achievement.wins.length}</span>
+                                                )}
+                                                {isOwnProfile && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handlePinTrophy(achievement.wins[0])}
+                                                        aria-pressed={isPinned}
+                                                        aria-label={isPinned ? `Quitar ${achievement.name} de destacados` : `Destacar ${achievement.name}`}
+                                                        className={`absolute -top-1.5 left-1 w-6 h-6 grid place-items-center rounded-full z-10 ${isPinned ? 'bg-gold text-[#241700]' : 'bg-surface-3 text-muted hover:text-fg'}`}
+                                                    >
+                                                        <Pin size={12} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted">Aún no tiene trofeos. Se reparten al terminar cada temporada.</p>
+                            )}
+                        </section>
+
+                        <section className="card p-4">
+                            <h2 className="heading text-xl mb-3">Retos de jornada</h2>
+                            {feats.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+                                    {feats.map((feat) => <FeatBadge key={feat.id} feat={feat} onInfoClick={() => setSelectedFeat(feat)} />)}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted flex items-center gap-2"><Flame size={18} className="text-subtle" /> Ningún reto conseguido todavía.</p>
+                            )}
+                        </section>
                     </div>
                 </div>
             </div>

@@ -3,11 +3,14 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { UserCog, Search, ShieldCheck, ShieldOff, RefreshCw } from 'lucide-react';
+import { UserCog, Search, ShieldCheck, ShieldOff, RefreshCw, Database, ChevronRight } from '../components/icons';
+import Avatar from '../components/Avatar';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { recalculateXp, setUserAppRole } from '../services/admin-api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function SuperAdminPage() {
+    usePageTitle('Usuarios');
     const [searchTerm, setSearchTerm] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -18,7 +21,7 @@ export default function SuperAdminPage() {
         e.preventDefault();
         const cleanedSearchTerm = searchTerm.trim().toLowerCase();
         if (cleanedSearchTerm.length < 3) {
-            toast.error('El término de búsqueda debe tener al menos 3 caracteres.');
+            toast.error('Escribe al menos 3 caracteres.');
             return;
         }
         setLoading(true);
@@ -51,9 +54,6 @@ export default function SuperAdminPage() {
             const users = Array.from(usersMap.values());
             setSearchResults(users);
 
-            if (users.length === 0) {
-                toast('No se encontraron usuarios con ese criterio.', { icon: '🤷‍♂️' });
-            }
 
         } catch (error) {
             console.error("Error al buscar usuarios:", error);
@@ -64,7 +64,7 @@ export default function SuperAdminPage() {
     };
 
     const handleRoleChange = async (userId, username, newRole) => {
-        if (!window.confirm(`¿Estás seguro de que quieres ${newRole === 'superadmin' ? 'ascender' : 'revocar'} a ${username}?`)) {
+        if (!window.confirm(newRole === 'superadmin' ? `¿Dar permisos de superadmin a ${username}?` : `¿Quitar los permisos de superadmin a ${username}?`)) {
             return;
         }
         const loadingToast = toast.loading('Actualizando rol...');
@@ -73,7 +73,7 @@ export default function SuperAdminPage() {
             setSearchResults(prev => prev.map(user => 
                 user.id === userId ? { ...user, appRole: newRole } : user
             ));
-            toast.success('Rol actualizado con éxito', { id: loadingToast });
+            toast.success('Rol actualizado', { id: loadingToast });
         } catch (error) {
             console.error("Error al cambiar el rol:", error);
             toast.error('No se pudo actualizar el rol.', { id: loadingToast });
@@ -81,104 +81,99 @@ export default function SuperAdminPage() {
     };
 
     const handleRecalculateXP = async () => {
-        if (!window.confirm("Esta acción recalculará los puntos de experiencia para TODOS los usuarios. Puede tardar y consumir lecturas. ¿Continuar?")) return;
+        if (!window.confirm('Se recalculará la XP de todos los usuarios. Puede tardar un poco. ¿Continuar?')) return;
         setRecalculating(true);
-        const loadingToast = toast.loading('Recalculando XP para todos los usuarios...');
+        const loadingToast = toast.loading('Recalculando XP...');
         try {
             await recalculateXp();
-            toast.success('¡XP de todos los usuarios recalculada!', { id: loadingToast });
+            toast.success('XP recalculada', { id: loadingToast });
         } catch (error) {
             console.error("Error recalculando XP:", error);
-            toast.error('Hubo un error al recalcular la experiencia.', { id: loadingToast });
+            toast.error('No se pudo recalcular la XP.', { id: loadingToast });
         } finally {
             setRecalculating(false);
         }
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-3">
-                    <UserCog size={32} />
-                    Panel de Super Administración
-                </h1>
-                <Link to="/dashboard" className="text-deep-blue dark:text-blue-400 hover:underline font-semibold">Volver al Dashboard</Link>
+        <div className="max-w-4xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-5">
+            <div>
+                <p className="eyebrow">Superadmin</p>
+                <h1 className="heading text-3xl md:text-4xl">Administración</h1>
             </div>
 
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6 mb-8">
-                <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-4">Recalcular Experiencia (XP)</h2>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Usa esta herramienta para asignar puntos de experiencia retroactivamente a todos los usuarios en función de sus acciones pasadas (fichajes, puntos, publicaciones, etc.).</p>
-                <button onClick={handleRecalculateXP} disabled={recalculating} className="btn-secondary flex items-center gap-2">
-                    <RefreshCw size={16} className={recalculating ? 'animate-spin' : ''} />
-                    {recalculating ? 'Calculando...' : 'Iniciar Recálculo de XP'}
-                </button>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6 mb-8">
-                <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-4">Buscar Usuario</h2>
-                <form onSubmit={handleSearch} className="flex gap-4">
-                    <input 
-                        type="text" 
-                        value={searchTerm} 
-                        onChange={e => setSearchTerm(e.target.value)} 
-                        className="input flex-grow dark:bg-gray-700 dark:border-gray-600" 
-                        placeholder="Buscar por email o nombre de usuario..."
-                    />
-                    <button type="submit" disabled={loading} className="btn-primary whitespace-nowrap flex items-center gap-2">
-                        <Search size={18}/> {loading ? 'Buscando...' : 'Buscar'}
-                    </button>
-                </form>
-            </div>
-
-            {loading && <LoadingSpinner text="Cargando resultados..." />}
-            
-            {!loading && searched && searchResults.length === 0 && (
-                <div className="text-center bg-white dark:bg-gray-800/50 p-12 rounded-xl border border-dashed dark:border-gray-700">
-                    <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">Sin resultados</h3>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">No se encontró ningún usuario que coincida con tu búsqueda.</p>
-                </div>
-            )}
-
-            {!loading && searchResults.length > 0 && (
-                <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700">
-                    <div className="p-4 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="bg-gray-50 dark:bg-gray-800">
-                                <tr>
-                                    <th className="p-3 text-left font-semibold text-gray-600 dark:text-gray-300">Nombre de Usuario</th>
-                                    <th className="p-3 text-left font-semibold text-gray-600 dark:text-gray-300">Email</th>
-                                    <th className="p-3 text-center font-semibold text-gray-600 dark:text-gray-300">Rol Actual</th>
-                                    <th className="p-3 text-center font-semibold text-gray-600 dark:text-gray-300">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y dark:divide-gray-700">
-                                {searchResults.map(user => (
-                                    <tr key={user.id}>
-                                        <td className="p-3 font-semibold text-gray-800 dark:text-gray-200">{user.username}</td>
-                                        <td className="p-3 text-gray-600 dark:text-gray-400">{user.email}</td>
-                                        <td className="p-3 text-center">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${user.appRole === 'superadmin' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}`}>
-                                                {user.appRole === 'superadmin' ? 'Super Admin' : 'Usuario'}
-                                            </span>
-                                        </td>
-                                        <td className="p-3 text-center">
-                                            {user.appRole === 'superadmin' ? (
-                                                <button onClick={() => handleRoleChange(user.id, user.username, 'user')} className="btn-action bg-red-500 hover:bg-red-600 flex items-center gap-1 mx-auto">
-                                                    <ShieldOff size={14}/> Revocar
-                                                </button>
-                                            ) : (
-                                                <button onClick={() => handleRoleChange(user.id, user.username, 'superadmin')} className="btn-action bg-emerald-500 hover:bg-emerald-600 flex items-center gap-1 mx-auto">
-                                                   <ShieldCheck size={14}/> Ascender
-                                                </button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Link to="/jugadores?vista=gestion" className="card p-4 flex items-center gap-3 hover:bg-surface-2 transition-colors">
+                    <span className="grid place-items-center w-11 h-11 rounded-xl bg-brand-soft text-brand-text"><Database size={22} /></span>
+                    <span className="flex-1">
+                        <span className="block font-bold text-fg">Base de jugadores</span>
+                        <span className="block text-sm text-muted">Añadir, editar y sincronizar</span>
+                    </span>
+                    <ChevronRight size={18} className="text-subtle" />
+                </Link>
+                <section className="card p-4">
+                    <div className="flex items-start gap-3">
+                        <span className="grid place-items-center w-11 h-11 rounded-xl bg-gold/15 text-gold"><RefreshCw size={22} /></span>
+                        <div className="flex-1">
+                            <h2 className="font-bold text-fg">Recalcular XP</h2>
+                            <p className="text-sm text-muted">Vuelve a sumar la experiencia de todos a partir de su historial.</p>
+                        </div>
                     </div>
-                </div>
-            )}
+                    <button type="button" onClick={handleRecalculateXP} disabled={recalculating} className="btn-secondary w-full mt-3">
+                        <RefreshCw size={16} className={recalculating ? 'animate-spin' : ''} />
+                        {recalculating ? 'Calculando...' : 'Recalcular'}
+                    </button>
+                </section>
+            </div>
+
+            <section className="card p-4 sm:p-5 space-y-4">
+                <h2 className="heading text-xl flex items-center gap-2"><UserCog size={20} /> Roles de usuario</h2>
+                <form onSubmit={handleSearch} className="flex gap-2">
+                    <div className="relative flex-1">
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+                        <input
+                            type="search"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="input !pl-10"
+                            placeholder="Nombre de usuario o correo"
+                            aria-label="Buscar usuario por nombre o correo"
+                        />
+                    </div>
+                    <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Buscando...' : 'Buscar'}</button>
+                </form>
+
+                {loading ? (
+                    <LoadingSpinner text="Buscando..." />
+                ) : searched && searchResults.length === 0 ? (
+                    <p className="text-muted text-sm">Ningún usuario coincide.</p>
+                ) : searchResults.length > 0 && (
+                    <ul className="divide-y border rounded-xl overflow-hidden">
+                        {searchResults.map((user) => {
+                            const isSuper = user.appRole === 'superadmin';
+                            return (
+                                <li key={user.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                                    <Avatar src={user.photoURL} name={user.username} size="md" />
+                                    <div className="flex-1 min-w-[10rem]">
+                                        <p className="font-bold text-fg">{user.username || 'Sin nombre'}</p>
+                                        <p className="text-xs text-muted truncate">{user.email}</p>
+                                    </div>
+                                    <span className={`pill ${isSuper ? 'pill-brand' : 'pill-muted'}`}>{isSuper ? 'Superadmin' : 'Usuario'}</span>
+                                    {isSuper ? (
+                                        <button type="button" onClick={() => handleRoleChange(user.id, user.username, 'user')} className="btn-secondary !py-1.5 text-sm !text-down">
+                                            <ShieldOff size={14} /> Quitar
+                                        </button>
+                                    ) : (
+                                        <button type="button" onClick={() => handleRoleChange(user.id, user.username, 'superadmin')} className="btn-secondary !py-1.5 text-sm">
+                                            <ShieldCheck size={14} /> Hacer superadmin
+                                        </button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </section>
         </div>
     );
 }

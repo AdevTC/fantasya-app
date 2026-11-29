@@ -1,80 +1,68 @@
 import React, { useState, useEffect } from 'react';
-import { collection, doc, getDoc, getDocs, query, where, documentId } from 'firebase/firestore';
+import { Link } from 'react-router-dom';
+import { collection, getDocs, query, where, documentId } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../hooks/useAuth';
-import { Link } from 'react-router-dom';
 import Post from '../components/Post';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { Home, Bookmark } from 'lucide-react';
+import PostSkeleton from '../components/PostSkeleton';
+import EmptyState from '../components/EmptyState';
+import { Bookmark } from '../components/icons';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+const CHUNK = 30; // Máximo de valores por consulta "in" en Firestore.
 
 export default function SavedPostsPage() {
+    usePageTitle('Guardados');
     const { profile } = useAuth();
-    const [savedPosts, setSavedPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [posts, setPosts] = useState(null);
+    const savedIds = profile?.savedPosts || [];
+    const savedKey = savedIds.join(',');
 
+    // Al quitar una guardada se oculta al momento; la lista se vuelve a leer en segundo plano.
     useEffect(() => {
-        const fetchSavedPosts = async () => {
-            if (!profile || !profile.savedPosts || profile.savedPosts.length === 0) {
-                setSavedPosts([]);
-                setLoading(false);
-                return;
-            }
-
-            setLoading(true);
+        const ids = savedKey ? savedKey.split(',').reverse() : [];
+        if (ids.length === 0) {
+            setPosts([]);
+            return undefined;
+        }
+        let cancelled = false;
+        (async () => {
             try {
-                const postsRef = collection(db, 'posts');
-                // Firestore permite un máximo de 30 elementos en una consulta 'in' en versiones más nuevas.
-                // Para evitar errores, lo limitamos a los 30 más recientes.
-                const savedPostIds = [...profile.savedPosts].reverse().slice(0, 30);
-
-                if (savedPostIds.length === 0) {
-                    setSavedPosts([]);
-                    setLoading(false);
-                    return;
-                }
-
-                const q = query(postsRef, where(documentId(), 'in', savedPostIds));
-                const querySnapshot = await getDocs(q);
-                
-                const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                
-                // Ordenar los posts según el orden en que se guardaron (el más reciente primero)
-                postsData.sort((a, b) => savedPostIds.indexOf(a.id) - savedPostIds.indexOf(b.id));
-
-                setSavedPosts(postsData);
+                const chunks = [];
+                for (let i = 0; i < ids.length; i += CHUNK) chunks.push(ids.slice(i, i + CHUNK));
+                const snapshots = await Promise.all(chunks.map((chunk) => getDocs(query(collection(db, 'posts'), where(documentId(), 'in', chunk)))));
+                const found = snapshots.flatMap((snapshot) => snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+                found.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+                if (!cancelled) setPosts(found);
             } catch (error) {
-                console.error("Error al obtener los posts guardados:", error);
-            } finally {
-                setLoading(false);
+                console.error('Error cargando guardadas:', error);
+                if (!cancelled) setPosts([]);
             }
-        };
+        })();
+        return () => { cancelled = true; };
+    }, [savedKey]);
 
-        // Se ejecuta cada vez que el perfil (y por tanto, los posts guardados) cambia.
-        fetchSavedPosts();
-    }, [profile]);
+    const visible = (posts || []).filter((post) => savedIds.includes(post.id));
 
     return (
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200 flex items-center gap-3">
-                    <Bookmark /> Publicaciones Guardadas
-                </h1>
-                <Link to="/dashboard" className="text-deep-blue dark:text-blue-400 hover:underline font-semibold flex items-center gap-2">
-                    <Home size={18} /> Volver al Dashboard
-                </Link>
+        <div className="max-w-2xl mx-auto px-4 py-6 md:py-8 space-y-5">
+            <div>
+                <p className="eyebrow">Feed</p>
+                <h1 className="heading text-3xl md:text-4xl">Guardadas</h1>
             </div>
-
-            {loading ? (
-                <LoadingSpinner text="Cargando tus publicaciones guardadas..." />
-            ) : savedPosts.length > 0 ? (
-                <div className="space-y-6">
-                    {savedPosts.map(post => <Post key={post.id} post={post} />)}
+            {posts === null ? (
+                <div className="space-y-4">{[0, 1].map((i) => <PostSkeleton key={i} />)}</div>
+            ) : visible.length > 0 ? (
+                <div className="space-y-4">
+                    {visible.map((post) => <Post key={post.id} post={post} />)}
                 </div>
             ) : (
-                <div className="text-center bg-white dark:bg-gray-800/50 p-12 rounded-xl border border-dashed dark:border-gray-700">
-                    <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300">No tienes publicaciones guardadas</h3>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">Haz clic en el icono de marcador en una publicación para guardarla aquí.</p>
-                </div>
+                <EmptyState
+                    icon={Bookmark}
+                    title="Nada guardado"
+                    description="Pulsa el marcador de una publicación para tenerla a mano aquí."
+                    action={<Link to="/feed" className="btn-secondary">Ir al feed</Link>}
+                />
             )}
         </div>
     );

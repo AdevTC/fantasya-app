@@ -1,174 +1,126 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from '../config/firebase';
-import { formatHolderNames } from '../utils/helpers';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import LoadingSpinner from './LoadingSpinner';
+import { useAuth } from '../hooks/useAuth';
+import EmptyState from './EmptyState';
+import { CalendarDays } from './icons';
 
-export default function RoundsTab({ league, season }) {
-    const [roundsData, setRoundsData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [selectedRound, setSelectedRound] = useState(null);
+const RANK_CLASSES = { 1: 'rank rank-1', 2: 'rank rank-2', 3: 'rank rank-3' };
+const fmt1 = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
-    useEffect(() => {
-        if (!league || !season) return;
+/** Resultados de cada jornada. Usa las jornadas que ya carga la pantalla de liga. */
+export default function RoundsTab({ season, roundsData }) {
+    const { user } = useAuth();
+    const userId = user?.uid;
+    const rounds = useMemo(() => [...(roundsData || [])].sort((a, b) => a.roundNumber - b.roundNumber), [roundsData]);
+    const [selected, setSelected] = useState(null);
+    const round = rounds.find((r) => r.roundNumber === selected) || rounds[rounds.length - 1];
 
-        setLoading(true);
-        const roundsRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'rounds');
-        const q = query(roundsRef, orderBy('roundNumber', 'desc'));
-
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const rounds = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            setRoundsData(rounds);
-            if (rounds.length > 0) {
-                if (!selectedRound || !rounds.find(r => r.id === selectedRound.id)) {
-                    setSelectedRound(rounds[0]);
-                }
-            } else {
-                setSelectedRound(null);
-            }
-            setLoading(false);
-        }, (error) => {
-            console.error("Error al obtener jornadas:", error);
-            setLoading(false);
+    const details = useMemo(() => {
+        if (!round) return null;
+        const members = season?.members || {};
+        const entries = Object.entries(round.scores || {})
+            .filter(([uid]) => members[uid])
+            .map(([uid, points]) => ({ uid, points, member: members[uid] }));
+        const scored = entries.filter((e) => typeof e.points === 'number').sort((a, b) => b.points - a.points);
+        const unscored = entries.filter((e) => typeof e.points !== 'number');
+        let previous = null;
+        const ranked = scored.map((entry, index) => {
+            const rank = previous && previous.points === entry.points ? previous.rank : index + 1;
+            previous = { ...entry, rank };
+            return previous;
         });
+        const values = scored.map((e) => e.points);
+        const best = values.length ? Math.max(...values) : null;
+        const worst = values.length ? Math.min(...values) : null;
+        const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+        const spread = values.length > 1
+            ? Math.sqrt(values.reduce((sum, v) => sum + (v - average) ** 2, 0) / values.length)
+            : null;
+        return { ranked, unscored, best, worst, average, spread };
+    }, [round, season]);
 
-        return () => unsubscribe();
-    }, [league.id, season.id]);
-    
-    const roundDetails = useMemo(() => {
-        if (!selectedRound || !season.members) return null;
-        
-        const scores = selectedRound.scores || {};
-        const numericScoresPlayers = [];
-        const nonNumericScoresPlayers = [];
+    if (!round) {
+        return (
+            <EmptyState
+                icon={CalendarDays}
+                title="Aún no hay jornadas"
+                description="Cuando el administrador meta los puntos de la primera jornada, los verás aquí."
+            />
+        );
+    }
 
-        Object.keys(scores)
-            .filter(uid => season.members[uid])
-            .forEach(uid => {
-                const player = {
-                    uid,
-                    name: season.members[uid]?.teamName || 'Desconocido',
-                    username: season.members[uid]?.username,
-                    points: scores[uid]
-                };
-                if (typeof player.points === 'number') {
-                    numericScoresPlayers.push(player);
-                } else {
-                    nonNumericScoresPlayers.push(player);
-                }
-            });
-
-        numericScoresPlayers.sort((a, b) => b.points - a.points);
-        
-        if (numericScoresPlayers.length === 0) {
-            return { 
-                playerScores: nonNumericScoresPlayers,
-                bestScore: 'N/A', 
-                worstScore: 'N/A', 
-                average: 'N/A', 
-                bestScoreHolders: [], 
-                worstScoreHolders: [] 
-            };
-        }
-
-        const rankedPlayers = [];
-        for (let i = 0; i < numericScoresPlayers.length; i++) {
-            let rank;
-            if (i > 0 && numericScoresPlayers[i].points === numericScoresPlayers[i - 1].points) {
-                rank = rankedPlayers[i - 1].rank;
-            } else {
-                rank = i + 1;
-            }
-            rankedPlayers.push({ ...numericScoresPlayers[i], rank });
-        }
-        
-        const validScores = numericScoresPlayers.map(s => s.points);
-        const bestScore = Math.max(...validScores);
-        const worstScore = Math.min(...validScores);
-        const average = (validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(1);
-        const bestScoreHolders = rankedPlayers.filter(p => p.points === bestScore).map(p => p.name);
-        const worstScoreHolders = rankedPlayers.filter(p => p.points === worstScore).map(p => p.name);
-
-        const allPlayersToShow = [...rankedPlayers, ...nonNumericScoresPlayers];
-
-        return { playerScores: allPlayersToShow, bestScore, bestScoreHolders, worstScore, worstScoreHolders, average };
-    }, [selectedRound, season.members]);
-
-    if (loading) return <LoadingSpinner text="Cargando jornadas..." />;
-    if (roundsData.length === 0) return (
-        <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-6 text-center">
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">No hay jornadas jugadas</h3>
-            <p className="mt-2 text-gray-500 dark:text-gray-400">El administrador aún no ha subido las puntuaciones de ninguna jornada para esta temporada.</p>
-        </div>
-    );
-
-    const getRowClass = (rank) => {
-        if (rank === 1) return 'bg-podium-gold dark:bg-yellow-900/20';
-        if (rank === 2) return 'bg-podium-silver dark:bg-gray-700/20';
-        if (rank === 3) return 'bg-podium-bronze dark:bg-orange-900/20';
-        return 'border-gray-200 dark:border-gray-700';
-    };
+    const maxPoints = Math.max(1, details.best ?? 1);
 
     return (
-        <div className="grid lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-1">
-                <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-4 sm:p-6">
-                    <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Seleccionar Jornada</h3>
-                    <div className="space-y-2 max-h-96 overflow-y-auto">
-                        {roundsData.map(round => (
-                            <button 
-                                key={round.id} 
-                                onClick={() => setSelectedRound(round)} 
-                                className={`w-full text-left p-3 rounded-lg border transition-colors ${selectedRound?.id === round.id 
-                                    ? 'bg-emerald-50 dark:bg-emerald-900/50 border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 font-semibold' 
-                                    : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300'}`}
+        <div className="space-y-5">
+            <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1" role="group" aria-label="Elegir jornada">
+                {rounds.map((r) => {
+                    const active = r.roundNumber === round.roundNumber;
+                    return (
+                        <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setSelected(r.roundNumber)}
+                            aria-pressed={active}
+                            className={`flex-none w-14 h-14 rounded-2xl border flex flex-col items-center justify-center transition-colors ${active ? 'bg-brand border-brand text-white' : 'bg-surface text-fg hover:bg-surface-2'}`}
+                        >
+                            <span className="text-[10px] font-bold opacity-80">J</span>
+                            <span className="num text-xl leading-none">{r.roundNumber}</span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            <section className="card p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <h2 className="heading text-3xl">Jornada {round.roundNumber}</h2>
+                    {details.average !== null && (
+                        <div className="flex flex-wrap gap-2">
+                            <span className="pill pill-cyan !py-1">Media {fmt1(details.average)}</span>
+                            {details.spread !== null && <span className="pill pill-cyan !py-1" title="Desviación típica">Dispersión {fmt1(details.spread)}</span>}
+                            <span className="pill pill-up !py-1">Máx. {details.best}</span>
+                            <span className="pill pill-down !py-1">Mín. {details.worst}</span>
+                        </div>
+                    )}
+                </div>
+
+                <ol className="space-y-2">
+                    {details.ranked.map((entry) => {
+                        const isMe = entry.uid === userId;
+                        const name = entry.member.teamName || 'Equipo';
+                        return (
+                            <li
+                                key={entry.uid}
+                                className={`grid grid-cols-[2rem_minmax(0,1fr)_3.5rem] sm:grid-cols-[2rem_minmax(8rem,14rem)_minmax(0,1fr)_3.5rem] items-center gap-3 px-3 py-2.5 rounded-xl ${isMe ? 'bg-brand-soft/70 ring-1 ring-brand/40' : 'bg-surface-2/70'}`}
                             >
-                                Jornada {round.roundNumber}
-                            </button>
+                                <span className={RANK_CLASSES[entry.rank] || 'rank'}>{entry.rank}</span>
+                                {entry.member.username && !entry.member.isPlaceholder ? (
+                                    <Link to={`/profile/${entry.member.username}`} className="font-bold text-fg truncate hover:underline">{name}</Link>
+                                ) : (
+                                    <span className="font-bold text-fg truncate">{name}</span>
+                                )}
+                                <div className="hidden sm:block h-2.5 rounded-full bg-surface-3 overflow-hidden" aria-hidden="true">
+                                    <div
+                                        className={`h-full rounded-full ${isMe ? 'bg-brand' : entry.rank === 1 ? 'bg-[#F7B937]' : 'bg-cyan'}`}
+                                        style={{ width: `${Math.max(4, (entry.points / maxPoints) * 100)}%` }}
+                                    />
+                                </div>
+                                <span className="num text-2xl text-right">{entry.points}</span>
+                            </li>
+                        );
+                    })}
+                </ol>
+
+                {details.unscored.length > 0 && (
+                    <div className="mt-4 pt-4 border-t flex flex-wrap gap-2">
+                        {details.unscored.map((entry) => (
+                            <span key={entry.uid} className="pill pill-muted !py-1">
+                                {entry.member.teamName}: {entry.points === 'NO11' ? 'no alineó once' : 'no puntuó'}
+                            </span>
                         ))}
                     </div>
-                </div>
-            </div>
-            <div className="lg:col-span-2">
-                {selectedRound && roundDetails && (
-                    <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700">
-                        <div className="px-4 sm:px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800/20">
-                            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Jornada {selectedRound.roundNumber} - Resultados</h3>
-                        </div>
-                        <div className="p-4 sm:p-6">
-                            <div className="grid md:grid-cols-3 gap-4 mb-6">
-                                <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded-lg">
-                                    <p className="text-sm text-gray-600 dark:text-gray-400">Mejor Puntuación</p>
-                                    <p className="font-bold text-gray-800 dark:text-gray-200 truncate" title={`${formatHolderNames([...roundDetails.bestScoreHolders])} - ${roundDetails.bestScore} pts`}>{formatHolderNames([...roundDetails.bestScoreHolders])} - {roundDetails.bestScore} pts</p>
-                                </div>
-                                <div className="text-center p-4 bg-red-50 dark:bg-red-900/30 rounded-lg">
-                                    <p className="text-sm text-gray-600 dark:text-gray-400">Peor Puntuación</p>
-                                    <p className="font-bold text-gray-800 dark:text-gray-200 truncate" title={`${formatHolderNames([...roundDetails.worstScoreHolders])} - ${roundDetails.worstScore} pts`}>{formatHolderNames([...roundDetails.worstScoreHolders])} - {roundDetails.worstScore} pts</p>
-                                </div>
-                                <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-                                    <p className="text-sm text-gray-600 dark:text-gray-400">Media</p>
-                                    <p className="font-bold text-gray-800 dark:text-gray-200">{roundDetails.average} pts</p>
-                                </div>
-                            </div>
-                            <div className="space-y-3">
-                                {roundDetails.playerScores.map((player) => (
-                                    <div key={player.uid} className={`flex items-center justify-between p-3 rounded-lg border ${getRowClass(player.rank)}`}>
-                                        <div className="flex items-center">
-                                            <Link to={`/profile/${player.username}`} className="font-semibold text-gray-800 dark:text-gray-200 hover:text-deep-blue dark:hover:text-blue-400 hover:underline">
-                                                {player.rank ? `${player.rank}º. ` : ''}{player.name}
-                                            </Link>
-                                        </div>
-                                        <span className={`font-bold text-lg ${typeof player.points !== 'number' ? 'text-sm text-red-500' : 'dark:text-white'}`}>
-                                            {player.points} {typeof player.points === 'number' && 'pts'}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
                 )}
-            </div>
+            </section>
         </div>
     );
 }

@@ -1,126 +1,127 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 import FootballPitch from './FootballPitch';
 import PlayerSlot from './PlayerSlot';
 import { formationLayouts } from '../utils/formationLayouts';
-import toast from 'react-hot-toast';
 
-const formations = [ '3-3-4', '3-4-3', '3-5-2', '3-6-1', '4-2-4', '4-3-3', '4-4-2', '4-5-1', '4-6-0', '5-2-3', '5-3-2', '5-4-1' ];
+const formations = ['3-3-4', '3-4-3', '3-5-2', '3-6-1', '4-2-4', '4-3-3', '4-4-2', '4-5-1', '4-6-0', '5-2-3', '5-3-2', '5-4-1'];
 
-export default function LineupDisplay({ 
+const BENCH_KEY_BY_POSITION = { Portero: 'GK', Defensa: 'DF', Centrocampista: 'MF', Delantero: 'FW' };
+
+/** Recoloca a los jugadores al cambiar de formación; los que no caben van al banquillo. */
+function rearrangeForFormation(current, newFormation) {
+    const newLayout = formationLayouts[newFormation];
+    const oldPlayers = Object.values(current.players || {});
+    const playersByPos = {
+        GK: oldPlayers.filter((p) => p.positionAtTheTime === 'Portero'),
+        DF: oldPlayers.filter((p) => p.positionAtTheTime === 'Defensa'),
+        MF: oldPlayers.filter((p) => p.positionAtTheTime === 'Centrocampista'),
+        FW: oldPlayers.filter((p) => p.positionAtTheTime === 'Delantero'),
+    };
+
+    const newPlayersOnPitch = {};
+    Object.keys(newLayout).forEach((posType) => {
+        const slotsForPos = newLayout[posType]?.length || 0;
+        for (let i = 0; i < slotsForPos; i += 1) {
+            const playerToPlace = playersByPos[posType]?.shift();
+            if (playerToPlace) newPlayersOnPitch[`players-${posType}-${i}`] = playerToPlace;
+        }
+    });
+
+    const newBench = { ...current.bench };
+    let discarded = 0;
+    Object.values(playersByPos).flat().forEach((player) => {
+        const benchPos = BENCH_KEY_BY_POSITION[player.positionAtTheTime] || 'FW';
+        if (!newBench[benchPos]) newBench[benchPos] = player;
+        else discarded += 1;
+    });
+    if (discarded > 0) {
+        toast.error(`${discarded} jugador(es) no caben en el nuevo esquema ni en el banquillo y se han quitado.`);
+    }
+
+    return { ...current, formation: newFormation, players: newPlayersOnPitch, bench: newBench };
+}
+
+export default function LineupDisplay({
     lineupData,
     setLineupData,
-    roundsData, 
-    selectedRound, 
-    onRoundChange, 
+    selectedRound,
+    onRoundChange,
     onSlotClick,
     isEditable,
     onSetCaptain,
     captainSlot,
     onToggleActive,
-    totalRounds // <-- AÑADE ESTA LÍNEA
+    onLineupCommit,
+    totalRounds,
 }) {
     const handleFormationChange = (newFormation) => {
-        if (!isEditable) return;
-
-        setLineupData(current => {
-            const newLayout = formationLayouts[newFormation];
-            const oldPlayers = Object.values(current.players || {});
-            
-            const playersByPos = {
-                GK: oldPlayers.filter(p => p.positionAtTheTime === 'Portero'),
-                DF: oldPlayers.filter(p => p.positionAtTheTime === 'Defensa'),
-                MF: oldPlayers.filter(p => p.positionAtTheTime === 'Centrocampista'),
-                FW: oldPlayers.filter(p => p.positionAtTheTime === 'Delantero'),
-            };
-
-            const newPlayersOnPitch = {};
-            const remainingPlayers = [];
-
-            Object.keys(newLayout).forEach(posType => {
-                const slotsForPos = newLayout[posType]?.length || 0;
-                for (let i = 0; i < slotsForPos; i++) {
-                    const playerToPlace = playersByPos[posType]?.shift();
-                    if (playerToPlace) {
-                        newPlayersOnPitch[`players-${posType}-${i}`] = playerToPlace;
-                    }
-                }
-            });
-            
-            Object.values(playersByPos).forEach(arr => remainingPlayers.push(...arr));
-
-            const newBench = { ...current.bench };
-            let playersDiscarded = 0;
-
-            remainingPlayers.forEach(player => {
-                const benchPos = player.positionAtTheTime === 'Portero' ? 'GK' : player.positionAtTheTime === 'Defensa' ? 'DF' : player.positionAtTheTime === 'Centrocampista' ? 'MF' : 'FW';
-                if (!newBench[benchPos]) {
-                    newBench[benchPos] = player;
-                } else {
-                    playersDiscarded++;
-                }
-            });
-            
-            if (playersDiscarded > 0) {
-                toast.error(`${playersDiscarded} jugador(es) no caben en el nuevo esquema ni en el banquillo y han sido descartados.`);
-            }
-
-            return {
-                ...current,
-                formation: newFormation,
-                players: newPlayersOnPitch,
-                bench: newBench
-            };
-        });
+        if (!isEditable || !lineupData) return;
+        const updated = rearrangeForFormation(lineupData, newFormation);
+        setLineupData(updated);
+        // Antes el cambio de formación solo se veía: no se guardaba hasta tocar otro hueco.
+        onLineupCommit?.(updated);
     };
-    
+
+    const benchSlots = [
+        { key: 'GK', label: 'POR' },
+        { key: 'DF', label: 'DEF' },
+        { key: 'MF', label: 'MED' },
+        { key: 'FW', label: 'DEL' },
+    ];
+
     return (
-        <div className="bg-white dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700 p-2 sm:p-6">
-            <div className="flex flex-col sm:flex-row flex-wrap justify-between items-center mb-6 gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-gray-700 dark:text-gray-300">Jornada:</label><select 
-    value={selectedRound} 
-    onChange={(e) => onRoundChange(Number(e.target.value))} 
-    className="input !w-auto !py-1" 
-    disabled={!totalRounds}
->
-    {Array.from({ length: totalRounds }, (_, i) => i + 1).map(r => 
-        <option key={r} value={r}>{r}</option>
-    )}
-</select></div>
-                    <div className="flex items-center gap-2"><label className="text-sm font-medium text-gray-700 dark:text-gray-300">Formación:</label><select value={lineupData?.formation || '4-4-2'} onChange={(e) => handleFormationChange(e.target.value)} className="input !w-auto !py-1" disabled={!isEditable}>{formations.map(f => <option key={f} value={f}>{f}</option>)}</select></div>
-                </div>
+        <section className="card p-3 sm:p-5 space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-sm font-bold text-muted">
+                    Jornada
+                    <select value={selectedRound} onChange={(e) => onRoundChange(Number(e.target.value))} className="input !w-auto !py-1.5" disabled={!totalRounds}>
+                        {Array.from({ length: totalRounds }, (_, i) => i + 1).map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                </label>
+                <label className="flex items-center gap-2 text-sm font-bold text-muted">
+                    Formación
+                    <select value={lineupData?.formation || '4-4-2'} onChange={(e) => handleFormationChange(e.target.value)} className="input !w-auto !py-1.5" disabled={!isEditable}>
+                        {formations.map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                </label>
+                {isEditable && <p className="text-xs text-muted basis-full sm:basis-auto sm:ml-auto">Toca un hueco para poner jugador · C = capitán · T = suplente que puntúa</p>}
             </div>
-            <div className="mb-4">
-                <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">Entrenador</h4>
-                <div className="relative h-24 bg-gradient-to-b from-emerald-600 to-emerald-700 rounded-lg flex items-center justify-center p-2">
-                    <PlayerSlot 
-                        player={lineupData?.coach || null} 
-                        isEditable={isEditable} 
-                        isInline={true} 
-                        isCoach={true}
-                        onClick={() => onSlotClick('coach-COACH')} 
-                        onSetCaptain={() => onSetCaptain('coach-COACH')} 
-                        isCaptain={captainSlot === 'coach-COACH'} 
+
+            <div className="overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0 pb-1">
+                <FootballPitch formationLayout={formationLayouts[lineupData?.formation || '4-4-2']} lineup={lineupData?.players || {}} onSlotClick={onSlotClick} onSetCaptain={onSetCaptain} captainSlot={captainSlot} isEditable={isEditable} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-[10rem_minmax(0,1fr)] gap-3">
+                <div className="rounded-2xl p-4 pb-14 flex flex-col items-center gap-2" style={{ background: '#0E3B2A' }}>
+                    <span className="eyebrow !text-white/70">Entrenador</span>
+                    <PlayerSlot
+                        player={lineupData?.coach || null}
+                        isEditable={isEditable}
+                        isInline
+                        isCoach
+                        onClick={() => onSlotClick('coach-COACH')}
+                        onSetCaptain={() => onSetCaptain('coach-COACH')}
+                        isCaptain={captainSlot === 'coach-COACH'}
                     />
                 </div>
-            </div>
-
-            <div className="mt-6">
-                 <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">11 de la Jornada</h4>
-                 <div className="overflow-x-auto">
-                    <FootballPitch formationLayout={formationLayouts[lineupData?.formation || '4-4-2']} lineup={lineupData?.players || {}} onSlotClick={onSlotClick} onSetCaptain={onSetCaptain} captainSlot={captainSlot} isEditable={isEditable}/>
-                 </div>
-            </div>
-
-             <div className="mt-6">
-                <h4 className="text-md font-semibold text-gray-700 dark:text-gray-200 mb-2 pl-2">Banquillo</h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gradient-to-b from-gray-700 to-gray-800 rounded-lg p-4">
-                    <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">POR</span><PlayerSlot player={lineupData?.bench?.GK} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-GK')} onToggleActive={() => onToggleActive('bench-GK')} onSetCaptain={() => onSetCaptain('bench-GK')} isCaptain={captainSlot === 'bench-GK'} /></div>
-                    <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">DEF</span><PlayerSlot player={lineupData?.bench?.DF} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-DF')} onToggleActive={() => onToggleActive('bench-DF')} onSetCaptain={() => onSetCaptain('bench-DF')} isCaptain={captainSlot === 'bench-DF'} /></div>
-                    <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">CEN</span><PlayerSlot player={lineupData?.bench?.MF} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-MF')} onToggleActive={() => onToggleActive('bench-MF')} onSetCaptain={() => onSetCaptain('bench-MF')} isCaptain={captainSlot === 'bench-MF'} /></div>
-                    <div className="flex flex-col items-center gap-2"><span className="text-xs font-bold text-white/70">DEL</span><PlayerSlot player={lineupData?.bench?.FW} isEditable={isEditable} isInline={true} onClick={() => onSlotClick('bench-FW')} onToggleActive={() => onToggleActive('bench-FW')} onSetCaptain={() => onSetCaptain('bench-FW')} isCaptain={captainSlot === 'bench-FW'} /></div>
+                <div className="rounded-2xl p-4 pb-14 grid grid-cols-4 gap-2 bg-[#202A45]">
+                    {benchSlots.map(({ key, label }) => (
+                        <div key={key} className="flex flex-col items-center gap-2">
+                            <span className="eyebrow !text-white/70">{label}</span>
+                            <PlayerSlot
+                                player={lineupData?.bench?.[key]}
+                                isEditable={isEditable}
+                                isInline
+                                onClick={() => onSlotClick(`bench-${key}`)}
+                                onToggleActive={() => onToggleActive(`bench-${key}`)}
+                                onSetCaptain={() => onSetCaptain(`bench-${key}`)}
+                                isCaptain={captainSlot === `bench-${key}`}
+                            />
+                        </div>
+                    ))}
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

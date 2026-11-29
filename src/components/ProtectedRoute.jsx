@@ -1,36 +1,21 @@
-// src/components/ProtectedRoute.jsx
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { requiresEmailVerification } from '../config/email-verification';
+import LoadingSpinner from './LoadingSpinner';
 
 export default function ProtectedRoute() {
-  const { user, loading } = useAuth();
-  const location = useLocation();
+    const { user, loading } = useAuth();
+    const location = useLocation();
 
-  if (loading) {
-    // Muestra una pantalla de carga mientras se verifica la autenticación
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900 text-white">
-        <p className="text-xl">Cargando...</p>
-      </div>
-    );
-  }
+    if (loading) return <LoadingSpinner fullScreen />;
 
-  if (!user) {
-    // <-- CAMBIO CLAVE AQUÍ: Redirigir a "/" en lugar de "/login"
-    return <Navigate to="/" />;
-  }
-  
-  if (location.pathname === '/complete-profile') {
+    // Sin sesión: a la pantalla de acceso, recordando adónde ibas (p. ej. un enlace a una liga).
+    if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+
+    if (location.pathname === '/complete-profile') return <Outlet />;
+
+    if (requiresEmailVerification(user)) return <Navigate to="/login" replace />;
+
     return <Outlet />;
-  }
-
-  if (requiresEmailVerification(user)) {
-    // Lo redirigimos a la página de login con un mensaje.
-    return <Navigate to="/login" />;
-  }
-
-  // Si hay un usuario y pasa la comprobación de verificación, se muestra el contenido protegido.
-  return <Outlet />;
 }

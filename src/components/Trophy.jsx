@@ -1,51 +1,56 @@
 import React from 'react';
-import { Award, DollarSign, TrendingUp, Shield, BarChart2, Star, Flame, ThumbsDown, UserCheck, Sofa, ShoppingCart, Info } from 'lucide-react';
+import { Award, DollarSign, TrendingUp, Shield, BarChart2, Star, Flame, ThumbsDown, UserCheck, Sofa, ShoppingCart, Info } from './icons';
 
-const trophyIcons = {
-    CHAMPION: <Award className="text-yellow-500" />,
-    RUNNER_UP: <Award className="text-gray-400" />,
-    THIRD_PLACE: <Award className="text-orange-400" />,
-    TOP_SCORER: <Star className="text-blue-500" />,
-    MARKET_KING: <DollarSign className="text-emerald-500" />,
-    LEAGUE_SHARK: <TrendingUp className="text-green-500" />,
-    MOST_WINS: <Award className="text-blue-400" />,
-    MOST_PODIUMS: <Award className="text-purple-400" />,
-    MOST_REGULAR: <Shield className="text-gray-500" />,
-    LANTERN_ROUGE: <Award className="text-red-400" />,
-    STONE_HAND: <ThumbsDown className="text-stone-500" />,
-    CAPTAIN_FANTASTIC: <UserCheck className="text-teal-500" />,
-    GOLDEN_BENCH: <Sofa className="text-indigo-500" />,
-    SPECULATOR: <ShoppingCart className="text-cyan-500" />,
-    GALACTIC_SIGNING: <Star className="text-purple-500" />,
-    COMEBACK_KING: <TrendingUp className="text-orange-500" />,
-    STREAK_MASTER: <Flame className="text-red-500" />,
+// Icono y tono de cada trofeo (clases literales para Tailwind).
+const TROPHY_STYLE = {
+    CHAMPION: { icon: Award, tone: 'bg-[#F7B937]/20 text-[#B8860B] dark:text-[#F7B937]' },
+    RUNNER_UP: { icon: Award, tone: 'bg-[#B5BFD3]/25 text-[#5E6B84] dark:text-[#B5BFD3]' },
+    THIRD_PLACE: { icon: Award, tone: 'bg-[#DB9562]/20 text-[#9C5420] dark:text-[#DB9562]' },
+    TOP_SCORER: { icon: Star, tone: 'bg-gold/15 text-gold' },
+    MARKET_KING: { icon: DollarSign, tone: 'bg-up/15 text-up' },
+    LEAGUE_SHARK: { icon: TrendingUp, tone: 'bg-cyan/15 text-cyan' },
+    MOST_WINS: { icon: Award, tone: 'bg-brand-soft text-brand-text' },
+    MOST_PODIUMS: { icon: Award, tone: 'bg-brand-soft text-brand-text' },
+    MOST_REGULAR: { icon: Shield, tone: 'bg-cyan/15 text-cyan' },
+    LANTERN_ROUGE: { icon: Award, tone: 'bg-down/15 text-down' },
+    STONE_HAND: { icon: ThumbsDown, tone: 'bg-surface-3 text-muted' },
+    CAPTAIN_FANTASTIC: { icon: UserCheck, tone: 'bg-gold/15 text-gold' },
+    GOLDEN_BENCH: { icon: Sofa, tone: 'bg-gold/15 text-gold' },
+    SPECULATOR: { icon: ShoppingCart, tone: 'bg-cyan/15 text-cyan' },
+    GALACTIC_SIGNING: { icon: Star, tone: 'bg-brand-soft text-brand-text' },
+    COMEBACK_KING: { icon: TrendingUp, tone: 'bg-up/15 text-up' },
+    STREAK_MASTER: { icon: Flame, tone: 'bg-down/15 text-down' },
 };
 
-const Trophy = ({ achievement, count, onInfoClick }) => {
+/** Insignia de un trofeo con su descripción al pasar el ratón. */
+const Trophy = ({ achievement, onInfoClick, compact = false }) => {
     const { name, description, wins } = achievement;
-    const icon = trophyIcons[achievement.trophyId] || <BarChart2 />;
+    const style = TROPHY_STYLE[achievement.trophyId] || { icon: BarChart2, tone: 'bg-surface-3 text-muted' };
 
     return (
         <div className="relative group flex flex-col items-center text-center">
             {onInfoClick && (
-                 <button 
+                <button
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); onInfoClick(); }}
-                    className="absolute -top-2 -right-2 p-1 bg-gray-200 dark:bg-gray-700 rounded-full hover:bg-blue-400 dark:hover:bg-blue-600 text-white transition-colors z-10"
-                    title="Ver detalles"
+                    className="absolute -top-1.5 -right-1.5 w-6 h-6 grid place-items-center rounded-full bg-surface-3 text-muted hover:text-fg z-10"
+                    aria-label={`Detalles de ${name}`}
                 >
                     <Info size={12} />
                 </button>
             )}
-            <div className="text-4xl">{icon}</div>
-            <p className="text-xs font-semibold mt-1 text-gray-700 dark:text-gray-300">{name}</p>
-            
-            <div className="absolute bottom-full mb-2 w-56 p-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-20">
+            <span className={`grid place-items-center w-14 h-14 rounded-2xl ${style.tone}`} aria-hidden="true">
+                {React.createElement(style.icon, { size: 28 })}
+            </span>
+            {!compact && <p className="text-xs font-bold mt-1.5 text-fg leading-tight">{name}</p>}
+
+            <div role="tooltip" className="absolute bottom-full mb-2 w-56 p-2.5 rounded-xl bg-[#111729] text-white text-xs text-left shadow-xl border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                 <p className="font-bold">{name}</p>
-                <p className="text-gray-300">{description}</p>
+                {description && <p className="text-white/70 mt-0.5">{description}</p>}
                 {wins && wins.length > 0 && (
-                    <div className="mt-2 border-t border-gray-600 pt-1">
+                    <div className="mt-2 border-t border-white/10 pt-1.5 space-y-0.5">
                         {wins.map((win, index) => (
-                            <p key={index} className="text-xs italic text-gray-400">{win.leagueName} - {win.seasonName}</p>
+                            <p key={index} className="text-white/60">{win.leagueName} · {win.seasonName}</p>
                         ))}
                     </div>
                 )}

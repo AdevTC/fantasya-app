@@ -52,15 +52,15 @@ export const calculatePorraWinner = (predictions, results, members) => {
         if (score >= 2) {
             if (score > maxScore) {
                 maxScore = score;
-                winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || 'Desconocido' };
+                winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || members[userId]?.teamName || 'Desconocido' };
             } else if (score === maxScore) {
                 // Desempate por posición más alta
                 if (highestPositionMatched < winner.highestPositionMatched) {
-                    winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || 'Desconocido' };
+                    winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || members[userId]?.teamName || 'Desconocido' };
                 } else if (highestPositionMatched === winner.highestPositionMatched) {
                     // Desempate por tiempo de envío
                     if (prediction.submittedAt.toDate() < winner.submittedAt.toDate()) {
-                        winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || 'Desconocido' };
+                        winner = { userId, score, highestPositionMatched, submittedAt: prediction.submittedAt, username: members[userId]?.username || members[userId]?.teamName || 'Desconocido' };
                     }
                 }
             }
@@ -68,4 +68,30 @@ export const calculatePorraWinner = (predictions, results, members) => {
     });
 
     return winner;
+};
+/** Fecha en el formato de un <input type="datetime-local"> en hora LOCAL (no UTC). */
+export const toLocalInputValue = (date) => {
+    if (!date) return '';
+    const value = typeof date.toDate === 'function' ? date.toDate() : new Date(date);
+    if (Number.isNaN(value.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`;
+};
+
+const deadlineOf = (porra) => (porra?.deadline?.toDate ? porra.deadline.toDate() : null);
+
+/** ¿Se pueden enviar porras ahora mismo? (abierta y antes del plazo) */
+export const isPorraAcceptingPredictions = (porra, now = new Date()) => {
+    const deadline = deadlineOf(porra);
+    return Boolean(porra?.isOpen && deadline && now < deadline);
+};
+
+/**
+ * ¿Son ya públicas las porras de todos? Lo son cuando ha pasado el plazo o el
+ * admin la ha cerrado. Antes, cada uno solo puede ver la suya (lo exigen las reglas).
+ */
+export const isPorraRevealed = (porra, now = new Date()) => {
+    const deadline = deadlineOf(porra);
+    if (!porra || !deadline) return false;
+    return porra.isOpen === false || now >= deadline;
 };

@@ -15,9 +15,10 @@ import {
     shouldDiscardPostUpload,
 } from '../services/content-client-helpers';
 import toast from 'react-hot-toast';
-import { Image as ImageIcon, X, Tag } from 'lucide-react';
+import { Image as ImageIcon, X, Tag } from './icons';
+import Avatar from './Avatar';
 
-export default function CreatePost() {
+export default function CreatePost({ onCreated, autoFocus = false }) {
     const { user, profile } = useAuth();
     const [content, setContent] = useState('');
     const [image, setImage] = useState(null);
@@ -61,7 +62,7 @@ export default function CreatePost() {
             return;
         }
         if (!user || !profile) {
-            toast.error('Debes estar autenticado para publicar.');
+            toast.error('Inicia sesión para publicar.');
             return;
         }
         const fingerprint = JSON.stringify({
@@ -130,7 +131,8 @@ export default function CreatePost() {
             setImagePreview(null);
             setTags([]);
             setCurrentTag('');
-            toast.success('¡Publicación creada!', { id: loadingToast });
+            toast.success('Publicado', { id: loadingToast });
+            onCreated?.();
         } catch (error) {
             console.error("Error al crear el post:", error);
             toast.error('No se pudo crear la publicación.', { id: loadingToast });
@@ -140,71 +142,74 @@ export default function CreatePost() {
         }
     };
 
+    const clearImage = () => {
+        setImage(null);
+        setImagePreview(null);
+    };
+
+    if (!user || !profile) return null;
+
     return (
-        <div className="bento-card">
-            <form onSubmit={handleCreatePost}>
-                <fieldset disabled={loading} className="min-w-0 border-0 p-0 m-0 disabled:pointer-events-none">
-                <textarea
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    className="w-full h-24 p-0 text-base bg-transparent border-none focus:ring-0 resize-none placeholder-gray-500 dark:placeholder-gray-400 dark:text-gray-200"
-                    placeholder={`¿Qué está pasando, ${profile?.username}?`}
-                    maxLength="280"
-                />
-                
-                <div className="mt-4">
-                    <div className="flex items-center gap-2">
-                        <Tag size={16} className="text-gray-400"/>
-                        <input 
-                            type="text"
-                            value={currentTag}
-                            onChange={(e) => setCurrentTag(e.target.value)}
-                            onKeyDown={handleTagInput}
-                            maxLength="32"
-                            className="input !w-auto flex-grow !py-1 text-sm bg-gray-100/50 dark:bg-gray-700/50"
-                            placeholder="Añade hasta 5 etiquetas (pulsa espacio)"
-                            disabled={tags.length >= 5}
-                        />
-                    </div>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                        {tags.map(tag => (
-                            <div key={tag} className="flex items-center gap-1 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold px-2 py-1 rounded-full">
-                                <span>#{tag}</span>
-                                <button type="button" onClick={() => removeTag(tag)}>
-                                    <X size={12} />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+        <form onSubmit={handleCreatePost} className="card p-4 sm:p-5">
+            <fieldset disabled={loading} className="min-w-0 border-0 p-0 m-0 disabled:pointer-events-none">
+                <div className="flex items-start gap-3">
+                    <Avatar src={profile.photoURL} name={profile.username} size="md" className="hidden sm:inline-flex" />
+                    <textarea
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        className="flex-1 min-h-[4.5rem] p-0 pt-2 text-base bg-transparent border-0 focus:ring-0 resize-none text-fg placeholder:text-subtle"
+                        placeholder="¿Qué se cuece en tu liga?"
+                        aria-label="Texto de la publicación"
+                        maxLength={280}
+                        autoFocus={autoFocus}
+                    />
                 </div>
 
                 {imagePreview && (
-                    <div className="mt-4 relative">
-                        <img src={imagePreview} alt="Vista previa" className="rounded-lg max-h-80 w-auto" />
-                        <button 
-                            type="button" 
-                            onClick={() => { setImage(null); setImagePreview(null); }}
-                            className="absolute top-2 right-2 bg-black/50 p-1 rounded-full text-white hover:bg-black/75"
-                        >
+                    <div className="mt-3 relative w-fit sm:ml-[3.25rem]">
+                        <img src={imagePreview} alt="Vista previa" className="rounded-xl max-h-72 w-auto border" />
+                        <button type="button" onClick={clearImage} className="absolute top-2 right-2 grid place-items-center w-8 h-8 rounded-full bg-black/60 text-white hover:bg-black/80" aria-label="Quitar imagen">
                             <X size={16} />
                         </button>
                     </div>
                 )}
 
-                <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-200 dark:border-gray-700/50">
-                    <div className="flex items-center gap-4">
-                        <label htmlFor="imageUpload" className="cursor-pointer text-emerald-500 hover:text-emerald-600">
-                            <ImageIcon size={24} />
-                        </label>
-                        <input id="imageUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageChange} className="hidden"/>
-                        <p className="text-xs text-gray-500">{content.length}/280</p>
+                {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-3 sm:ml-[3.25rem]">
+                        {tags.map((tag) => (
+                            <span key={tag} className="pill pill-brand">
+                                #{tag}
+                                <button type="button" onClick={() => removeTag(tag)} aria-label={`Quitar #${tag}`} className="-mr-1 hover:opacity-70"><X size={12} /></button>
+                            </span>
+                        ))}
                     </div>
-                    <button type="submit" disabled={loading} className="btn-primary">
+                )}
+
+                <div className="mt-3 pt-3 border-t flex flex-wrap items-center gap-2 sm:ml-[3.25rem]">
+                    <label htmlFor="imageUpload" className="icon-btn cursor-pointer" title="Añadir imagen" aria-label="Añadir imagen">
+                        <ImageIcon size={20} />
+                    </label>
+                    <input id="imageUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageChange} className="sr-only" />
+                    <div className="relative flex-1 min-w-[9rem]">
+                        <Tag size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" />
+                        <input
+                            type="text"
+                            value={currentTag}
+                            onChange={(e) => setCurrentTag(e.target.value)}
+                            onKeyDown={handleTagInput}
+                            maxLength={32}
+                            className="input !py-1.5 !pl-8 text-sm"
+                            placeholder={tags.length >= 5 ? 'Máximo 5 etiquetas' : 'Etiqueta + espacio'}
+                            aria-label="Añadir etiqueta"
+                            disabled={tags.length >= 5}
+                        />
+                    </div>
+                    <span className={`text-xs num ${content.length > 260 ? 'text-down' : 'text-muted'}`}>{content.length}/280</span>
+                    <button type="submit" disabled={loading || (!content.trim() && !image)} className="btn-primary !py-2">
                         {loading ? 'Publicando...' : 'Publicar'}
                     </button>
                 </div>
-                </fieldset>
-            </form>
-        </div>
+            </fieldset>
+        </form>
     );
 }

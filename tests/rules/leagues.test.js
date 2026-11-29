@@ -107,6 +107,31 @@ test('member can edit only own safe member fields', async () => {
   }));
 });
 
+test('member team fields keep their type and size', async () => {
+  const db = env.authenticatedContext(IDS.member).firestore();
+  const seasonRef = doc(db, 'leagues', IDS.league, 'seasons', IDS.season);
+  const field = (name) => `members.${IDS.member}.${name}`;
+  await assertFails(updateDoc(seasonRef, { [field('teamName')]: 'x'.repeat(41) }));
+  await assertFails(updateDoc(seasonRef, { [field('teamName')]: '' }));
+  await assertFails(updateDoc(seasonRef, { [field('finances')]: { budget: 'mucho', teamValue: 10 } }));
+  await assertFails(updateDoc(seasonRef, { [field('finances')]: { budget: 10, teamValue: 10, role: 'admin' } }));
+  await assertSucceeds(updateDoc(seasonRef, { [field('photoURL')]: 'https://example.com/foto.png' }));
+});
+
+test('league names must be short non-empty text', async () => {
+  const db = env.authenticatedContext(IDS.member).firestore();
+  await assertFails(setDoc(doc(db, 'leagues', 'nombre-vacio'), {
+    name: '',
+    ownerId: IDS.member,
+    activeSeason: 'season_1',
+  }));
+  await assertFails(setDoc(doc(db, 'leagues', 'nombre-largo'), {
+    name: 'x'.repeat(81),
+    ownerId: IDS.member,
+    activeSeason: 'season_1',
+  }));
+});
+
 test('member may leave only by removing itself and owner membership is invariant', async () => {
   const memberDb = env.authenticatedContext(IDS.member).firestore();
   await assertSucceeds(updateDoc(

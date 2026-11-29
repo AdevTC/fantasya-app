@@ -8,7 +8,7 @@ const projectRoot = resolve(scriptDirectory, '..');
 const require = createRequire(import.meta.url);
 
 const FIREBASE_PROJECT = 'tictaktools';
-const FIREBASE_ACCOUNT = 'jordisumba@gmail.com';
+const FIREBASE_ACCOUNT = 'adriantomascv@gmail.com';
 const REQUIRED_REGION = 'us-central1';
 const REQUIRED_RUNTIME = 'nodejs22';
 const REQUIRED_STATE = 'ACTIVE';
@@ -52,6 +52,13 @@ export const ADDITIVE_GROUPS = Object.freeze({
     'createPostV2',
     'createTransferV2',
   ]),
+  // Catálogo de jugadores desde la API pública de LaLiga Fantasy (sin secretos).
+  'functions-fantasy-catalog': Object.freeze([
+    'syncFantasyCatalogV2',
+    'getFantasyCatalogStatusV2',
+    'rebuildPlayersCatalogV2',
+    'syncFantasyCatalogDaily',
+  ]),
 });
 
 const STAGES = Object.freeze([
@@ -59,6 +66,7 @@ const STAGES = Object.freeze([
   'core-v2',
   'league',
   'content-v2',
+  'fantasy-catalog',
   'legacy-players-removed',
 ]);
 
@@ -95,11 +103,14 @@ export function expectedNamesForStage(stage) {
   if (stage !== 'baseline') {
     names.push(...ADDITIVE_GROUPS['functions-core-v2']);
   }
-  if (['league', 'content-v2', 'legacy-players-removed'].includes(stage)) {
+  if (['league', 'content-v2', 'fantasy-catalog', 'legacy-players-removed'].includes(stage)) {
     names.push(...ADDITIVE_GROUPS['functions-league']);
   }
-  if (['content-v2', 'legacy-players-removed'].includes(stage)) {
+  if (['content-v2', 'fantasy-catalog', 'legacy-players-removed'].includes(stage)) {
     names.push(...ADDITIVE_GROUPS['functions-content-v2']);
+  }
+  if (['fantasy-catalog', 'legacy-players-removed'].includes(stage)) {
+    names.push(...ADDITIVE_GROUPS['functions-fantasy-catalog']);
   }
 
   const exactNames = stage === 'legacy-players-removed'

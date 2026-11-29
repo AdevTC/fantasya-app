@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { addDoc, collection, serverTimestamp, doc, getDoc, writeBatch } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, getDoc, writeBatch } from 'firebase/firestore';
 import { db, auth } from '../config/firebase';
 import toast from 'react-hot-toast';
+import Modal from './Modal';
+import { Trophy } from './icons';
+
+// Código de 6 caracteres sin letras/números confundibles (0/O, 1/I/L).
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function generateInviteCode(length = 6) {
+  const values = new Uint32Array(length);
+  crypto.getRandomValues(values);
+  return Array.from(values, (v) => CODE_ALPHABET[v % CODE_ALPHABET.length]).join('');
+}
 
 export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) {
   const [leagueName, setLeagueName] = useState('');
@@ -30,22 +40,20 @@ export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) 
 
       const userData = userProfileSnap.data();
       const username = userData.username;
-      const userPhotoURL = userData.photoURL || ''; // GET REAL PHOTO FROM FIRESTORE
+      const userPhotoURL = userData.photoURL || '';
 
       const newLeagueRef = doc(collection(db, 'leagues'));
       const batch = writeBatch(db);
 
       const initialSeasonId = 'season_1';
 
-      // Estructura de la liga principal
       batch.set(newLeagueRef, {
-        name: leagueName,
+        name: leagueName.trim(),
         createdAt: serverTimestamp(),
         ownerId: user.uid,
         activeSeason: initialSeasonId,
       });
 
-      // Creación de la primera temporada en una subcolección
       const seasonRef = doc(db, 'leagues', newLeagueRef.id, 'seasons', initialSeasonId);
       batch.set(seasonRef, {
         name: 'Temporada 1',
@@ -55,19 +63,19 @@ export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) 
           [user.uid]: {
             username: username,
             teamName: teamName.trim(),
-            photoURL: userPhotoURL, // USE REAL PHOTO
+            photoURL: userPhotoURL,
             role: 'admin',
             totalPoints: 0,
-            finances: { budget: 200, teamValue: 0 } // Objeto de finanzas corregido
+            finances: { budget: 200, teamValue: 0 }
           }
         },
-        inviteCode: Math.random().toString(36).substring(2, 8).toUpperCase()
+        inviteCode: generateInviteCode()
       });
 
       await batch.commit();
 
-      toast.success('¡Liga creada con éxito!');
-      onLeagueCreated();
+      toast.success('Liga creada');
+      onLeagueCreated?.({ leagueId: newLeagueRef.id, seasonId: initialSeasonId });
       onClose();
 
     } catch (err) {
@@ -80,18 +88,23 @@ export default function CreateLeagueModal({ isOpen, onClose, onLeagueCreated }) 
 
   useEffect(() => { if (!isOpen) { setLeagueName(''); setTeamName(''); } }, [isOpen]);
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-8 w-full max-w-md shadow-lg">
-        <div className="flex justify-between items-center mb-6"><h3 className="text-2xl font-bold text-gray-800">Crear Nueva Liga</h3><button onClick={onClose} className="text-gray-500 hover:text-gray-700">&times;</button></div>
-        <form onSubmit={handleCreateLeague} className="space-y-4">
-          <div><label className="block text-gray-700 text-sm font-bold mb-2">Nombre de la Liga</label><input type="text" value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" placeholder="Ej: Liga de los Lunes" /></div>
-          <div><label className="block text-gray-700 text-sm font-bold mb-2">Nombre de tu Equipo (Temporada 1)</label><input type="text" value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input" placeholder="Ej: Los Máquinas FC" /></div>
-          <div className="flex justify-end gap-4 pt-2"><button type="button" onClick={onClose} className="btn-secondary">Cancelar</button><button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">{loading ? 'Creando...' : 'Crear Liga'}</button></div>
-        </form>
-      </div>
-    </div>
+    <Modal isOpen={isOpen} onClose={onClose} title="Crear liga" icon={<Trophy size={20} />} size="md">
+      <form onSubmit={handleCreateLeague} className="space-y-4">
+        <div>
+          <label className="label" htmlFor="league-name">Nombre de la liga</label>
+          <input id="league-name" type="text" autoFocus maxLength={60} value={leagueName} onChange={(e) => setLeagueName(e.target.value)} className="input" placeholder="Ej.: Liga de los lunes" />
+        </div>
+        <div>
+          <label className="label" htmlFor="team-name">Nombre de tu equipo</label>
+          <input id="team-name" type="text" maxLength={24} value={teamName} onChange={(e) => setTeamName(e.target.value)} className="input" placeholder="Ej.: Los Máquinas FC" />
+          <p className="text-xs text-muted mt-2">Máximo 24 caracteres. Podrás cambiarlo después.</p>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Creando...' : 'Crear liga'}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
