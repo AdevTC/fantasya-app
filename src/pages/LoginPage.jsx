@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 import { Mail, Lock, Eye, EyeOff, UserPlus, ArrowLeft } from '../components/icons';
 import Logo from '../components/Logo';
+import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
 import { createProfile } from '../services/admin-api';
 import {
@@ -49,6 +50,11 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [verificationPending, setVerificationPending] = useState(null);
     const navigate = useNavigate();
+    const location = useLocation();
+    const { user: sessionUser, profile: sessionProfile } = useAuth();
+    // Vuelve a la página que se intentaba abrir antes de pedir el acceso.
+    const from = location.state?.from;
+    const redirectTo = from?.pathname && from.pathname !== '/login' ? `${from.pathname}${from.search || ''}` : '/dashboard';
 
     useEffect(() => {
         setError('');
@@ -74,7 +80,7 @@ export default function LoginPage() {
             if (!userDoc.exists() || !userDoc.data().username) {
                 navigate('/complete-profile');
             } else {
-                navigate('/dashboard');
+                navigate(redirectTo, { replace: true });
             }
         } catch (error) {
             if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') return;
@@ -153,7 +159,7 @@ export default function LoginPage() {
                     return;
                 }
                 
-                navigate('/dashboard');
+                navigate(redirectTo, { replace: true });
             } catch (loginError) {
                 const message = authErrorMessage(loginError, 'No se pudo entrar. Inténtalo de nuevo.');
                 setError(message);
@@ -220,6 +226,11 @@ export default function LoginPage() {
         }
     };
     
+    // Con sesión y perfil completos no tiene sentido ver el formulario.
+    if (sessionUser && sessionProfile && !requiresEmailVerification(sessionUser) && !loading) {
+        return <Navigate to={redirectTo} replace />;
+    }
+
     const mode = isResetPassword ? 'reset' : isLogin ? 'login' : 'register';
     const titles = {
         login: ['Entra en tu liga', 'Clasificación, jornadas, mercado y porra en un sitio.'],

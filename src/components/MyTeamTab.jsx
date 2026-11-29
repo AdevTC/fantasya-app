@@ -65,7 +65,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
 
     useEffect(() => {
         fetchLineup(selectedRound, viewedUserId);
-        // --- NUEVO: Cargar el valor del equipo del usuario visto ---
+        // Cargar el valor del equipo del usuario visto
         if (viewedMemberData) {
             setOtherTeamValue(viewedMemberData.finances?.teamValue || 0);
         }
@@ -102,7 +102,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
         }
     };
 
-    // --- NUEVO: Función para que el admin guarde el valor de equipo de otro ---
+    // Función para que el admin guarde el valor de equipo de otro
     const handleSaveOtherTeamValue = async () => {
         const loadingToast = toast.loading('Guardando valor de equipo...');
         const seasonRef = doc(db, 'leagues', league.id, 'seasons', season.id);
@@ -166,7 +166,7 @@ export default function MyTeamTab({ league, season, roundsData }) {
     const handleToggleActive = useCallback(async (slotId) => { if (!isEditableForLineup) return; const [slotType, slotKey] = slotId.split('-'); const updatedLineup = JSON.parse(JSON.stringify(lineup)); let playerToUpdate; if (slotType === 'bench') { playerToUpdate = updatedLineup.bench[slotKey]; } if (!playerToUpdate || !playerToUpdate.playerId) { toast.error("Primero debes añadir un jugador a esta posición."); return; } playerToUpdate.active = !playerToUpdate.active; setLineup(updatedLineup); await validateAndSaveLineup(updatedLineup); }, [isEditableForLineup, lineup, validateAndSaveLineup]);
     const lineupPoints = useMemo(() => { const officialRoundData = roundsData.find(r => r.roundNumber === selectedRound); const officialScore = officialRoundData?.scores?.[viewedUserId]; let startersScore = 0, benchScore = 0; const inactivePositions = { DF: 0, MF: 0, FW: 0, GK: 0 }; Object.entries(lineup.players || {}).forEach(([slotId, player]) => { if (player.status === 'playing') { let points = player.points || 0; if (slotId === lineup.captainSlot) { points *= 2; } startersScore += points; } else if (player.status === 'did_not_play' || player.status === 'not_called_up') { const positionType = slotId.split('-')[1]; if (inactivePositions[positionType] !== undefined) { inactivePositions[positionType]++; } } }); const benchOrder = ['GK', 'DF', 'MF', 'FW']; benchOrder.forEach(pos => { const player = lineup.bench?.[pos]; if (player?.active && player.status === 'playing' && inactivePositions[pos] > 0) { let points = player.points || 0; if (`bench-${pos}` === lineup.captainSlot) { points *= 2; } benchScore += points; inactivePositions[pos]--; } }); const coach = lineup.coach; const coachScore = (coach?.status === 'playing') ? (coach.points || 0) * (lineup.captainSlot === 'coach-COACH' ? 2 : 1) : 0; const totalScore = startersScore + benchScore + coachScore; return { startersScore, benchScore, coachScore, totalScore, officialScore }; }, [lineup, roundsData, selectedRound, viewedUserId]);
 
-    // --- Lógica de Puntos para la Alineación de Comparación ---
+    // Lógica de Puntos para la Alineación de Comparación
     const comparisonPoints = useMemo(() => {
         if (!comparisonLineup) return null;
 

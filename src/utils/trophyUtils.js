@@ -16,7 +16,7 @@ export const calculateAndAwardTrophies = async (league, season) => {
     const userTrophies = {};
     memberIds.forEach(uid => userTrophies[uid] = []);
 
-    // --- Data Fetching ---
+    // Lectura de datos
     const roundsRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'rounds');
     const transfersRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'transfers');
     const lineupsRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'lineups');
@@ -32,7 +32,7 @@ export const calculateAndAwardTrophies = async (league, season) => {
     const lineups = {};
     lineupsSnapshot.forEach(doc => lineups[doc.id] = doc.data());
 
-    // --- Trophy Calculations ---
+    // Cálculo de trofeos
 
     // 1. Final Standings Trophies (Champion, Runner-up, Third Place)
     const finalStandings = memberIds

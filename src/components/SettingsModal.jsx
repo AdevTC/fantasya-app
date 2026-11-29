@@ -226,8 +226,8 @@ export default function SettingsModal({ isOpen, onClose, league, seasons }) {
         try {
             if (newStatus === 'Finalizada') {
                 loadingToast = toast.loading('Finalizando temporada y calculando trofeos...');
-                await calculateAndAwardTrophies(league, seasonToUpdate); // <-- CORRECCIÓN AQUÍ
-                toast.success('¡Trofeos calculados y asignados!', { id: loadingToast });
+                await calculateAndAwardTrophies(league, seasonToUpdate);
+                toast.success('Trofeos repartidos', { id: loadingToast });
             } else if (newStatus === 'Activa' && oldStatus === 'Finalizada') {
                 loadingToast = toast.loading('Reactivando temporada y eliminando trofeos...');
                 await revokeTrophiesForSeason(league.id, seasonToUpdate);

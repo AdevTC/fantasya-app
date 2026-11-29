@@ -120,8 +120,8 @@ export default function PlayersSyncTab() {
     const SortIcon = ({ columnKey }) => {
         if (sortConfig.key !== columnKey) return <ArrowUpDown className="w-4 h-4 text-subtle opacity-50" />;
         return sortConfig.direction === 'asc'
-            ? <ArrowUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            : <ArrowDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+            ? <ArrowUp className="w-4 h-4 text-brand-text" />
+            : <ArrowDown className="w-4 h-4 text-brand-text" />;
     };
 
     const fetchSyncStatus = useCallback(async (isCurrent = () => mountedRef.current) => {
@@ -325,21 +325,21 @@ export default function PlayersSyncTab() {
         switch (syncStatus.status) {
             case 'in_progress':
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-cyan/15 text-cyan">
                         <RefreshCw className="w-4 h-4 animate-spin" />
                         Sincronizando...
                     </span>
                 );
             case 'completed':
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-up/15 text-up">
                         <CheckCircle className="w-4 h-4" />
                         Sincronizado
                     </span>
                 );
             case 'error':
                 return (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium bg-down/15 text-down">
                         <XCircle className="w-4 h-4" />
                         Error
                     </span>
@@ -372,13 +372,13 @@ export default function PlayersSyncTab() {
             icon: Users,
             label: 'Total Jugadores',
             value: syncedPlayers.length,
-            color: 'emerald'
+            tone: 'bg-up/15 text-up'
         },
         {
             icon: Database,
             label: 'Última Sincronización',
             value: formatLastSync(syncStatus.lastSync),
-            color: 'blue'
+            tone: 'bg-cyan/15 text-cyan'
         }
     ];
 
@@ -423,10 +423,10 @@ export default function PlayersSyncTab() {
                 {/* Progress Message */}
                 {syncProgress && (
                     <div className={`mt-4 p-4 rounded-lg ${syncProgress.stage === 'error'
-                        ? 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-300'
+                        ? 'bg-down/10 text-down'
                         : syncProgress.stage === 'complete'
-                            ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'
-                            : 'bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300'
+                            ? 'bg-up/10 text-up'
+                            : 'bg-cyan/10 text-cyan'
                         }`}>
                         <p className="text-sm font-medium">{syncProgress.message}</p>
                     </div>
@@ -434,19 +434,19 @@ export default function PlayersSyncTab() {
 
                 {/* Error Details */}
                 {syncStatus.lastError && syncStatus.status === 'error' && (
-                    <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg">
-                        <p className="text-sm font-semibold text-red-800 dark:text-red-300 mb-1">
+                    <div className="mt-4 p-4 bg-down/10 border border-down/30 rounded-lg">
+                        <p className="text-sm font-semibold text-down mb-1">
                             Último error:
                         </p>
-                        <p className="text-sm text-red-700 dark:text-red-400">{syncStatus.lastError}</p>
+                        <p className="text-sm text-down">{syncStatus.lastError}</p>
                     </div>
                 )}
 
                 {/* Info Banner */}
-                <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+                <div className="mt-6 p-4 bg-gold/10 border border-gold/30 rounded-lg">
                     <div className="flex gap-3">
-                        <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                        <div className="text-sm text-amber-800 dark:text-amber-300">
+                        <AlertCircle className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
+                        <div className="text-sm text-fg">
                             <p className="font-semibold mb-1">
                                 {playerSyncEnabled ? 'Modo local aislado' : 'Catálogo en modo de consulta'}
                             </p>
@@ -470,8 +470,8 @@ export default function PlayersSyncTab() {
                 {statsCards.map((stat, index) => (
                     <div key={index} className="bg-surface rounded-xl shadow-sm border dark:border-line p-6">
                         <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-lg bg-${stat.color}-100 dark:bg-${stat.color}-900/50`}>
-                                <stat.icon className={`w-6 h-6 text-${stat.color}-600 dark:text-${stat.color}-400`} />
+                            <div className={`p-3 rounded-lg ${stat.tone}`}>
+                                <stat.icon className="w-6 h-6" />
                             </div>
                             <div>
                                 <p className="text-sm text-muted">{stat.label}</p>
@@ -510,7 +510,7 @@ export default function PlayersSyncTab() {
                                             setSearchName(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        className="pl-9 pr-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent w-full sm:w-48"
+                                        className="pl-9 pr-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-brand/40 focus:border-brand w-full sm:w-48"
                                     />
                                 </div>
 
@@ -521,7 +521,7 @@ export default function PlayersSyncTab() {
                                         setTeamFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-brand/40 focus:border-brand"
                                 >
                                     <option value="">Todos los equipos</option>
                                     {uniqueTeams.map(team => (
@@ -536,7 +536,7 @@ export default function PlayersSyncTab() {
                                         setPositionFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-brand/40 focus:border-brand"
                                 >
                                     <option value="">Todas las posiciones</option>
                                     {uniquePositions.map(position => (
@@ -553,7 +553,7 @@ export default function PlayersSyncTab() {
                                         setNationalityFilter(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                    className="px-3 py-1.5 text-sm border border-line rounded-lg bg-surface text-fg focus:ring-2 focus:ring-brand/40 focus:border-brand"
                                 >
                                     <option value="">Todas las nacionalidades</option>
                                     {uniqueNationalities.map(nat => (
@@ -579,7 +579,7 @@ export default function PlayersSyncTab() {
                 {catalogueViewState === 'error' && syncedPlayers.length > 0 && (
                     <div
                         role="alert"
-                        className="mx-6 mt-4 flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300 sm:flex-row sm:items-center sm:justify-between"
+                        className="mx-6 mt-4 flex flex-col gap-3 rounded-lg border border-down/30 bg-down/10 p-4 text-down sm:flex-row sm:items-center sm:justify-between"
                     >
                         <p className="text-sm font-medium">
                             No se pudo cargar el catálogo de jugadores.
@@ -588,7 +588,7 @@ export default function PlayersSyncTab() {
                             type="button"
                             onClick={handleCatalogueRetry}
                             disabled={isCatalogueLoading}
-                            className="self-start rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:hover:bg-red-900/50 sm:self-auto"
+                            className="self-start rounded-lg border border-down/40 px-3 py-1.5 text-sm font-semibold hover:bg-down/10 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
                         >
                             Reintentar
                         </button>
@@ -637,7 +637,7 @@ export default function PlayersSyncTab() {
                             {catalogueViewState === 'error' && syncedPlayers.length === 0 ? (
                                 <tr>
                                     <td colSpan="4" className="p-8 text-center">
-                                        <div role="alert" className="flex flex-col items-center gap-3 text-red-700 dark:text-red-300">
+                                        <div role="alert" className="flex flex-col items-center gap-3 text-down">
                                             <p className="font-medium">
                                                 No se pudo cargar el catálogo de jugadores.
                                             </p>
@@ -645,7 +645,7 @@ export default function PlayersSyncTab() {
                                                 type="button"
                                                 onClick={handleCatalogueRetry}
                                                 disabled={isCatalogueLoading}
-                                                className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-700 dark:hover:bg-red-900/30"
+                                                className="rounded-lg border border-down/40 px-3 py-1.5 text-sm font-semibold hover:bg-down/10 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 Reintentar
                                             </button>

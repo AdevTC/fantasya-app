@@ -153,7 +153,7 @@ export default function TransferStats({ transfers, members }) {
             </div>
              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <StatCard title="Manager(s) Más Activo(s)" value={formatHolderNames([...stats.mostActiveTraders])} subValue={`${Math.max(...stats.financialSummary.map(m => m.totalMoves))} movs.`} colorClass="text-fg" icon={<ShoppingCart/>}/>
-                <StatCard title="Rey(es) del Mercado" value={formatHolderNames([...stats.marketKings])} subValue={`${formatCurrency(Math.max(...stats.financialSummary.map(m => m.spent.total)))} gastados`} colorClass="text-red-500" icon={<TrendingDown/>}/>
+                <StatCard title="Rey(es) del Mercado" value={formatHolderNames([...stats.marketKings])} subValue={`${formatCurrency(Math.max(...stats.financialSummary.map(m => m.spent.total)))} gastados`} colorClass="text-down" icon={<TrendingDown/>}/>
                 <StatCard title="Tiburón(es) de la Liga" value={formatHolderNames([...stats.leagueSharks])} subValue={`${formatCurrency(Math.max(...stats.financialSummary.map(m => m.net.total)))} de beneficio`} colorClass="text-up" icon={<TrendingUp/>}/>
             </div>
 
@@ -169,7 +169,7 @@ export default function TransferStats({ transfers, members }) {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead className="bg-surface-2/60"><tr className="border-b"><th className="p-3 text-left eyebrow">Jugador</th><th className="p-3 text-center eyebrow">Compras</th><th className="p-3 text-center eyebrow">Ventas</th><th className="p-3 text-right font-semibold text-muted">Gastado</th><th className="p-3 text-right font-semibold text-muted">Ingresado</th><th className="p-3 text-right font-semibold text-muted">Balance Neto</th></tr></thead>
-                        <tbody>{stats.financialSummary.map(m => (<tr key={m.name} className="border-b last:border-b-0 hover:bg-surface-2"><td className="p-3 font-semibold text-fg"><Link to={`/profile/${m.username}`} className="hover:text-deep-blue hover:underline">{m.name}</Link></td><td className="p-3 text-center num">{m.buys[filterType]}</td><td className="p-3 text-center num">{m.sells[filterType]}</td><td className="p-3 text-right num text-down">{formatCurrency(m.spent[filterType])}</td><td className="p-3 text-right num text-up">{formatCurrency(m.earned[filterType])}</td><td className={`p-3 text-right num font-bold ${m.net[filterType] >= 0 ? 'text-up' : 'text-down'}`}>{formatCurrency(m.net[filterType])}</td></tr>))}</tbody>
+                        <tbody>{stats.financialSummary.map(m => (<tr key={m.name} className="border-b last:border-b-0 hover:bg-surface-2"><td className="p-3 font-semibold text-fg"><Link to={`/profile/${m.username}`} className="hover:text-brand-text hover:underline">{m.name}</Link></td><td className="p-3 text-center num">{m.buys[filterType]}</td><td className="p-3 text-center num">{m.sells[filterType]}</td><td className="p-3 text-right num text-down">{formatCurrency(m.spent[filterType])}</td><td className="p-3 text-right num text-up">{formatCurrency(m.earned[filterType])}</td><td className={`p-3 text-right num font-bold ${m.net[filterType] >= 0 ? 'text-up' : 'text-down'}`}>{formatCurrency(m.net[filterType])}</td></tr>))}</tbody>
                     </table>
                 </div>
             </div>

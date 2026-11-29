@@ -64,7 +64,7 @@ export default function RegisterTransferModal({ isOpen, onClose, league, season,
             const now = new Date();
             setPlayer(null);
             setPrice('');
-            // **CORRECCIÓN CLAVE**: El comprador por defecto es el usuario actual, no el primero de la lista.
+            // El comprador por defecto es el usuario actual, no el primero de la lista.
             setBuyerId(user.uid);
             setSellerId('market');
             setTransferType('puja');

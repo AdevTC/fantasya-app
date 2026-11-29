@@ -18,7 +18,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
     const [team, setTeam] = useState(teams[0]);
     const [activeTab, setActiveTab] = useState('manual'); // 'manual' or 'sync'
 
-    // --- ESTADOS PARA CONTROLAR EL MODAL DE EDICIÓN ---
+    // Modal de edición
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [playerToEdit, setPlayerToEdit] = useState(null);
 
@@ -44,7 +44,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
                 teamHistory: [{ teamName: team, startDate: new Date(), endDate: null }],
                 positionHistory: [{ position: position, startDate: new Date(), endDate: null }]
             });
-            toast.success('¡Jugador añadido con éxito!', { id: loadingToast });
+            toast.success('Jugador añadido', { id: loadingToast });
             setName(''); setPosition(positions[0]); setTeam(teams[0]);
             fetchPlayers();
         } catch (error) { toast.error('No se pudo añadir el jugador.', { id: loadingToast }); console.error("Error al añadir jugador: ", error); }

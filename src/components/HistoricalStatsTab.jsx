@@ -22,35 +22,33 @@ const SortableHeader = ({ label, columnKey, sortConfig, requestSort }) => {
     );
 };
 
-// --- COMPONENTE DE COMPARACIÓN POR GRUPOS ---
-// *** MODIFICADO: Acepta 'seasons' y tiene filtro interno ***
+// Comparación por grupos
 const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons }) => {
 
     const playerColors = [
-        'text-blue-600 dark:text-blue-400',
+        'text-cyan',
         'text-up',
         'text-down',
-        'text-yellow-600 dark:text-yellow-400',
-        'text-purple-600 dark:text-purple-400',
+        'text-gold',
+        'text-brand-text',
     ];
 
     const getPlayerColor = (index) => playerColors[index % playerColors.length];
 
-    // --- NUEVO ESTADO: Filtro de temporada interno ---
+    // Filtro de temporada propio de la comparación
     const [filterSeasonId, setFilterSeasonId] = useState('general'); // 'general' o un seasonId
 
     const activeGroups = useMemo(() => comparisonGroups.filter(g => g.members.length > 0), [comparisonGroups]);
     const groupNames = useMemo(() => activeGroups.map(g => g.name), [activeGroups]); 
 
-    // --- useMemo MODIFICADO: Ahora depende de 'filterSeasonId' ---
+    // Se recalcula al cambiar de temporada
     const multiH2hStats = useMemo(() => {
         
-        // --- NUEVA LÓGICA DE FILTRADO ---
+        // Filtrado por temporada
         // Filtra los datos ANTES de calcular nada, según el filtro interno
         const dataToUse = (filterSeasonId === 'general')
             ? historicalData
             : historicalData.filter(d => d.seasonId === filterSeasonId);
-        // --- FIN LÓGICA ---
 
         const playerStats = {};
         const winCounts = {};
@@ -150,7 +148,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
             
             <div className="card p-5 sm:p-6">
                 
-                {/* --- NUEVO FILTRO DE TEMPORADA (ARRIBA DERECHA) --- */}
+                {/* Filtro de temporada */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-4">
                     <h3 className="text-xl font-semibold text-fg">
                         Comparativa H2H
@@ -171,7 +169,6 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                         </select>
                     </div>
                 </div>
-                {/* --- FIN FILTRO --- */}
 
 
                 <div className="text-center text-fg mb-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
@@ -185,7 +182,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                     ))}
                 </div>
                 
-                {/* --- SECCIÓN DE RESULTADOS H2H (con condicional 2 vs 3+) --- */}
+                {/* Resultados cara a cara: 2 grupos o 3 o más */}
                 <h4 className="text-md font-semibold text-fg mb-2">Resultados en Enfrentamientos Directos</h4>
                 <p className="text-xs text-muted mb-4">(Jornadas en las que jugaron todos los grupos: {multiH2hStats.matchups.length})</p>
                 
@@ -230,7 +227,6 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                         ))}
                     </div>
                 )}
-                {/* --- FIN SECCIÓN RESULTADOS --- */}
 
 
                 <h4 className="text-md font-semibold text-fg mb-4">Estadísticas Generales (Agregadas)</h4>
@@ -295,7 +291,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
                                     {match.scores.map(({ groupName, score }) => {
                                         const isWinner = match.winners.includes(groupName);
                                         const isTie = match.winners.length > 1;
-                                        const cellColor = isWinner ? (isTie ? 'text-yellow-600 dark:text-yellow-400' : 'text-up') : 'text-muted';
+                                        const cellColor = isWinner ? (isTie ? 'text-gold' : 'text-up') : 'text-muted';
                                         
                                         return (
                                             <td key={groupName} className={`p-3 text-center font-bold ${cellColor}`}>
@@ -321,7 +317,7 @@ const GroupComparisonView = ({ historicalData, comparisonGroups, onBack, seasons
 };
 
 
-// --- COMPONENTE PRINCIPAL: HistoricalStatsTab ---
+// Histórico de todas las temporadas
 export default function HistoricalStatsTab({ league, seasons }) {
     // ... (mismos estados que antes) ...
     const [historicalData, setHistoricalData] = useState([]);
@@ -490,7 +486,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
         setCustomItemsPerPage(value);
     };
 
-    // --- FUNCIONES MANEJO GRUPOS (sin cambios) ---
+    // Gestión de grupos
     const handleAssignToGroup = (playerName, groupIndex) => {
         setComparisonGroups(prevGroups => {
             const newGroups = prevGroups.map((group) => ({ ...group, members: group.members.filter(p => p !== playerName) }));
@@ -540,10 +536,9 @@ export default function HistoricalStatsTab({ league, seasons }) {
         return <LoadingSpinner text="Cargando historial de jornadas..." />;
     }
     if (error) {
-        return <div className="text-red-500 text-center p-4">{error}</div>;
+        return <div className="text-down text-center p-4">{error}</div>;
     }
 
-    // --- RENDERIZADO (MODIFICADO: Pasa 'seasons' a GroupComparisonView) ---
     if (showComparison) {
         return (
             <GroupComparisonView
@@ -555,7 +550,6 @@ export default function HistoricalStatsTab({ league, seasons }) {
         );
     }
 
-    // --- RENDERIZADO PRINCIPAL (sin cambios) ---
     return (
         <div className="space-y-6">
             <div className="card p-5 sm:p-6">
@@ -568,13 +562,13 @@ export default function HistoricalStatsTab({ league, seasons }) {
                     <div className="flex flex-wrap gap-2 mb-2">
                         {seasons.map(season => (
                             <button key={season.id} onClick={() => handleSeasonSelection(season.id)}
-                                className={`px-3 py-1 text-xs font-semibold rounded-full border ${selectedSeasons.includes(season.id) ? 'bg-emerald-100 dark:bg-emerald-900/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200' : 'bg-surface-2 border-line text-fg hover:bg-surface-3'}`}>
+                                className={`px-3 py-1 text-xs font-semibold rounded-full border ${selectedSeasons.includes(season.id) ? 'bg-brand-soft border-brand/40 text-brand-text' : 'bg-surface-2 border-line text-fg hover:bg-surface-3'}`}>
                                 {season.name}
                             </button>
                         ))}
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={handleSelectAllSeasons} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Seleccionar Todas</button>
+                        <button onClick={handleSelectAllSeasons} className="text-xs font-semibold text-brand-text hover:underline">Seleccionar Todas</button>
                         <button onClick={handleDeselectAllSeasons} className="text-xs text-down hover:underline">Deseleccionar Todas</button>
                     </div>
                 </div>
@@ -590,7 +584,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                                 {allTeamNames.map(teamName => (
                                     <label key={teamName} className="flex items-center gap-2 p-1 rounded hover:bg-surface-2 cursor-pointer">
-                                        <input type="checkbox" checked={selectedPlayers.includes(teamName)} onChange={() => handlePlayerSelection(teamName)} className="form-checkbox h-4 w-4 text-deep-blue"/>
+                                        <input type="checkbox" checked={selectedPlayers.includes(teamName)} onChange={() => handlePlayerSelection(teamName)} className="h-4 w-4 accent-brand"/>
                                         <span className="text-sm text-fg truncate">{teamName}</span>
                                     </label>
                                 ))}
@@ -598,7 +592,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                         </div>
                     )}
                      <div className="flex gap-2">
-                        <button onClick={handleSelectAllPlayers} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">Seleccionar Todos</button>
+                        <button onClick={handleSelectAllPlayers} className="text-xs font-semibold text-brand-text hover:underline">Seleccionar Todos</button>
                         <button onClick={handleDeselectAllPlayers} className="text-xs text-down hover:underline">Deseleccionar Todos</button>
                     </div>
                 </div>
@@ -616,7 +610,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                 </div>
             </div>
             
-            {/* --- SECCIÓN CREADOR DE GRUPOS --- */}
+            {/* Creador de grupos */}
             {selectedPlayers.length > 0 && (
                 <div className="card p-5 sm:p-6 space-y-4">
                      <h3 className="heading text-xl">Crear Grupos de Comparación</h3>
@@ -634,7 +628,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                                         <span className="text-subtle">|</span>
                                         {comparisonGroups.map((_, index) => (
                                             <button key={index} onClick={() => handleAssignToGroup(name, index)}
-                                                className="px-2 py-0.5 text-xs font-bold rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/40" title={`Añadir a Grupo ${index + 1}`}>
+                                                className="px-2 py-0.5 text-xs font-bold rounded bg-cyan/15 text-cyan hover:bg-cyan/25" title={`Añadir a Grupo ${index + 1}`}>
                                                 G{index + 1}
                                             </button>
                                         ))}
@@ -663,7 +657,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                                         <div key={name} className="flex justify-between items-center bg-surface-2 p-1.5 rounded">
                                             <span className="text-sm truncate">{name}</span>
                                             <button onClick={() => handleRemoveFromGroup(name)} title="Quitar del grupo">
-                                                <X size={14} className="text-red-500" />
+                                                <X size={14} className="text-down" />
                                             </button>
                                         </div>
                                     ))}
@@ -725,7 +719,7 @@ export default function HistoricalStatsTab({ league, seasons }) {
                                         <td className="p-3 text-center w-20">{item.Posicion ? `${item.Posicion}º` : '-'}</td>
                                         <td className="p-3 font-semibold text-fg">
                                             {item.username ? (
-                                                <Link to={`/profile/${item.username}`} className="hover:text-deep-blue dark:hover:text-blue-400 hover:underline">
+                                                <Link to={`/profile/${item.username}`} className="hover:text-brand-text hover:underline">
                                                     {item.Jugador}
                                                     <span className="text-xs text-muted font-normal block">(@{item.username})</span>
                                                 </Link>

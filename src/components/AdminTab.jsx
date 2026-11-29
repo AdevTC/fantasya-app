@@ -210,7 +210,6 @@ export default function AdminTab({ league, season }) {
         }
     };
 
-    // --- NUEVA FUNCIÓN ---
     const handleUnlinkPlayer = async (targetUid, teamName) => {
         const confirmationMessage = `¿Estás seguro? ${teamName} perderá el acceso a este equipo, que se convertirá en un equipo fantasma. Todo su historial (puntos, fichajes) se conservará.`;
         if (window.confirm(confirmationMessage)) {
@@ -229,7 +228,6 @@ export default function AdminTab({ league, season }) {
         }
     };
 
-    // --- JOIN REQUEST HANDLERS ---
     const handleApproveRequest = async (request) => {
         if (!window.confirm(`¿Aprobar a "${request.username}" con el equipo "${request.teamName}"?`)) return;
 
@@ -244,7 +242,7 @@ export default function AdminTab({ league, season }) {
                 action: 'approve'
             });
 
-            toast.success(`¡${request.username} ha sido aprobado!`, { id: loadingToast });
+            toast.success(`${request.username} ya está en la liga`, { id: loadingToast });
         } catch (error) {
             console.error("Error approving request:", error);
             toast.error('Error al aprobar la solicitud.', { id: loadingToast });

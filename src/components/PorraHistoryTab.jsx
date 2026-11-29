@@ -5,7 +5,7 @@ import LoadingSpinner from './LoadingSpinner';
 import { Crown } from './icons';
 import { calculatePorraWinner, isPorraRevealed } from '../utils/porraUtils';
 
-// --- NUEVA FUNCIÓN: Calcular puntuación para TODOS en una ronda ---
+// Calcular puntuación para TODOS en una ronda
 const calculatePorraScoresForRound = (predictions, results, members) => {
     const scores = [];
     if (!results || Object.keys(results).length === 0 || !predictions || Object.keys(predictions).length === 0) {
@@ -69,7 +69,6 @@ const calculatePorraScoresForRound = (predictions, results, members) => {
 export default function PorraHistoryTab({ league, season, roundsData }) {
     const [historyWinners, setHistoryWinners] = useState([]); // Historial general de ganadores
     const [loadingGeneral, setLoadingGeneral] = useState(true);
-    // --- NUEVOS ESTADOS ---
     const [selectedHistoryRound, setSelectedHistoryRound] = useState('all'); // 'all' o número de jornada
     const [roundDetailData, setRoundDetailData] = useState([]); // Datos detallados de la jornada seleccionada
     const [loadingDetail, setLoadingDetail] = useState(false);
@@ -219,7 +218,7 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
                 {/* Contenido condicional */}
                 <div className="overflow-x-auto">
                     {selectedHistoryRound === 'all' ? (
-                        // --- TABLA HISTORIAL GENERAL ---
+                        // TABLA HISTORIAL GENERAL
                         loadingGeneral ? <LoadingSpinner text="Cargando historial..." /> : (
                             <table className="w-full text-sm">
                                 <thead className="bg-surface-2">
@@ -247,7 +246,7 @@ export default function PorraHistoryTab({ league, season, roundsData }) {
                             </table>
                         )
                     ) : (
-                        // --- TABLA DETALLE POR JORNADA ---
+                        // TABLA DETALLE POR JORNADA
                         loadingDetail ? <LoadingSpinner text={`Cargando clasificación porra J${selectedHistoryRound}...`} /> : (
                              <table className="w-full text-sm">
                                 <thead className="bg-surface-2">
