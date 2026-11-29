@@ -11,46 +11,33 @@ import { fetchUsersByIds } from '../services/users';
 import { unlinkUserFromTeam } from '../services/admin-api';
 import { TROPHY_DEFINITIONS } from '../constants/trophies';
 
-export default function AdminTab({ league, season }) {
+export default function AdminTab({ league, season, roundsData }) {
+    // La temporada y sus jornadas llegan en tiempo real desde la página de la liga.
+    const members = season?.members || {};
+    const savedRound = season?.currentRound || 1;
+    const savedTotalRounds = season?.totalRounds || 38;
     const [viewMode, setViewMode] = useState('single');
-    const [round, setRound] = useState(season?.currentRound || 1);
-    const [totalRounds, setTotalRounds] = useState(season?.totalRounds || 38);
+    const [round, setRound] = useState(savedRound);
+    const [totalRounds, setTotalRounds] = useState(savedTotalRounds);
     const [scores, setScores] = useState({});
+    // Mientras el admin escribe puntos no se pisan sus cambios con lo que llegue de la base de datos.
+    const [scoresDirty, setScoresDirty] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [members, setMembers] = useState(season?.members || {});
     const [newTeamName, setNewTeamName] = useState('');
     const [joinRequests, setJoinRequests] = useState([]);
     const [loadingRequests, setLoadingRequests] = useState(true);
     const [processingRequest, setProcessingRequest] = useState(null);
     const [requestUserProfiles, setRequestUserProfiles] = useState({});
 
+    // Solo se sincronizan cuando cambia el valor guardado, no con cualquier cambio de la temporada.
+    useEffect(() => { setRound(savedRound); }, [savedRound, season?.id]);
+    useEffect(() => { setTotalRounds(savedTotalRounds); }, [savedTotalRounds, season?.id]);
+    useEffect(() => { setScoresDirty(false); }, [season?.id]);
+
     useEffect(() => {
-        if (!season) return;
-        const seasonRef = doc(db, 'leagues', league.id, 'seasons', season.id);
-        const unsubscribe = onSnapshot(seasonRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                setMembers(data.members || {});
-                setTotalRounds(data.totalRounds || 38);
-                setRound(data.currentRound || 1);
-            }
-        });
-        return () => unsubscribe();
-    }, [league.id, season.id]);
-    
-    useEffect(() => {
-        if (!season) return;
-        const roundsRef = collection(db, 'leagues', league.id, 'seasons', season.id, 'rounds');
-        const q = query(roundsRef);
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const allScores = {};
-            snapshot.forEach(doc => {
-                allScores[doc.id] = doc.data().scores;
-            });
-            setScores(allScores);
-        });
-        return () => unsubscribe();
-    }, [league.id, season.id]);
+        if (scoresDirty) return;
+        setScores(Object.fromEntries((roundsData || []).map((r) => [r.id, r.scores || {}])));
+    }, [roundsData, scoresDirty]);
 
     // Listen for join requests
     useEffect(() => {
@@ -90,6 +77,7 @@ export default function AdminTab({ league, season }) {
     }, [league?.id, season?.id]);
 
     const handleScoreChange = (roundNum, uid, value) => {
+        setScoresDirty(true);
         setScores((previous) => ({
             ...previous,
             [roundNum]: { ...(previous[roundNum] || {}), [uid]: value },
@@ -143,6 +131,7 @@ export default function AdminTab({ league, season }) {
             batch.update(seasonRef, 'totalRounds', totalRounds, ...fieldUpdates);
 
             await batch.commit();
+            setScoresDirty(false);
             toast.success('Datos guardados y totales recalculados.', { id: loadingToast });
         } catch (error) {
             console.error("Error al guardar los datos:", error);
