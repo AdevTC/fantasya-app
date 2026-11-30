@@ -5,9 +5,9 @@ import { format } from 'date-fns';
 import { db } from '../config/firebase';
 import Modal from './Modal';
 import { Edit } from './icons';
+import { LALIGA_TEAMS as teams } from '../config/laligaTeams';
 
 const positions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
-const teams = ['Athletic Club', 'Atlético de Madrid', 'CA Osasuna', 'Deportivo Alavés', 'Deportivo La Coruña', 'Elche CF', 'FC Barcelona', 'Getafe CF', 'Levante UD', 'Málaga CF', 'Rayo Vallecano', 'RC Celta de Vigo', 'RCD Espanyol', 'Racing de Santander', 'Real Betis Balompié', 'Real Madrid', 'Real Sociedad', 'Sevilla FC', 'Valencia CF', 'Villarreal CF'].sort();
 
 const toDate = (value) => (value?.toDate ? value.toDate() : value ? new Date(value) : null);
 const formatDate = (value) => {

@@ -3,13 +3,7 @@ import toast from 'react-hot-toast';
 import PlayerAutocomplete from './PlayerAutocomplete';
 import Modal from './Modal';
 import { SoccerBall } from './icons';
-
-const LA_LIGA_TEAMS = [
-    'Alavés', 'Athletic Club', 'Barcelona', 'Celta', 'Club Atlético de Madrid',
-    'Deportivo La Coruña', 'Elche', 'Espanyol', 'Getafe', 'Levante', 'Málaga CF', 'Osasuna',
-    'Rayo Vallecano', 'Racing de Santander', 'Real Betis', 'Real Madrid', 'Real Sociedad',
-    'Sevilla', 'Valencia', 'Villarreal'
-];
+import { LALIGA_TEAMS as LA_LIGA_TEAMS } from '../config/laligaTeams';
 
 const POSITIONS = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
 
@@ -67,7 +61,8 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
 
     const handleRemove = () => { onSave(null); onClose(); };
 
-    // Si el equipo del jugador no está en la lista (nombres distintos en el catálogo), se añade.
+    // Si el equipo guardado no está en la lista (alineaciones antiguas o equipos ya
+    // fuera de LaLiga), se añade para no perderlo al editar.
     const teamOptions = selectedTeam && !LA_LIGA_TEAMS.includes(selectedTeam) ? [selectedTeam, ...LA_LIGA_TEAMS] : LA_LIGA_TEAMS;
 
     return (

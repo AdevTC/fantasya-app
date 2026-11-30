@@ -33,7 +33,8 @@ async function fetchCatalog() {
         return parts.flatMap((part) => part.data()?.players || []).map(fromSnapshot);
     }
     const snapshot = await getDocs(query(collection(db, 'players'), orderBy('name')));
-    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // Las fichas unidas a otro jugador (`mergedInto`) se conservan pero no se listan.
+    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })).filter((player) => !player.mergedInto);
 }
 
 export function loadPlayersCatalog({ force = false } = {}) {

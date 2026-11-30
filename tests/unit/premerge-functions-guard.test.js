@@ -846,13 +846,19 @@ test('inspection uses argument arrays and explicitly disables shell execution', 
   assert.doesNotMatch(source, /functions:list|FOOTBALL_DATA_API_KEY/);
 });
 
-test('defines only the four ordered additive premerge transitions', () => {
+test('defines the four ordered additive premerge transitions and the catalog update', () => {
   assert.deepEqual(Object.keys(PREMERGE_TRANSITIONS), [
     'functions-core-v2',
     'functions-league',
     'functions-content-v2',
     'functions-fantasy-catalog',
+    'functions-fantasy-catalog-update',
   ]);
+  assert.deepEqual(PREMERGE_TRANSITIONS['functions-fantasy-catalog-update'], {
+    from: 'fantasy-catalog',
+    to: 'fantasy-catalog',
+    group: 'functions-fantasy-catalog',
+  });
   assert.deepEqual(PREMERGE_TRANSITIONS['functions-core-v2'], {
     from: 'baseline',
     to: 'core-v2',
@@ -884,9 +890,15 @@ test('binds confirmations and Firebase arguments to one exact target and SHA', (
       '--account',
       'adriantomascv@gmail.com',
       '--only',
-      ADDITIVE_GROUPS[target].map((name) => `functions:${name}`).join(','),
+      ADDITIVE_GROUPS[PREMERGE_TRANSITIONS[target].group || target]
+        .map((name) => `functions:${name}`).join(','),
     ]);
   }
+  assert.equal(
+    buildPremergeDeployArguments('functions-fantasy-catalog-update').at(-1),
+    buildPremergeDeployArguments('functions-fantasy-catalog').at(-1),
+    'the update deploys exactly the catalog group',
+  );
   assert.throws(
     () => buildPremergeDeployArguments('functions-sync'),
     /Unknown pre-merge target/,
@@ -1223,6 +1235,10 @@ test('package exposes bounded premerge commands and removes immediate core/sync 
   assert.equal(
     rootPackage.scripts['deploy:prod:pr:functions:fantasy-catalog'],
     'node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog',
+  );
+  assert.equal(
+    rootPackage.scripts['deploy:prod:pr:functions:fantasy-catalog-update'],
+    'node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog-update',
   );
   assert.equal(rootPackage.scripts['deploy:prod:functions:core'], undefined);
   assert.equal(rootPackage.scripts['deploy:prod:functions:sync'], undefined);

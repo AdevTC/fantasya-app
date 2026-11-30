@@ -57,6 +57,7 @@ export { Image } from './icon-set/Image';
 export { ImageOff } from './icon-set/ImageOff';
 export { Info } from './icon-set/Info';
 export { KeyRound } from './icon-set/KeyRound';
+export { Link2 } from './icon-set/Link2';
 export { List } from './icon-set/List';
 export { Loader2 } from './icon-set/Loader2';
 export { LoaderCircle } from './icon-set/LoaderCircle';
