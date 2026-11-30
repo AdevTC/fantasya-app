@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { Search, SoccerBall } from '../components/icons';
-import { currentEntry, positionClass, positionCode, PLAYER_STATUS } from '../utils/players';
+import { currentEntry, currentTeam, positionClass, positionCode, PLAYER_STATUS } from '../utils/players';
 import PlayerPhoto from '../components/PlayerPhoto';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -39,10 +39,10 @@ function PlayersCatalog({ initialTerm = '' }) {
                         status: data.status || null,
                         points: typeof data.fantasyPoints === 'number' ? data.fantasyPoints : null,
                         value: typeof data.marketValue === 'number' ? data.marketValue : null,
-                        team: currentEntry(data.teamHistory)?.teamName || 'Sin equipo',
+                        team: currentTeam(data) || 'Sin equipo',
                         position: pos || '',
                         code: positionCode(pos),
-                        key: normalizeText(`${data.name} ${currentEntry(data.teamHistory)?.teamName || ''}`),
+                        key: normalizeText(`${data.name} ${currentTeam(data) || ''}`),
                     };
                 }));
             })

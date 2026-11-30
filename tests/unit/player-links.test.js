@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { canLink, linkCandidates, pendingLinks, visiblePlayers } from '../../src/utils/playerLinks.js';
 import { LALIGA_TEAMS } from '../../src/config/laligaTeams.js';
+import { currentTeam } from '../../src/utils/players.js';
 
 const require = createRequire(import.meta.url);
 const { canonicalTeamName } = require('../../functions/lib/fantasy-normalize.js');
@@ -40,4 +41,20 @@ test('candidates come from free Fantasy documents, best first', () => {
 test('the client team list uses the LaLiga Fantasy names the server keeps', () => {
     assert.equal(LALIGA_TEAMS.length, 20);
     for (const team of LALIGA_TEAMS) assert.equal(canonicalTeamName(team), team);
+});
+
+test('old imported players show the club stored in the legacy team field', () => {
+    assert.equal(currentTeam({ name: 'Nacho Vidal', team: 'Real Oviedo' }), 'Real Oviedo');
+    assert.equal(currentTeam({ team: 'Real Oviedo', teamHistory: history('teamName', 'RC Deportivo') }), 'RC Deportivo',
+        'the history wins over the legacy field');
+    assert.equal(currentTeam({ team: 'Real Oviedo', teamName: 'Getafe CF' }), 'Getafe CF');
+    assert.equal(currentTeam({ team: '  ' }), null);
+    assert.equal(currentTeam({ team: { name: 'not a string' } }), null);
+    assert.equal(currentTeam(null), null);
+    const legacyManual = { id: 'manual-legacy', name: 'Aitor Paredes', team: 'Athletic Club', positionHistory: history('position', 'Defensa') };
+    // lf-2 va primero en la lista: solo el club antiguo puede adelantar a lf-1.
+    const pool = [legacyManual,
+        { id: 'lf-2', name: 'Paredes', fantasyId: '2', position: 'Defensa', teamName: 'Elche CF' },
+        { id: 'lf-1', name: 'Paredes', fantasyId: '1', position: 'Defensa', teamName: 'Athletic Club' }];
+    assert.deepEqual(linkCandidates(legacyManual, pool).map((p) => p.id), ['lf-1', 'lf-2'], 'the legacy club ranks the same team first');
 });

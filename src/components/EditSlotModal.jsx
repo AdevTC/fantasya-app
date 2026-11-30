@@ -4,6 +4,7 @@ import PlayerAutocomplete from './PlayerAutocomplete';
 import Modal from './Modal';
 import { SoccerBall } from './icons';
 import { LALIGA_TEAMS as LA_LIGA_TEAMS } from '../config/laligaTeams';
+import { currentTeam } from '../utils/players';
 
 const POSITIONS = ['Portero', 'Defensa', 'Centrocampista', 'Delantero', 'Entrenador'];
 
@@ -37,9 +38,8 @@ export default function EditSlotModal({ isOpen, onClose, onSave, initialData }) 
     const handlePlayerSelected = (player) => {
         setSelectedPlayer(player);
         // Pre-fill from player history if available, otherwise leave empty for manual selection
-        const currentTeam = player.teamHistory?.find(h => h.endDate === null)?.teamName || player.teamHistory?.[0]?.teamName || '';
         const currentPosition = player.positionHistory?.find(h => h.endDate === null)?.position || player.positionHistory?.[0]?.position || '';
-        setSelectedTeam(currentTeam);
+        setSelectedTeam(currentTeam(player) || '');
         setSelectedPosition(currentPosition);
     };
 

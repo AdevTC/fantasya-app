@@ -106,7 +106,9 @@ function currentEntry(history) {
   return history.find((entry) => !entry?.endDate) || history[history.length - 1];
 }
 
-const teamOf = (data) => data?.teamName || currentEntry(data?.teamHistory)?.teamName || null;
+// Las fichas importadas antes del historial guardan el club en `team` (texto).
+const legacyTeam = (data) => (typeof data?.team === 'string' && data.team.trim() ? data.team.trim() : null);
+const teamOf = (data) => data?.teamName || currentEntry(data?.teamHistory)?.teamName || legacyTeam(data) || null;
 const positionOf = (data) => data?.position || currentEntry(data?.positionHistory)?.position || null;
 
 /**

@@ -5,7 +5,7 @@
 // `fantasyId` en el jugador manual y la siguiente sincronización pasa los
 // datos de la ficha `lf-*` al manual (que conserva su id y su nombre).
 import { normalizeText } from './text.js';
-import { currentEntry } from './players.js';
+import { currentEntry, currentTeam } from './players.js';
 
 const SYNC_ID_PREFIX = 'lf-';
 
@@ -13,7 +13,7 @@ export const isSyncCreated = (id) => String(id || '').startsWith(SYNC_ID_PREFIX)
 
 const words = (value) => normalizeText(value).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 const positionOf = (player) => player?.position || currentEntry(player?.positionHistory)?.position || null;
-export const teamOf = (player) => player?.teamName || currentEntry(player?.teamHistory)?.teamName || null;
+export const teamOf = currentTeam;
 
 /** Jugadores que se ven en la gestión: los ya unidos a otro quedan fuera. */
 export const visiblePlayers = (players) => players.filter((player) => !player.mergedInto);
