@@ -43,7 +43,16 @@ export const PREMERGE_TRANSITIONS = Object.freeze({
     from: 'content-v2',
     to: 'fantasy-catalog',
   }),
+  // Nueva versión del código de un grupo ya desplegado: el inventario no cambia
+  // (mismas funciones antes y después) y solo se despliega ese grupo.
+  'functions-fantasy-catalog-update': Object.freeze({
+    from: 'fantasy-catalog',
+    to: 'fantasy-catalog',
+    group: 'functions-fantasy-catalog',
+  }),
 });
+
+const groupForTarget = (target) => PREMERGE_TRANSITIONS[target].group || target;
 
 function assertKnownTarget(target) {
   if (
@@ -64,7 +73,7 @@ export function confirmationForPremergeTarget(target, sha) {
 
 export function buildPremergeDeployArguments(target) {
   assertKnownTarget(target);
-  const names = ADDITIVE_GROUPS[target];
+  const names = ADDITIVE_GROUPS[groupForTarget(target)];
   if (!Array.isArray(names) || names.length === 0) {
     throw new Error('Pre-merge target has no additive Functions allowlist.');
   }

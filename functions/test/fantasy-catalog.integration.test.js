@@ -128,6 +128,54 @@ test('rebuild publishes manual edits made directly in players', async () => {
   });
 });
 
+test('duplicates created by an earlier sync are folded into the manual players', async () => {
+  const options = { requestedBy: 'dev-superadmin', source: 'fixture', fetchImpl: noNetwork };
+  await syncFantasyCatalog(options);
+
+  // Como en producción: jugadores manuales con el nombre completo y el equipo antiguo.
+  await db.doc('players/manual-guruzeta').set({
+    name: 'Gorka Guruzeta',
+    teamHistory: [{ teamName: 'Athletic Club', startDate: new Date('2025-01-01'), endDate: null }],
+    positionHistory: [{ position: 'Delantero', startDate: new Date('2025-01-01'), endDate: null }],
+  });
+  await db.doc('players/manual-simeone').set({
+    name: 'Diego Pablo Simeone',
+    teamHistory: [{ teamName: 'Club Atlético de Madrid', startDate: new Date('2025-01-01'), endDate: null }],
+    positionHistory: [{ position: 'Entrenador', startDate: new Date('2025-01-01'), endDate: null }],
+  });
+  // Y uno vinculado a mano desde la gestión: solo lleva el fantasyId.
+  await db.doc('players/manual-llorente').set({ name: 'Marcos Llorente Moreno', fantasyId: '67' });
+
+  const second = await syncFantasyCatalog(options);
+  assert.equal(second.mergedDuplicates, 3);
+  assert.equal(second.created, 0);
+
+  const guruzeta = (await db.doc('players/manual-guruzeta').get()).data();
+  assert.equal(guruzeta.name, 'Gorka Guruzeta');
+  assert.equal(guruzeta.fantasyId, '1484');
+  assert.equal(guruzeta.status, 'injured');
+  assert.match(guruzeta.photoUrl, /^https:\/\//);
+  const leftover = (await db.doc('players/lf-1484').get()).data();
+  assert.equal(leftover.mergedInto, 'manual-guruzeta', 'the duplicate is kept for old references');
+  assert.equal(leftover.fantasyId, undefined);
+  assert.equal((await db.doc('players/lf-67').get()).data().mergedInto, 'manual-llorente');
+  assert.equal((await db.doc('players/manual-llorente').get()).data().teamName, 'Atlético de Madrid');
+
+  const { index, players } = await readSnapshot();
+  const ids = players.map((p) => p.id);
+  assert.equal(index.count, fixture.players.length + 1, 'same size as before: duplicates left the catalog');
+  assert.ok(!ids.includes('lf-1484') && !ids.includes('lf-2527') && !ids.includes('lf-67'));
+  assert.equal(players.find((p) => p.id === 'manual-simeone').team, 'Atlético de Madrid');
+
+  const third = await syncFantasyCatalog(options);
+  assert.equal(third.mergedDuplicates, 0);
+  assert.equal(third.created, 0, 'merged duplicates are not created again');
+  assert.equal((await db.doc('players/lf-1484').get()).data().mergedInto, 'manual-guruzeta');
+
+  const status = await getFantasyCatalogStatusHandler({ auth: { uid: 'dev-user' } });
+  assert.equal(status.mergedDuplicates, 0);
+});
+
 test('outside the emulator the sample data is never used', async () => {
   let received = null;
   const syncImpl = async (input) => {

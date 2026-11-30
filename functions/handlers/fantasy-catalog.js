@@ -16,9 +16,10 @@ async function syncFantasyCatalogHandler(request, options = {}) {
   const source = request.data?.source === 'fixture' && isEmulator(env) ? 'fixture' : 'live';
   const syncImpl = options.syncImpl || syncFantasyCatalog;
   const result = await syncImpl({ requestedBy: uid, source, fetchImpl: options.fetchImpl });
+  const merged = result.mergedDuplicates ? `, ${result.mergedDuplicates} duplicados unidos` : '';
   return {
     ...result,
-    message: `Catálogo actualizado: ${result.created} nuevos, ${result.updated} actualizados.`,
+    message: `Catálogo actualizado: ${result.created} nuevos, ${result.updated} actualizados${merged}.`,
   };
 }
 
@@ -34,6 +35,7 @@ async function getFantasyCatalogStatusHandler(request) {
     created: data.created || 0,
     updated: data.updated || 0,
     matchedByName: data.matchedByName || 0,
+    mergedDuplicates: data.mergedDuplicates || 0,
     lastError: data.lastError || null,
     source: data.source || null,
   };
@@ -58,7 +60,12 @@ async function runScheduledFantasySync(options = {}) {
   }
   try {
     const result = await syncImpl({ requestedBy: 'scheduler', source: 'live', fetchImpl: options.fetchImpl });
-    logger.info('Catálogo de LaLiga Fantasy sincronizado.', { created: result.created, updated: result.updated, catalogCount: result.catalogCount });
+    logger.info('Catálogo de LaLiga Fantasy sincronizado.', {
+      created: result.created,
+      updated: result.updated,
+      mergedDuplicates: result.mergedDuplicates,
+      catalogCount: result.catalogCount,
+    });
     return result;
   } catch (error) {
     if (error?.code === 'already-exists') {

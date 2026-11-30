@@ -444,6 +444,27 @@ Rollback: quitar la variable de Vercel oculta el panel; la app sigue leyendo el
 catálogo publicado. Retirar las funciones del grupo requiere una release
 separada y aprobada, como cualquier retirada del backend.
 
+### Actualizar el código del catálogo
+
+Un cambio en las funciones del grupo `functions-fantasy-catalog` ya desplegado
+sigue el mismo camino que la fase 1, desde la PR y antes del merge:
+
+```powershell
+npm run production:preflight:pr
+npm run deploy:prod:pr:functions:fantasy-catalog-update
+```
+
+El inventario debe ser exactamente `fantasy-catalog` antes y después: solo
+cambia el código de esas cuatro funciones. Después, un superadmin pulsa
+«Sincronizar ahora» y comprueba el resultado.
+
+Duplicados: la sincronización une sola un jugador manual con su ficha de
+LaLiga Fantasy cuando nombre (o inicial y apellido), equipo y posición encajan
+sin dudas. La ficha `lf-*` sobrante no se borra: queda con `mergedInto` para que
+lo guardado que apunte a ella siga funcionando, y sale del catálogo. Los que no
+se unan solos se vinculan en Jugadores › Gestión › Alta y edición con el filtro
+«Sin ficha de LaLiga Fantasy» y el botón «Unir ahora».
+
 ## Registro mínimo de la release
 
 Guardar en la PR o ticket únicamente evidencia sanitizada, sin identificadores de

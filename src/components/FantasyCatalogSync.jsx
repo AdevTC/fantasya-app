@@ -52,7 +52,8 @@ export default function FantasyCatalogSync({ onSynced }) {
                     <h2 className="heading text-xl">Jugadores de LaLiga Fantasy</h2>
                     <p className="text-sm text-muted mt-0.5">
                         Trae todos los jugadores de la temporada con foto, equipo y escudo, estado (lesión, sanción, duda), valor de mercado y puntos.
-                        Los jugadores que añadiste a mano se conservan y, si el nombre coincide, se completan con estos datos.
+                        Los jugadores que añadiste a mano se conservan y, si nombre, equipo y posición encajan sin dudas, se completan con estos datos.
+                        Los que no se unan solos se pueden vincular desde Alta y edición.
                     </p>
                 </div>
             </div>
@@ -68,7 +69,7 @@ export default function FantasyCatalogSync({ onSynced }) {
                             <div className="sub p-3"><dt className="eyebrow">Última vez</dt><dd className="font-semibold text-fg mt-1">{formatDate(status.lastSync)}</dd></div>
                             <div className="sub p-3"><dt className="eyebrow">En el catálogo</dt><dd className="num text-lg text-fg mt-0.5">{fmt(status.catalogCount)}</dd></div>
                             <div className="sub p-3"><dt className="eyebrow">Nuevos</dt><dd className="num text-lg text-fg mt-0.5">{fmt(status.created)}</dd></div>
-                            <div className="sub p-3"><dt className="eyebrow">Unidos a manuales</dt><dd className="num text-lg text-fg mt-0.5">{fmt(status.matchedByName)}</dd></div>
+                            <div className="sub p-3"><dt className="eyebrow">Unidos a manuales</dt><dd className="num text-lg text-fg mt-0.5">{fmt((status.matchedByName || 0) + (status.mergedDuplicates || 0))}</dd></div>
                         </dl>
                     )}
                     {status?.status === 'error' && (

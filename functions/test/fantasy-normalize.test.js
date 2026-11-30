@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const fixture = require('../fixtures/laliga-fantasy.json');
 const {
   buildCatalogUpdates,
+  canonicalTeamName,
+  matchManualPlayers,
+  nameMatchTier,
   moveHistory,
   normalizeName,
   toSnapshotEntry,
@@ -30,7 +33,7 @@ test('history only moves when the value changes', () => {
 test('new catalog gets one document per Fantasy player with photo, team and status', () => {
   const { writes, stats } = buildCatalogUpdates({ rawPlayers: fixture.players, rawTeams: fixture.teams, now: NOW });
   assert.equal(writes.length, fixture.players.length);
-  assert.deepEqual(stats, { created: fixture.players.length, updated: 0, matchedByName: 0, skipped: 0 });
+  assert.deepEqual(stats, { created: fixture.players.length, updated: 0, matchedByName: 0, mergedDuplicates: 0, skipped: 0 });
 
   const simon = writes.find((w) => w.data.fantasyId === '68');
   assert.equal(simon.id, 'lf-68');
@@ -94,4 +97,126 @@ test('snapshot entries are compact and fall back to the histories', () => {
     positionHistory: [{ position: 'Defensa', endDate: null }],
   }), { id: 'p1', name: 'Manual', team: 'Sevilla FC', position: 'Defensa' });
   assert.equal(toSnapshotEntry('p2', {}), null);
+});
+
+test('name tiers understand LaLiga Fantasy nicknames', () => {
+  assert.equal(nameMatchTier('Unai Simón', 'Unai Simon'), 4);
+  assert.equal(nameMatchTier('A. Abqar', 'Abdel Abqar'), 3);
+  assert.equal(nameMatchTier('Á. Carreras', 'Álvaro F. Carreras'), 3);
+  assert.equal(nameMatchTier('A. Abqar', 'Bruno Abqar'), 0, 'the initial must match the first name');
+  assert.equal(nameMatchTier('Rüdiger', 'Antonio Rüdiger'), 2);
+  assert.equal(nameMatchTier('De Frutos', 'Jorge de Frutos'), 2);
+  assert.equal(nameMatchTier('Raúl García', 'Raúl García de Haro'), 2);
+  assert.equal(nameMatchTier('Aimar', 'Aimar Oroz'), 1);
+  assert.equal(nameMatchTier('Oroz', 'Aimar'), 0, 'a one-word manual name only matches exactly');
+  assert.equal(nameMatchTier('Pedri', 'Pedro González'), 0);
+  assert.equal(nameMatchTier('', 'Alguien'), 0);
+});
+
+test('old team names map to the LaLiga Fantasy ones', () => {
+  assert.equal(canonicalTeamName('CA Osasuna'), 'C.A. Osasuna');
+  assert.equal(canonicalTeamName('Real Betis Balompié'), 'Real Betis');
+  assert.equal(canonicalTeamName('Club Atlético de Madrid'), 'Atlético de Madrid');
+  assert.equal(canonicalTeamName('Getafe CF'), 'Getafe CF');
+  assert.equal(canonicalTeamName('Girona FC'), 'Girona FC', 'unknown teams stay as they are');
+  assert.equal(canonicalTeamName(null), null);
+});
+
+const manualDoc = (id, name, teamName, position) => ({
+  id,
+  data: {
+    name,
+    ...(teamName ? { teamHistory: [{ teamName, startDate: BEFORE, endDate: null }] } : {}),
+    ...(position ? { positionHistory: [{ position, startDate: BEFORE, endDate: null }] } : {}),
+  },
+});
+const pendingPlayer = (fantasyId, nickname, teamName, position) => ({ fantasyId, nickname, teamName, position });
+
+test('manual matching only accepts pairs without doubts', () => {
+  const manual = [
+    manualDoc('abqar', 'Abdel Abqar', null, 'Defensa'),
+    manualDoc('aimar', 'Aimar Oroz', 'CA Osasuna', 'Centrocampista'),
+    manualDoc('eric-a', 'Eric Bailly', null, 'Defensa'),
+    manualDoc('eric-b', 'Eric García', null, 'Defensa'),
+    manualDoc('ayoze', 'Ayoze Pérez', null, 'Delantero'),
+    manualDoc('nopos', 'Nahuel Molina', null, null),
+    manualDoc('romero-a', 'Carlos Romero', null, 'Defensa'),
+    manualDoc('romero-b', 'Cayetano Romero', null, 'Defensa'),
+    manualDoc('lemar', 'Thomas Lemar', 'Atlético de Madrid', 'Centrocampista'),
+  ];
+  const matches = matchManualPlayers([
+    pendingPlayer('1', 'A. Abqar', 'Getafe CF', 'Defensa'),
+    pendingPlayer('2', 'Aimar', 'C.A. Osasuna', 'Centrocampista'),
+    pendingPlayer('3', 'Eric', 'FC Barcelona', 'Defensa'),
+    pendingPlayer('4', 'Ayoze', 'Villarreal CF', 'Delantero'),
+    pendingPlayer('5', 'Molina', 'Atlético de Madrid', 'Defensa'),
+    pendingPlayer('6', 'C. Romero', 'RCD Espanyol', 'Defensa'),
+    pendingPlayer('7', 'Lemar', 'Elche CF', 'Delantero'),
+  ], manual);
+
+  assert.equal(matches.get('1')?.id, 'abqar', 'initial and surname, same position');
+  assert.equal(matches.get('2')?.id, 'aimar', 'first name is enough inside the same team (old team name)');
+  assert.equal(matches.has('3'), false, 'first name without a team is too weak');
+  assert.equal(matches.has('4'), false, 'first name without a team is too weak even if unique');
+  assert.equal(matches.has('5'), false, 'without team or position only the exact name is trusted');
+  assert.equal(matches.has('6'), false, 'two manual players fit: no guessing');
+  assert.equal(matches.has('7'), false, 'a different position rejects a surname match');
+});
+
+test('a manual player claimed by two Fantasy players is left alone', () => {
+  const matches = matchManualPlayers([
+    pendingPlayer('1', 'Navarro', 'Athletic Club', 'Centrocampista'),
+    pendingPlayer('2', 'Navarro', 'Valencia CF', 'Centrocampista'),
+  ], [manualDoc('navarro', 'Robert Navarro', null, 'Centrocampista')]);
+  assert.equal(matches.size, 0);
+});
+
+const RAW_TEAMS = [{ id: 't1', name: 'Getafe CF', shortName: 'GET', badgeColor: 'https://example.com/get.png' }];
+const RAW_ABQAR = { id: '2776', nickname: 'A. Abqar', positionId: '2', teamId: 't1', image: 'https://example.com/abqar.png' };
+
+test('a sync-created duplicate is folded into the manual player', () => {
+  const existing = [
+    manualDoc('manual-abqar', 'Abdel Abqar', 'Getafe CF', 'Defensa'),
+    { id: 'lf-2776', data: { name: 'A. Abqar', fantasyId: '2776', teamName: 'Getafe CF', position: 'Defensa' } },
+  ];
+  const { writes, merges, stats } = buildCatalogUpdates({ rawPlayers: [RAW_ABQAR], rawTeams: RAW_TEAMS, existing, now: NOW });
+  assert.deepEqual(stats, { created: 0, updated: 1, matchedByName: 0, mergedDuplicates: 1, skipped: 0 });
+  assert.equal(writes[0].id, 'manual-abqar');
+  assert.equal(writes[0].data.name, 'Abdel Abqar', 'the manual name is kept');
+  assert.equal(writes[0].data.fantasyId, '2776');
+  assert.equal(writes[0].data.photoUrl, 'https://example.com/abqar.png');
+  assert.equal(writes[0].data.teamHistory.length, 1, 'same team: the old history is kept as is');
+  assert.deepEqual(merges, [{ id: 'lf-2776', mergedInto: 'manual-abqar' }]);
+});
+
+test('a half-finished merge or a manual link is completed on the next sync', () => {
+  const existing = [
+    { id: 'manual-abqar', data: { name: 'Abdel', fantasyId: '2776' } },
+    { id: 'lf-2776', data: { name: 'A. Abqar', fantasyId: '2776' } },
+  ];
+  const { writes, merges, stats } = buildCatalogUpdates({ rawPlayers: [RAW_ABQAR], rawTeams: RAW_TEAMS, existing, now: NOW });
+  assert.equal(writes[0].id, 'manual-abqar');
+  assert.equal(stats.created, 0);
+  assert.equal(stats.mergedDuplicates, 1);
+  assert.deepEqual(merges, [{ id: 'lf-2776', mergedInto: 'manual-abqar' }]);
+});
+
+test('merged documents are ignored: no rematch and no resurrection while the manual exists', () => {
+  const existing = [
+    { id: 'manual-abqar', data: { name: 'Abdel Abqar', fantasyId: '2776' } },
+    { id: 'lf-2776', data: { name: 'A. Abqar', mergedInto: 'manual-abqar' } },
+  ];
+  const { writes, merges, stats } = buildCatalogUpdates({ rawPlayers: [RAW_ABQAR], rawTeams: RAW_TEAMS, existing, now: NOW });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].id, 'manual-abqar');
+  assert.deepEqual(merges, []);
+  assert.equal(stats.updated, 1);
+});
+
+test('snapshot hides merged documents and uses the LaLiga Fantasy team names', () => {
+  assert.equal(toSnapshotEntry('lf-1', { name: 'A. Abqar', mergedInto: 'manual-abqar' }), null);
+  assert.deepEqual(toSnapshotEntry('old', {
+    name: 'Viejo',
+    teamHistory: [{ teamName: 'Real Betis Balompié', endDate: null }],
+  }), { id: 'old', name: 'Viejo', team: 'Real Betis' });
 });

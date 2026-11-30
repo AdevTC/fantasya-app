@@ -111,18 +111,28 @@ async function syncFantasyCatalog({
   try {
     const raw = source === 'fixture' ? fixture : await fetchFantasyCatalog({ fetchImpl });
     const existing = (await db.collection('players').get()).docs.map((doc) => ({ id: doc.id, data: doc.data() }));
-    const { writes, stats } = buildCatalogUpdates({
+    const { writes, merges, stats } = buildCatalogUpdates({
       rawPlayers: raw.players,
       rawTeams: raw.teams,
       existing,
       now: Timestamp.fromDate(nowValue),
     });
 
-    for (let offset = 0; offset < writes.length; offset += WRITE_BATCH) {
+    // Primero los datos y después las uniones: si algo falla entre medias, el
+    // manual y el lf-* comparten fantasyId y la siguiente ejecución termina la unión.
+    const operations = [
+      ...writes.map(({ id, data }) => ({
+        ref: db.doc(`players/${id}`),
+        data: { ...data, mergedInto: FieldValue.delete(), fantasyUpdatedAt: FieldValue.serverTimestamp() },
+      })),
+      ...merges.map(({ id, mergedInto }) => ({
+        ref: db.doc(`players/${id}`),
+        data: { mergedInto, fantasyId: FieldValue.delete(), mergedAt: FieldValue.serverTimestamp() },
+      })),
+    ];
+    for (let offset = 0; offset < operations.length; offset += WRITE_BATCH) {
       const batch = db.batch();
-      writes.slice(offset, offset + WRITE_BATCH).forEach(({ id, data }) => {
-        batch.set(db.doc(`players/${id}`), { ...data, fantasyUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
-      });
+      operations.slice(offset, offset + WRITE_BATCH).forEach(({ ref, data }) => batch.set(ref, data, { merge: true }));
       await batch.commit();
     }
     const catalog = await rebuildCatalogSnapshot();

@@ -151,8 +151,11 @@ entorno.
 
 Los comandos `deploy:prod:pr:functions:core-v2`,
 `deploy:prod:pr:functions:league`,
-`deploy:prod:pr:functions:content-v2` y
-`deploy:prod:pr:functions:fantasy-catalog` operan desde la rama de la PR publicada:
+`deploy:prod:pr:functions:content-v2`,
+`deploy:prod:pr:functions:fantasy-catalog` y
+`deploy:prod:pr:functions:fantasy-catalog-update` (nueva versión del grupo del
+catálogo ya desplegado, con el mismo inventario antes y después) operan desde la
+rama de la PR publicada:
 exigen árbol limpio, upstream exacto sin commits pendientes, una única PR apta
 y checks verdes para el SHA exacto. Esta ruta no exige `main`; bloquea
 esa rama porque las Functions aditivas deben existir antes del merge.
