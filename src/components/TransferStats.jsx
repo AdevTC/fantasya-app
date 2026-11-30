@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { loadPlayersCatalog } from '../services/players';
+import { currentTeam } from '../utils/players';
 import { useTheme } from '../context/ThemeContext';
 import { chartTheme, SERIES_COLORS } from '../utils/chartTheme';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, AreaChart, Area } from 'recharts';
@@ -92,7 +93,7 @@ export default function TransferStats({ transfers, members }) {
 
             const playerInfo = playersDB.find(p => p.id === t.playerId);
             if (playerInfo) {
-                const teamName = playerInfo.teamHistory?.find(h => h.endDate === null)?.teamName || 'Sin Equipo';
+                const teamName = currentTeam(playerInfo) || 'Sin Equipo';
                 if (!transfersByTeam[teamName]) transfersByTeam[teamName] = { count: 0, players: {} };
                 transfersByTeam[teamName].count++;
                 transfersByTeam[teamName].players[t.playerName] = (transfersByTeam[teamName].players[t.playerName] || 0) + 1;

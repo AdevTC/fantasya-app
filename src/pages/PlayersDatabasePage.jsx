@@ -13,6 +13,7 @@ import { LALIGA_TEAMS as teams } from '../config/laligaTeams';
 import { rebuildPlayersCatalog, syncFantasyCatalog } from '../services/admin-api';
 import { invalidatePlayersCatalog } from '../services/players';
 import { canLink, pendingLinks, visiblePlayers } from '../utils/playerLinks';
+import { currentTeam } from '../utils/players';
 import { normalizeText } from '../utils/text';
 import { fmt } from '../utils/format';
 
@@ -58,7 +59,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
     const filtered = useMemo(() => {
         const term = normalizeText(search.trim());
         return players.filter((player) => (!onlyUnlinked || canLink(player))
-            && (!term || normalizeText(`${player.name} ${getCurrentInfo(player.teamHistory, 'teamName')}`).includes(term)));
+            && (!term || normalizeText(`${player.name} ${currentTeam(player) || ''}`).includes(term)));
     }, [players, search, onlyUnlinked]);
 
     useEffect(() => { fetchPlayers(); }, [fetchPlayers]);
@@ -225,7 +226,7 @@ export default function PlayersDatabasePage({ embedded = false }) {
                                                             </span>
                                                         </td>
                                                         <td className="px-4 py-2 text-muted">{getCurrentInfo(player.positionHistory, 'position')}</td>
-                                                        <td className="px-4 py-2 text-muted">{getCurrentInfo(player.teamHistory, 'teamName')}</td>
+                                                        <td className="px-4 py-2 text-muted">{currentTeam(player) || 'Sin equipo'}</td>
                                                         <td className="px-4 py-2">
                                                             <div className="flex justify-end gap-1">
                                                                 {fantasyCatalogEnabled && canLink(player) && (

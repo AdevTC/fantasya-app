@@ -1,7 +1,7 @@
 import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { loadPlayersCatalog } from './players';
-import { currentEntry, positionCode } from '../utils/players';
+import { currentEntry, currentTeam, positionCode } from '../utils/players';
 import { normalizeText } from '../utils/text';
 
 // Búsquedas compartidas por la página de búsqueda y el buscador rápido (Ctrl+K).
@@ -52,7 +52,7 @@ export async function searchPlayers(term, max = 8) {
             id: player.id,
             name: player.name,
             photoUrl: player.photoUrl || null,
-            team: currentEntry(player.teamHistory)?.teamName || 'Sin equipo',
+            team: currentTeam(player) || 'Sin equipo',
             code: positionCode(currentEntry(player.positionHistory)?.position),
         }));
 }

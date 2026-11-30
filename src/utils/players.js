@@ -6,6 +6,15 @@ export function currentEntry(history) {
     return history.find((entry) => !entry?.endDate) || history[history.length - 1];
 }
 
+/**
+ * Equipo actual de un jugador: el de LaLiga Fantasy, el del historial o, en
+ * las fichas importadas antes del historial, el texto que guardan en `team`.
+ */
+export function currentTeam(player) {
+    const legacy = typeof player?.team === 'string' ? player.team.trim() : '';
+    return player?.teamName || currentEntry(player?.teamHistory)?.teamName || legacy || null;
+}
+
 const POSITION_CODES = {
     portero: 'POR',
     defensa: 'DEF',

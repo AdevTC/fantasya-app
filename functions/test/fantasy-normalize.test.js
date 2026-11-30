@@ -220,3 +220,19 @@ test('snapshot hides merged documents and uses the LaLiga Fantasy team names', (
     teamHistory: [{ teamName: 'Real Betis Balompié', endDate: null }],
   }), { id: 'old', name: 'Viejo', team: 'Real Betis' });
 });
+
+test('old imported players keep the club stored in the legacy team field', () => {
+  assert.deepEqual(toSnapshotEntry('legacy', { name: 'Nacho Vidal', team: 'Real Oviedo', position: 'Defensa' }),
+    { id: 'legacy', name: 'Nacho Vidal', team: 'Real Oviedo', position: 'Defensa' });
+  assert.equal(toSnapshotEntry('legacy-alias', { name: 'Aimar Oroz', team: 'CA Osasuna' }).team, 'C.A. Osasuna',
+    'legacy names are mapped like the rest');
+  assert.equal(toSnapshotEntry('newer', {
+    name: 'Iker', team: 'Real Oviedo', teamHistory: [{ teamName: 'RC Deportivo', endDate: null }],
+  }).team, 'RC Deportivo', 'the history wins over the legacy field');
+  assert.equal(toSnapshotEntry('blank', { name: 'Sin club', team: '   ' }).team, undefined);
+
+  const legacyDoc = (id, name, team, position) => ({ id, data: { name, team, positionHistory: [{ position, endDate: null }] } });
+  const matches = matchManualPlayers([pendingPlayer('9', 'Aimar', 'C.A. Osasuna', 'Centrocampista')],
+    [legacyDoc('aimar', 'Aimar Oroz', 'CA Osasuna', 'Centrocampista')]);
+  assert.equal(matches.get('9')?.id, 'aimar', 'the legacy club counts as the same team for matching');
+});

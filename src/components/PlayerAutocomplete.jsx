@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { loadPlayersCatalog } from '../services/players';
-import { currentEntry, positionClass, positionCode } from '../utils/players';
+import { currentEntry, currentTeam, positionClass, positionCode } from '../utils/players';
 import PlayerPhoto from './PlayerPhoto';
 
 const normalize = (text = '') => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -89,7 +89,7 @@ export default function PlayerAutocomplete({ onPlayerSelect, initialValue = '' }
                 <ul id={listId} role="listbox" className="absolute z-20 w-full card mt-1 max-h-60 overflow-y-auto shadow-xl py-1">
                     {suggestions.map((player, index) => {
                         const code = positionCode(currentEntry(player.positionHistory)?.position);
-                        const team = currentEntry(player.teamHistory)?.teamName;
+                        const team = currentTeam(player);
                         return (
                             <li
                                 key={player.id}
