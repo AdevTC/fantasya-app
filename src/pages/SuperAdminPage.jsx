@@ -29,32 +29,15 @@ export default function SuperAdminPage() {
         setSearchResults([]);
 
         try {
-            const usersRef = collection(db, 'users');
-            const usernameQuery = query(usersRef, 
-                where("username", ">=", cleanedSearchTerm),
-                where("username", "<=", cleanedSearchTerm + '\uf8ff'),
+            // Los perfiles no guardan el email (cualquier usuario con sesi\u00f3n puede
+            // leerlos); el correo de cada cuenta solo est\u00e1 en Firebase Auth.
+            const usernameQuery = query(collection(db, 'users'),
+                where('username', '>=', cleanedSearchTerm),
+                where('username', '<=', cleanedSearchTerm + '\uf8ff'),
                 limit(10)
             );
-            
-            const emailQuery = query(usersRef, 
-                where("email", ">=", cleanedSearchTerm), 
-                where("email", "<=", cleanedSearchTerm + '\uf8ff'),
-                limit(10)
-            );
-
-            const [usernameSnapshot, emailSnapshot] = await Promise.all([
-                getDocs(usernameQuery),
-                getDocs(emailQuery)
-            ]);
-
-            const usersMap = new Map();
-            usernameSnapshot.docs.forEach(doc => usersMap.set(doc.id, { id: doc.id, ...doc.data() }));
-            emailSnapshot.docs.forEach(doc => usersMap.set(doc.id, { id: doc.id, ...doc.data() }));
-
-            const users = Array.from(usersMap.values());
-            setSearchResults(users);
-
-
+            const snapshot = await getDocs(usernameQuery);
+            setSearchResults(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
         } catch (error) {
             console.error("Error al buscar usuarios:", error);
             toast.error('No se pudo realizar la búsqueda.');
@@ -136,8 +119,8 @@ export default function SuperAdminPage() {
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="input !pl-10"
-                            placeholder="Nombre de usuario o correo"
-                            aria-label="Buscar usuario por nombre o correo"
+                            placeholder="Nombre de usuario"
+                            aria-label="Buscar usuario por nombre de usuario"
                         />
                     </div>
                     <button type="submit" disabled={loading} className="btn-primary">{loading ? 'Buscando...' : 'Buscar'}</button>
@@ -156,7 +139,6 @@ export default function SuperAdminPage() {
                                     <Avatar src={user.photoURL} name={user.username} size="md" />
                                     <div className="flex-1 min-w-[10rem]">
                                         <p className="font-bold text-fg">{user.username || 'Sin nombre'}</p>
-                                        <p className="text-xs text-muted truncate">{user.email}</p>
                                     </div>
                                     <span className={`pill ${isSuper ? 'pill-brand' : 'pill-muted'}`}>{isSuper ? 'Superadmin' : 'Usuario'}</span>
                                     {isSuper ? (

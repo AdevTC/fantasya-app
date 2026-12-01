@@ -50,6 +50,12 @@ export const PREMERGE_TRANSITIONS = Object.freeze({
     to: 'fantasy-catalog',
     group: 'functions-fantasy-catalog',
   }),
+  // Lo mismo para el grupo de perfiles, roles, chat y XP (functions-core-v2).
+  'functions-core-v2-update': Object.freeze({
+    from: 'fantasy-catalog',
+    to: 'fantasy-catalog',
+    group: 'functions-core-v2',
+  }),
 });
 
 const groupForTarget = (target) => PREMERGE_TRANSITIONS[target].group || target;

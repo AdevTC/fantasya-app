@@ -846,18 +846,24 @@ test('inspection uses argument arrays and explicitly disables shell execution', 
   assert.doesNotMatch(source, /functions:list|FOOTBALL_DATA_API_KEY/);
 });
 
-test('defines the four ordered additive premerge transitions and the catalog update', () => {
+test('defines the four ordered additive premerge transitions and the group updates', () => {
   assert.deepEqual(Object.keys(PREMERGE_TRANSITIONS), [
     'functions-core-v2',
     'functions-league',
     'functions-content-v2',
     'functions-fantasy-catalog',
     'functions-fantasy-catalog-update',
+    'functions-core-v2-update',
   ]);
   assert.deepEqual(PREMERGE_TRANSITIONS['functions-fantasy-catalog-update'], {
     from: 'fantasy-catalog',
     to: 'fantasy-catalog',
     group: 'functions-fantasy-catalog',
+  });
+  assert.deepEqual(PREMERGE_TRANSITIONS['functions-core-v2-update'], {
+    from: 'fantasy-catalog',
+    to: 'fantasy-catalog',
+    group: 'functions-core-v2',
   });
   assert.deepEqual(PREMERGE_TRANSITIONS['functions-core-v2'], {
     from: 'baseline',
@@ -898,6 +904,15 @@ test('binds confirmations and Firebase arguments to one exact target and SHA', (
     buildPremergeDeployArguments('functions-fantasy-catalog-update').at(-1),
     buildPremergeDeployArguments('functions-fantasy-catalog').at(-1),
     'the update deploys exactly the catalog group',
+  );
+  assert.equal(
+    buildPremergeDeployArguments('functions-core-v2-update').at(-1),
+    buildPremergeDeployArguments('functions-core-v2').at(-1),
+    'the update deploys exactly the core group',
+  );
+  assert.equal(
+    confirmationForPremergeTarget('functions-core-v2-update', SHA),
+    `deploy tictaktools functions-core-v2-update ${SHA}`,
   );
   assert.throws(
     () => buildPremergeDeployArguments('functions-sync'),
@@ -1239,6 +1254,10 @@ test('package exposes bounded premerge commands and removes immediate core/sync 
   assert.equal(
     rootPackage.scripts['deploy:prod:pr:functions:fantasy-catalog-update'],
     'node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog-update',
+  );
+  assert.equal(
+    rootPackage.scripts['deploy:prod:pr:functions:core-v2-update'],
+    'node scripts/deploy-premerge-functions.mjs functions-core-v2-update',
   );
   assert.equal(rootPackage.scripts['deploy:prod:functions:core'], undefined);
   assert.equal(rootPackage.scripts['deploy:prod:functions:sync'], undefined);

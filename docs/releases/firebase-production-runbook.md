@@ -465,6 +465,24 @@ lo guardado que apunte a ella siga funcionando, y sale del catálogo. Los que no
 se unan solos se vinculan en Jugadores › Gestión › Alta y edición con el filtro
 «Sin ficha de LaLiga Fantasy» y el botón «Unir ahora».
 
+### Actualizar el código de perfiles, roles, chat y XP
+
+Las cinco funciones del grupo `functions-core-v2` (`createProfileDocumentsV2`,
+`unlinkUserFromTeamV2`, `setUserAppRole`, `createOrGetChatV2`,
+`recalculateXp`) se actualizan igual, desde la PR y antes del merge:
+
+```powershell
+npm run production:preflight:pr
+npm run deploy:prod:pr:functions:core-v2-update
+```
+
+El inventario debe seguir siendo exactamente `fantasy-catalog` antes y después.
+Primer uso: que `createProfileDocumentsV2` deje de guardar el `email` en
+`users/{uid}`. Después se limpian los perfiles antiguos con
+`functions/scripts/remove-profile-emails.js` (primero solo cuenta; con
+`--apply` borra el campo), que necesita credenciales de administrador del
+proyecto.
+
 ## Registro mínimo de la release
 
 Guardar en la PR o ticket únicamente evidencia sanitizada, sin identificadores de
