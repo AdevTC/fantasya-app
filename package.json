@@ -42,6 +42,7 @@
     "deploy:prod:pr:functions:content-v2": "node scripts/deploy-premerge-functions.mjs functions-content-v2",
     "deploy:prod:pr:functions:fantasy-catalog": "node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog",
     "deploy:prod:pr:functions:fantasy-catalog-update": "node scripts/deploy-premerge-functions.mjs functions-fantasy-catalog-update",
+    "deploy:prod:pr:functions:core-v2-update": "node scripts/deploy-premerge-functions.mjs functions-core-v2-update",
     "deploy:prod:firestore": "node scripts/deploy-production.mjs firestore",
     "deploy:prod:indexes": "node scripts/deploy-production.mjs indexes",
     "deploy:prod:storage": "node scripts/deploy-production.mjs storage",
